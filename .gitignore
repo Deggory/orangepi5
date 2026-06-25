@@ -112,3 +112,12 @@ Pipfile
 !.idea/customTargets.xml
 !.idea/tools/*
 !.run/*
+
+# Understand Anything temporary data
+AI/understand-anything/intermediate/
+AI/understand-anything/tmp/
+AI/understand-anything/diff-overlay.json
+AI/understand-anything/.trash-*/
+
+# Extremely large local history archive
+AI/Omniscient/history/all-patches.diff

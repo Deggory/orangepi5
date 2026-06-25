@@ -1,0 +1,447 @@
+{
+  "confidence": "VERIFIED",
+  "processes": [
+    {
+      "args": "\"AthenadPid\"",
+      "conditionText": "",
+      "line": 95,
+      "name": "manage_athenad",
+      "source": "system/manager/process_config.py",
+      "target": "system.athena.manage_athenad",
+      "type": "DaemonProcess"
+    },
+    {
+      "args": "[\"./loggerd\"]",
+      "conditionText": "logging)",
+      "line": 97,
+      "name": "loggerd",
+      "source": "system/manager/process_config.py",
+      "target": "system/loggerd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "[\"./encoderd\"]",
+      "conditionText": "only_onroad, enabled=not PC)",
+      "line": 98,
+      "name": "encoderd",
+      "source": "system/manager/process_config.py",
+      "target": "system/loggerd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "[\"./encoderd\", \"--stream\"]",
+      "conditionText": "notcar)",
+      "line": 99,
+      "name": "stream_encoderd",
+      "source": "system/manager/process_config.py",
+      "target": "system/loggerd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run)",
+      "line": 100,
+      "name": "logmessaged",
+      "source": "system/manager/process_config.py",
+      "target": "system.logmessaged",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./camerad\"]",
+      "conditionText": "driverview, enabled=not WEBCAM)",
+      "line": 102,
+      "name": "camerad",
+      "source": "system/manager/process_config.py",
+      "target": "system/camerad",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "driverview, enabled=WEBCAM)",
+      "line": 103,
+      "name": "webcamerad",
+      "source": "system/manager/process_config.py",
+      "target": "tools.webcam.camerad",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./logcatd\"]",
+      "conditionText": "only_onroad)",
+      "line": 104,
+      "name": "logcatd",
+      "source": "system/manager/process_config.py",
+      "target": "system/logcatd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "[\"./proclogd\"]",
+      "conditionText": "only_onroad)",
+      "line": 105,
+      "name": "proclogd",
+      "source": "system/manager/process_config.py",
+      "target": "system/proclogd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "iscar, enabled=not PC)",
+      "line": 106,
+      "name": "micd",
+      "source": "system/manager/process_config.py",
+      "target": "system.micd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run, enabled=not PC)",
+      "line": 107,
+      "name": "timed",
+      "source": "system/manager/process_config.py",
+      "target": "system.timed",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "and_(only_onroad, is_stock_model))",
+      "line": 109,
+      "name": "modeld",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.modeld.modeld",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "driverview, enabled=(not NO_DM))",
+      "line": 110,
+      "name": "dmonitoringmodeld",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.modeld.dmonitoringmodeld",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./sensord\"]",
+      "conditionText": "only_onroad, enabled=not PC)",
+      "line": 112,
+      "name": "sensord",
+      "source": "system/manager/process_config.py",
+      "target": "system/sensord",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "[\"./ui\"]",
+      "conditionText": "always_run, watchdog_max_dt=(5 if not PC else None))",
+      "line": 113,
+      "name": "ui",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive/ui",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad, enabled=not PC)",
+      "line": 114,
+      "name": "soundd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.ui.soundd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 115,
+      "name": "locationd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.locationd.locationd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./pandad\"]",
+      "conditionText": "always_run, enabled=False)",
+      "line": 116,
+      "name": "_pandad",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive/pandad",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 117,
+      "name": "calibrationd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.locationd.calibrationd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 118,
+      "name": "torqued",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.locationd.torqued",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "and_(not_joystick, iscar))",
+      "line": 119,
+      "name": "controlsd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.controls.controlsd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "or_(joystick, notcar))",
+      "line": 120,
+      "name": "joystickd",
+      "source": "system/manager/process_config.py",
+      "target": "tools.joystick.joystickd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 121,
+      "name": "selfdrived",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.selfdrived.selfdrived",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 122,
+      "name": "card",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.car.card",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run)",
+      "line": 123,
+      "name": "deleter",
+      "source": "system/manager/process_config.py",
+      "target": "system.loggerd.deleter",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "driverview, enabled=(not NO_DM))",
+      "line": 124,
+      "name": "dmonitoringd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.monitoring.dmonitoringd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "qcomgps, enabled=TICI)",
+      "line": 125,
+      "name": "qcomgpsd",
+      "source": "system/manager/process_config.py",
+      "target": "system.qcomgpsd.qcomgpsd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run)",
+      "line": 126,
+      "name": "pandad",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.pandad.pandad",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 127,
+      "name": "paramsd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.locationd.paramsd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./ubloxd\"]",
+      "conditionText": "ublox, enabled=TICI)",
+      "line": 128,
+      "name": "ubloxd",
+      "source": "system/manager/process_config.py",
+      "target": "system/ubloxd",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "ublox, enabled=TICI)",
+      "line": 129,
+      "name": "pigeond",
+      "source": "system/manager/process_config.py",
+      "target": "system.ubloxd.pigeond",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "not_long_maneuver)",
+      "line": 130,
+      "name": "plannerd",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.controls.plannerd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "long_maneuver)",
+      "line": 131,
+      "name": "maneuversd",
+      "source": "system/manager/process_config.py",
+      "target": "tools.longitudinal_maneuvers.maneuversd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_onroad)",
+      "line": 132,
+      "name": "radard",
+      "source": "system/manager/process_config.py",
+      "target": "selfdrive.controls.radard",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run)",
+      "line": 133,
+      "name": "hardwared",
+      "source": "system/manager/process_config.py",
+      "target": "system.hardware.hardwared",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run, enabled=not PC)",
+      "line": 134,
+      "name": "tombstoned",
+      "source": "system/manager/process_config.py",
+      "target": "system.tombstoned",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_offroad, enabled=not PC)",
+      "line": 135,
+      "name": "updated",
+      "source": "system/manager/process_config.py",
+      "target": "system.updated.updated",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run, enabled=not PC)",
+      "line": 136,
+      "name": "uploader",
+      "source": "system/manager/process_config.py",
+      "target": "system.loggerd.uploader",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "always_run)",
+      "line": 137,
+      "name": "statsd",
+      "source": "system/manager/process_config.py",
+      "target": "system.statsd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./bridge\"]",
+      "conditionText": "notcar)",
+      "line": 140,
+      "name": "bridge",
+      "source": "system/manager/process_config.py",
+      "target": "cereal/messaging",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "notcar)",
+      "line": 141,
+      "name": "webrtcd",
+      "source": "system/manager/process_config.py",
+      "target": "system.webrtc.webrtcd",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "notcar)",
+      "line": 142,
+      "name": "webjoystick",
+      "source": "system/manager/process_config.py",
+      "target": "tools.bodyteleop.web",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "and_(joystick, iscar))",
+      "line": 143,
+      "name": "joystick",
+      "source": "system/manager/process_config.py",
+      "target": "tools.joystick.joystick_control",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "only_offroad, enabled=not PC)",
+      "line": 153,
+      "name": "models_manager",
+      "source": "system/manager/process_config.py",
+      "target": "sunnypilot.models.manager",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./modeld\"]",
+      "conditionText": "and_(only_onroad, is_snpe_model), enabled=not PC)",
+      "line": 154,
+      "name": "modeld_snpe",
+      "source": "system/manager/process_config.py",
+      "target": "sunnypilot/modeld",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "[\"./modeld\"]",
+      "conditionText": "and_(only_onroad, is_tinygrad_model), enabled=not PC)",
+      "line": 155,
+      "name": "modeld_tinygrad",
+      "source": "system/manager/process_config.py",
+      "target": "sunnypilot/modeld_v2",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "and_(only_offroad, sunnylink_ready_shim), enabled=not PC)",
+      "line": 158,
+      "name": "backup_manager",
+      "source": "system/manager/process_config.py",
+      "target": "sunnypilot.sunnylink.backups.manager",
+      "type": "PythonProcess"
+    },
+    {
+      "args": "[\"./github_runner.sh\", \"start\"]",
+      "conditionText": "and_(only_offroad, use_github_runner), enabled=not PC, sigkill=False)]",
+      "line": 162,
+      "name": "github_runner_start",
+      "source": "system/manager/process_config.py",
+      "target": "system/manager",
+      "type": "NativeProcess"
+    },
+    {
+      "args": "",
+      "conditionText": "use_sunnylink_uploader_shim, enabled=not PC)]",
+      "line": 165,
+      "name": "sunnylink_uploader",
+      "source": "system/manager/process_config.py",
+      "target": "sunnypilot.sunnylink.uploader",
+      "type": "PythonProcess"
+    }
+  ],
+  "source": "system/manager/process_config.py"
+}

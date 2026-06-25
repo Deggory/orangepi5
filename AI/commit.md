@@ -1,0 +1,710 @@
+# COMMIT.MD - Orange Pi 5 / RK3588 Commit Reference
+
+Version: 2.0
+Status: Ordered branch-history reference
+Repository: `/home/d/sunnypilot-pc`
+Branch: `master-rk3588`
+Target hardware: Orange Pi 5 / RK3588 / Sony IMX415 road camera
+Last organized: 2026-06-25
+
+This file explains what the `master-rk3588` branch changed, why the major commits matter, and what should be preserved when continuing the Orange Pi 5 port.
+
+It consolidates the earlier `AI/commit.md` notes and the pasted `RK3588 Port Analysis` attachment. Exact file behavior must still be verified against current source before code edits.
+
+---
+
+# 1. Prime Finding
+
+`master-rk3588` is primarily a generic Linux / Orange Pi 5 bring-up branch.
+
+It is not yet a full RK3588 NPU production branch.
+
+The branch mainly does this:
+
+```text
+OpenPilot/Sunnypilot
+-> remove comma-hardware startup assumptions
+-> add webcam/V4L2 camera support
+-> allow no IMU and no driver camera
+-> adapt camera geometry for 1280x720 IMX415-style input
+-> adapt UI for a small display
+-> reduce workload for RK3588-class hardware
+-> run on Orange Pi 5 as a development platform
+```
+
+The branch does not yet prove:
+
+```text
+driving_vision.rknn
+driving_policy.rknn
+C++ RKNN runner
+NPU core assignment
+RGA / DMA-BUF zero-copy camera path
+20 Hz production-quality model output
+```
+
+---
+
+# 2. Branch Identity
+
+Known branch facts from previous local review:
+
+```text
+Repository:      sunnypilot-pc
+Local path:      /home/d/sunnypilot-pc
+Branch:          master-rk3588
+Remote branch:   origin/master-rk3588
+Known HEAD:      3ad69b20b2c38172ea24c8388354ee95eca8412a
+Known HEAD msg:  fix(lon): Change LEAD_DANGER_FACTOR
+Author reviewed: mx <599590980@qq.com>
+Target:          Orange Pi 5 / RK3588 / IMX415
+```
+
+Comparison note:
+
+```text
+origin/master = 5c12a7cf
+comparison:    origin/master..master-rk3588
+merge base:    e15974345bd41b6f9577afc03cc670280275a0b3
+```
+
+Important interpretation:
+
+`origin/master` had a much larger and newer history than `master-rk3588` at the time of review. The raw file diff is therefore noisy. The meaningful Orange Pi 5 evidence is the small `master-rk3588` side commit chain.
+
+Useful command:
+
+```bash
+git log --reverse --date=short --pretty=format:'%h %ad %an %s' origin/master..master-rk3588
+```
+
+---
+
+# 3. Ordered Commit Timeline
+
+Core timeline from the reviewed branch:
+
+| Date | Commit | Message | Main Meaning |
+|---|---:|---|---|
+| 2025-03-15 | `f9ee8eae` | Remove PNG files from Git LFS tracking | Make UI/assets available without fragile LFS setup. |
+| 2025-04-26 | `95af03c0` | feat(camera): Change camera focal | First camera intrinsic move toward normal 720p geometry. |
+| 2025-07-12 | `b51be4e2` | feat(selfdrive): Make op run | Foundational Linux/Orange Pi bring-up commit. |
+| 2025-07-12 | `6e91b9c2` | feat(tools): Support old local route | Local route/log tooling support. |
+| 2025-07-12 | `cab810f0` | fix(tools): Fix tools | Tool fixes for webcam and route workflows. |
+| 2025-07-12 | `28b99cc2` | feat(lon): Opt lon control | Longitudinal tuning, not RK3588 hardware enablement. |
+| 2025-07-13 | `f39cc16f` | feat(more): Adapter to rk3588 | Broad RK3588 workload/rate adaptation. |
+| 2025-07-13 | `bf3f07e7` | feat(ui): Adapter ui size to 800x400 | Small-display UI adaptation. |
+| 2025-07-13 | `ddf8fa49` | fix(lon): Opt lon ctrl | More longitudinal tuning. |
+| 2025-07-13 | `4c65f7d6` | chore(readme): Update readme | RK3588 branch documentation. |
+| 2025-07-13 | `306a880c` | feat(locationd): Allow no imu | Bring-up without a physical comma-style IMU. |
+| 2025-07-13 | `712bcb2b` | feat(camera): Change camera focal to imx415 | Final reviewed IMX415 focal config. |
+| 2025-07-20 | `3ad69b20` | fix(lon): Change LEAD_DANGER_FACTOR | Final known tuning commit in this branch snapshot. |
+
+Most important commit:
+
+```text
+b51be4e2 feat(selfdrive): Make op run
+```
+
+Most important final-state commit:
+
+```text
+3ad69b20 fix(lon): Change LEAD_DANGER_FACTOR
+```
+
+---
+
+# 4. Commit-By-Commit Engineering Meaning
+
+## 4.1 `f9ee8eae` - Remove PNG Files From Git LFS Tracking
+
+Purpose:
+
+- Makes image assets real repository files instead of Git LFS pointer placeholders.
+- Reduces first-run failure risk on SBC setups where Git LFS may not be installed or configured.
+
+Likely affected areas:
+
+```text
+.gitattributes
+selfdrive/assets/images/*
+selfdrive/assets/offroad/*
+selfdrive/assets/training/*
+sunnypilot/selfdrive/assets/offroad/*
+tools/bodyteleop/static/poster.png
+tools/cabana/assets/cabana-icon.png
+```
+
+Orange Pi value:
+
+- Helps UI/offroad/training assets render correctly on a fresh Orange Pi checkout.
+- No direct runtime performance benefit.
+
+## 4.2 `95af03c0` - First Camera Focal Change
+
+Purpose:
+
+- Starts adapting camera geometry away from comma camera defaults.
+
+Reviewed direction:
+
+```text
+old-ish assumption: 1928x1208, focal around 2648
+new-ish assumption: 1280x720, focal around 1095
+```
+
+Orange Pi value:
+
+- Moves projection/warp assumptions closer to common 720p camera input.
+
+Caution:
+
+- This is not yet the final IMX415 calibration. It is an intermediate step.
+
+## 4.3 `b51be4e2` - Make Op Run
+
+This is the foundational commit.
+
+High-level purpose:
+
+```text
+manager starts
+-> required comma hardware is missing
+-> process failures would normally stop OpenPilot
+-> branch relaxes hardware assumptions so sunnypilot can run on Linux SBC hardware
+```
+
+Important affected areas:
+
+```text
+selfdrive/locationd/locationd.py
+selfdrive/modeld/modeld.py
+selfdrive/modeld/dmonitoringmodeld.py
+selfdrive/modeld/SConscript
+tools/webcam/camera.py
+tools/webcam/camerad.py
+selfdrive/selfdrived/selfdrived.py
+system/manager/process_config.py
+```
+
+### Locationd / Sensors
+
+Purpose:
+
+- Allows operation when standard comma-style sensors are not present.
+- Helps when Orange Pi lacks an integrated IMU/GPS/sensor stack.
+
+Risk:
+
+- "Starts without sensors" is not the same as "localization is production-valid."
+
+### Modeld / Driver Monitoring
+
+Purpose:
+
+- Allows model processes to run without the normal comma camera topology.
+- Reduces dependency on road+wide+driver camera assumptions.
+
+Orange Pi value:
+
+- Enables single road-camera bring-up with `USE_WEBCAM` / webcam-style camera input.
+
+### Webcam Camera Path
+
+Purpose:
+
+- Adds a normal Linux camera path using `/dev/video*`.
+- Allows devices such as:
+
+```text
+/dev/video0
+/dev/video1
+/dev/video11
+```
+
+Common reviewed environment:
+
+```bash
+export USE_WEBCAM=1
+export ROAD_CAM=11
+export NO_DM=1
+```
+
+For `ROAD_CAM=11`, the branch constructs:
+
+```text
+/dev/video11
+```
+
+### Process Config
+
+Purpose:
+
+- Starts a smaller set of processes that can survive on generic Linux/Orange Pi hardware.
+- Avoids blocking on missing driver camera / sensor assumptions during bring-up.
+
+Bottom line:
+
+This commit is the reason the branch can boot into a usable Orange Pi development environment.
+
+## 4.4 `6e91b9c2` - Support Old Local Route
+
+Purpose:
+
+- Allows local logs/routes to be opened by route and analysis tools.
+
+Orange Pi value:
+
+- Useful for recorded Orange Pi drives and offline debugging.
+- Not a runtime camera/model optimization.
+
+## 4.5 `cab810f0` - Fix Tools
+
+Purpose:
+
+- Fixes/debugs local tools around webcam route workflows.
+- Previous notes mention `uiview.py`, local PlotJuggler support, and route tooling.
+
+Orange Pi value:
+
+- Improves developer workflow while validating camera and model output.
+
+## 4.6 `28b99cc2` - Opt Longitudinal Control
+
+Purpose:
+
+- Changes longitudinal tuning values such as cruise behavior, following time, stopping distance, acceleration, and MPC-related factors.
+
+Orange Pi value:
+
+- Not an RK3588 hardware adaptation.
+- Keep separate from camera/model/NPU bring-up.
+
+Caution:
+
+- Longitudinal behavior is safety-sensitive. Do not treat this as performance tuning for RK3588.
+
+## 4.7 `f39cc16f` - Adapter To RK3588
+
+Purpose:
+
+- Broadly adapts runtime workload to RK3588 constraints.
+
+Key reviewed changes:
+
+```text
+model period:        0.05 s -> 0.10 s
+model output:        20 Hz  -> 10 Hz
+cameraOdometry:      20 Hz  -> 10 Hz
+livePose:            20 Hz  -> 10 Hz
+radarState:          20 Hz  -> 10 Hz
+longitudinalPlan:    20 Hz  -> 10 Hz
+selfdrived:          100 Hz -> 50 Hz
+```
+
+Important model behavior:
+
+```python
+prepare_only = prepare_only or run_count % 2 == 0
+```
+
+Meaning:
+
+- The camera may still publish frames around 20 Hz.
+- Heavy model inference / model outputs are reduced to around 10 Hz.
+
+Orange Pi value:
+
+- Probably the biggest reason the branch fits within RK3588 CPU/GPU limits.
+
+Caution:
+
+- 10 Hz model output adds latency and lowers temporal resolution.
+- It is acceptable for bring-up, but 20 Hz is preferable for production-quality control if RKNN/NPU performance allows it.
+
+## 4.8 `bf3f07e7` - Adapter UI Size To 800x400
+
+Purpose:
+
+- Rescales the Qt UI for a small Orange Pi dashboard display.
+
+Reviewed result:
+
+```text
+small-display target: roughly 800x400 / 800x420
+```
+
+Orange Pi value:
+
+- Makes the UI usable on a small connected display.
+
+Caution:
+
+- The UI is not fully responsive.
+- Earlier notes mention first-run Training Guide layout/clickability issues.
+
+## 4.9 `ddf8fa49` - Additional Longitudinal Control Tuning
+
+Purpose:
+
+- Further longitudinal tuning after the branch already ran on RK3588.
+
+Reviewed examples:
+
+```text
+separate reference/safety distances
+stopping distance around 6 m
+maximum acceleration around 2.0 m/s^2
+```
+
+Caution:
+
+- Keep this separate from the Orange Pi hardware port.
+- Do not use longitudinal edits to hide perception/model latency problems.
+
+## 4.10 `4c65f7d6` - README Update
+
+Purpose:
+
+- Documents the RK3588 branch and bring-up workflow.
+
+Reviewed content themes:
+
+```text
+openpilot-rk branding
+OpenCL
+camera calibration
+NO_DM
+small-display notes
+```
+
+Orange Pi value:
+
+- Helpful branch documentation.
+- No direct runtime effect.
+
+## 4.11 `306a880c` - Allow No IMU
+
+Purpose:
+
+- Allows operation without CAN yaw-rate or supported physical IMU input.
+
+Reviewed behavior:
+
+```text
+NO_IMU=1
+```
+
+Orange Pi value:
+
+- Helps generic Orange Pi hardware start without a comma-style sensor stack.
+
+Caution:
+
+- Removing IMU requirements is a bring-up allowance, not proof of production localization quality.
+
+## 4.12 `712bcb2b` - Change Camera Focal To IMX415
+
+Purpose:
+
+- Final reviewed IMX415 camera intrinsic step.
+
+Reviewed setting:
+
+```text
+resolution: 1280x720
+fx:         900
+fy:         900
+cx:         640
+cy:         360
+```
+
+Orange Pi value:
+
+- Gives the single road-camera path a plausible IMX415 geometry.
+
+Caution:
+
+- IMX415 is only the sensor.
+- Correct intrinsics depend on lens, crop, ISP scaling, mounting and final capture mode.
+- `focal=900` must be validated/calibrated on the actual camera/lens.
+
+## 4.13 `3ad69b20` - Change LEAD_DANGER_FACTOR
+
+Purpose:
+
+- Final known branch tuning commit.
+
+Reviewed change:
+
+```text
+LEAD_DANGER_FACTOR: 0.95 -> 0.85
+```
+
+Caution:
+
+- This is longitudinal/planning behavior, not RK3588 hardware enablement.
+- Verify downstream safety impact before carrying it forward.
+
+---
+
+# 5. Resulting Runtime Architecture
+
+Reviewed branch pipeline:
+
+```text
+IMX415 or USB/V4L2 camera
+-> OpenCV VideoCapture / PyAV
+-> 1280x720 at around 20 FPS
+-> MJPEG or camera frame decoded to BGR
+-> software BGR to NV12 conversion
+-> bytes copy
+-> VisionIPC
+-> OpenCL loadyuv + transform
+-> Tinygrad vision model
+-> Tinygrad policy model
+-> modelV2 / cameraOdometry
+-> planner
+-> controls
+-> Qt UI
+```
+
+This is useful for:
+
+```text
+Orange Pi 5
+IMX415 camera
+Linux V4L2
+single road-camera model pipeline
+generic display
+development and bench validation
+```
+
+It is not yet the desired production pipeline:
+
+```text
+IMX415
+-> MIPI CSI
+-> RKISP
+-> NV12 / NV12M
+-> VisionIPC copy-first path
+-> later DMA-BUF zero-copy
+-> RKNN NPU vision/policy inference
+-> modelV2 / drivingModelData / cameraOdometry
+```
+
+---
+
+# 6. What Is Genuinely Good For Orange Pi 5
+
+## 6.1 Removes Comma Hardware Dependency
+
+The branch can use a normal Linux video device and VisionIPC instead of comma-native camera hardware.
+
+Useful environment:
+
+```bash
+USE_WEBCAM=1
+ROAD_CAM=11
+NO_DM=1
+NO_IMU=1
+```
+
+## 6.2 Enables Single Road-Camera Bring-Up
+
+Driver monitoring and extra camera expectations can be disabled or bypassed for early Orange Pi validation.
+
+This matches the current project target:
+
+```text
+single IMX415 road camera
+no wide camera
+no driver camera for first milestone
+no stereo/side cameras
+```
+
+## 6.3 Keeps OpenCL Preprocessing
+
+The branch did not simply replace model preprocessing with slow Python math. It keeps the OpenCL load/transform path available.
+
+Reviewed build direction:
+
+```text
+old: LLVM=1
+new: GPU=1
+```
+
+This gives the Mali GPU a possible acceleration path if the correct OpenCL stack is available.
+
+## 6.4 Reduces Load Enough To Run
+
+The 10 Hz model/output cadence and lower process rates reduce CPU/GPU load substantially.
+
+This is helpful for first boot, but should not be confused with production timing.
+
+## 6.5 Provides Small Display UI Work
+
+The UI is scaled for small Orange Pi-style displays.
+
+This is useful for bench work and in-car display experiments, even if it needs later responsive cleanup.
+
+---
+
+# 7. Important Limitations
+
+## 7.1 Not A True RK3588 NPU Port
+
+Reviewed branch still loads Tinygrad model artifacts:
+
+```text
+driving_vision_tinygrad.pkl
+driving_policy_tinygrad.pkl
+```
+
+The review found no implemented:
+
+```text
+RKNN runtime
+.rknn model execution
+RKNN vision runner
+RKNN policy runner
+C++ RKNN runner
+NPU core assignment
+RK3588 6-TOPS NPU use
+```
+
+## 7.2 No RGA Or Zero-Copy Camera Capture
+
+Reviewed camera path:
+
+```text
+camera / MJPEG
+-> OpenCV BGR frame
+-> PyAV VideoFrame
+-> NV12 NumPy buffer
+-> bytes copy
+-> VisionIPC
+```
+
+Missing production target:
+
+```text
+RKISP NV12 / NV12M
+-> DMA-BUF
+-> RGA / hardware resize path
+-> VisionIPC
+-> RKNN NPU
+```
+
+## 7.3 10 Hz Model Output Adds Latency
+
+Running model inference/output at 10 Hz means one new model result about every 100 ms, before camera, preprocessing, planning, and actuation delays.
+
+Earlier notes mention the branch increasing extra steering-delay estimate from about `0.2` to `0.3` seconds. That can compensate timing numerically, but it does not restore lost perception temporal resolution.
+
+## 7.4 Camera Calibration Is Hard-Coded
+
+Reviewed IMX415 defaults:
+
+```text
+1280x720
+fx/fy = 900
+cx/cy = 640/360
+```
+
+Risk if wrong:
+
+```text
+incorrect lane-line position
+incorrect path projection
+UI path misalignment
+wrong geometric warp
+reduced model accuracy
+```
+
+## 7.5 Some Safety Checks Were Weakened For Bring-Up
+
+The branch allows driver monitoring to be disabled, removes physical IMU requirements, and suppresses some missing-sensor behavior.
+
+This helps the software start. It does not prove safety, localization, or driver monitoring readiness.
+
+---
+
+# 8. Preserve When Editing This Branch
+
+Preserve these branch-specific assumptions unless intentionally replacing them with a better validated Orange Pi implementation:
+
+```text
+USE_WEBCAM / webcam camera path
+ROAD_CAM -> /dev/videoX mapping
+single road-camera bring-up
+NO_DM support
+NO_IMU support
+1280x720 camera geometry
+focal 900.0 IMX415 provisional config
+800x400-ish UI support
+reduced workload/cadence as bring-up fallback
+local route / PlotJuggler tooling support
+```
+
+Do not preserve these as final production truth without validation:
+
+```text
+10 Hz model output as the final target
+OpenCV/PyAV copy-heavy camera path
+hard-coded IMX415 focal 900.0
+disabled driver monitoring for production driving
+missing IMU behavior as final localization design
+longitudinal tuning changes without safety review
+```
+
+---
+
+# 9. Correct Next Direction
+
+The branch gives a working development base. The next RK3588 production direction is:
+
+```text
+1. Keep current Linux/Orange Pi bootability.
+2. Validate IMX415 V4L2 native NV12/NV12M capture.
+3. Replace copy-heavy webcam path with a copy-first native V4L2 path.
+4. Add RKNN backend behind an explicit env/param gate.
+5. Run driving_vision.rknn and driving_policy.rknn on NPU.
+6. Keep ONNX/Tinygrad fallback.
+7. Slice outputs only by metadata .pkl files.
+8. Validate finite outputs before publish.
+9. Compare RKNN against ONNX/Tinygrad on real captured frames.
+10. Only then revisit C++/Cython runner and DMA-BUF zero-copy.
+```
+
+Important combined roadmap judgment:
+
+```text
+Use cwal1220/openpilot_rk3588 branch codex/rk3588-orangepi5-port
+as the practical Orange Pi 5 bring-up reference.
+
+Use kommuai/bukapilot branch 18-6-26
+as the production RKNN validation/hardening reference.
+
+Use this master-rk3588 commit analysis
+as the local branch-history reference for what this checkout already did.
+```
+
+---
+
+# 10. Source Notes
+
+This file consolidates:
+
+- original `AI/commit.md` branch notes
+- the pasted `RK3588 Port Analysis` attachment added on 2026-06-25
+- memory notes in `AI/memory.md`
+- branch-roadmap context in `AI/roadmap.md`
+
+The pasted analysis was previously appended as a full second document. It has now been folded into this ordered reference to avoid duplicate/conflicting structure.
+
+Final one-line summary:
+
+```text
+master-rk3588 makes sunnypilot run on Orange Pi 5-style Linux hardware; it is the bring-up base, not yet the final RKNN NPU production port.
+```

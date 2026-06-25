@@ -1,0 +1,2362 @@
+{
+  "params": [
+    {
+      "line": 5,
+      "name": "UbloxAvailable",
+      "path": "common/gps.py",
+      "raw": "if params.get_bool(\"UbloxAvailable\"):"
+    },
+    {
+      "line": 14,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"DongleId\", \"cb38263377b873ee\")"
+    },
+    {
+      "line": 15,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"DongleId\") == b\"cb38263377b873ee\""
+    },
+    {
+      "line": 19,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"CarParams\", st)"
+    },
+    {
+      "line": 20,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") == st"
+    },
+    {
+      "line": 23,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"CarParams\", \"test\")"
+    },
+    {
+      "line": 24,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"DongleId\", \"cb38263377b873ee\")"
+    },
+    {
+      "line": 25,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") == b\"test\""
+    },
+    {
+      "line": 33,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") is None"
+    },
+    {
+      "line": 34,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"DongleId\") is not None"
+    },
+    {
+      "line": 38,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"DongleId\", \"bob\")"
+    },
+    {
+      "line": 39,
+      "name": "AthenadPid",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"AthenadPid\", \"123\")"
+    },
+    {
+      "line": 40,
+      "name": "DongleId",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"DongleId\") == b\"bob\""
+    },
+    {
+      "line": 41,
+      "name": "AthenadPid",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"AthenadPid\") == b\"123\""
+    },
+    {
+      "line": 46,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"CarParams\", \"test\")"
+    },
+    {
+      "line": 48,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") is None"
+    },
+    {
+      "line": 49,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\", True) == b\"test\""
+    },
+    {
+      "line": 53,
+      "name": "swag",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.get(\"swag\")"
+    },
+    {
+      "line": 56,
+      "name": "swag",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.get_bool(\"swag\")"
+    },
+    {
+      "line": 59,
+      "name": "swag",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"swag\", \"abc\")"
+    },
+    {
+      "line": 62,
+      "name": "swag",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put_bool(\"swag\", True)"
+    },
+    {
+      "line": 65,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") is None"
+    },
+    {
+      "line": 66,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.remove(\"CarParams\")"
+    },
+    {
+      "line": 67,
+      "name": "CarParams",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get(\"CarParams\") is None"
+    },
+    {
+      "line": 70,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.remove(\"IsMetric\")"
+    },
+    {
+      "line": 71,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "assert not self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 73,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put_bool(\"IsMetric\", True)"
+    },
+    {
+      "line": 74,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 76,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put_bool(\"IsMetric\", False)"
+    },
+    {
+      "line": 77,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "assert not self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 79,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"IsMetric\", \"1\")"
+    },
+    {
+      "line": 80,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "assert self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 82,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "self.params.put(\"IsMetric\", \"0\")"
+    },
+    {
+      "line": 83,
+      "name": "IsMetric",
+      "path": "common/tests/test_params.py",
+      "raw": "assert not self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 40,
+      "name": "ObdMultiplexingEnabled",
+      "path": "selfdrive/car/card.py",
+      "raw": "if params.get_bool(\"ObdMultiplexingEnabled\") != obd_multiplexing:"
+    },
+    {
+      "line": 42,
+      "name": "ObdMultiplexingChanged",
+      "path": "selfdrive/car/card.py",
+      "raw": "params.remove(\"ObdMultiplexingChanged\")"
+    },
+    {
+      "line": 43,
+      "name": "ObdMultiplexingEnabled",
+      "path": "selfdrive/car/card.py",
+      "raw": "params.put_bool(\"ObdMultiplexingEnabled\", obd_multiplexing)"
+    },
+    {
+      "line": 44,
+      "name": "ObdMultiplexingChanged",
+      "path": "selfdrive/car/card.py",
+      "raw": "params.get_bool(\"ObdMultiplexingChanged\", block=True)"
+    },
+    {
+      "line": 99,
+      "name": "ExperimentalLongitudinalEnabled",
+      "path": "selfdrive/car/card.py",
+      "raw": "experimental_long_allowed = self.params.get_bool(\"ExperimentalLongitudinalEnabled\")"
+    },
+    {
+      "line": 103,
+      "name": "CarParamsCache",
+      "path": "selfdrive/car/card.py",
+      "raw": "cached_params_raw = self.params.get(\"CarParamsCache\")"
+    },
+    {
+      "line": 108,
+      "name": "CarPlatformBundle",
+      "path": "selfdrive/car/card.py",
+      "raw": "fixed_fingerprint = json.loads(self.params.get(\"CarPlatformBundle\", encoding='utf-8') or \"{}\").get(\"platform\", None)"
+    },
+    {
+      "line": 117,
+      "name": "FirmwareQueryDone",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.params.put_bool(\"FirmwareQueryDone\", True)"
+    },
+    {
+      "line": 123,
+      "name": "DisengageOnAccelerator",
+      "path": "selfdrive/car/card.py",
+      "raw": "disengage_on_accelerator = self.params.get_bool(\"DisengageOnAccelerator\")"
+    },
+    {
+      "line": 133,
+      "name": "DynamicExperimentalControl",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.dynamic_experimental_control = self.params.get_bool(\"DynamicExperimentalControl\")"
+    },
+    {
+      "line": 135,
+      "name": "OpenpilotEnabledToggle",
+      "path": "selfdrive/car/card.py",
+      "raw": "openpilot_enabled_toggle = self.params.get_bool(\"OpenpilotEnabledToggle\")"
+    },
+    {
+      "line": 145,
+      "name": "IsReleaseBranch",
+      "path": "selfdrive/car/card.py",
+      "raw": "if self.CP.secOcRequired and not self.params.get_bool(\"IsReleaseBranch\"):"
+    },
+    {
+      "line": 151,
+      "name": "SecOCKey",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.params.put(\"SecOCKey\", user_key)"
+    },
+    {
+      "line": 155,
+      "name": "SecOCKey",
+      "path": "selfdrive/car/card.py",
+      "raw": "secoc_key = self.params.get(\"SecOCKey\", encoding='utf8')"
+    },
+    {
+      "line": 167,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/car/card.py",
+      "raw": "prev_cp = self.params.get(\"CarParamsPersistent\")"
+    },
+    {
+      "line": 169,
+      "name": "CarParamsPrevRoute",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.params.put(\"CarParamsPrevRoute\", prev_cp)"
+    },
+    {
+      "line": 173,
+      "name": "CarParams",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.params.put(\"CarParams\", cp_bytes)"
+    },
+    {
+      "line": 181,
+      "name": "CarParamsSP",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.params.put(\"CarParamsSP\", cp_sp_bytes)"
+    },
+    {
+      "line": 188,
+      "name": "IsMetric",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.is_metric = self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 189,
+      "name": "ExperimentalMode",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.experimental_mode = self.params.get_bool(\"ExperimentalMode\")"
+    },
+    {
+      "line": 304,
+      "name": "IsMetric",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.is_metric = self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 305,
+      "name": "ExperimentalMode",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.experimental_mode = self.params.get_bool(\"ExperimentalMode\") and self.CP.openpilotLongitudinalControl"
+    },
+    {
+      "line": 308,
+      "name": "DynamicExperimentalControl",
+      "path": "selfdrive/car/card.py",
+      "raw": "self.dynamic_experimental_control = self.params.get_bool(\"DynamicExperimentalControl\")"
+    },
+    {
+      "line": 33,
+      "name": "CarParams",
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "self.CP = messaging.log_from_bytes(self.params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 37,
+      "name": "CarParamsSP",
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "self.CP_SP = messaging.log_from_bytes(self.params.get(\"CarParamsSP\", block=True), custom.CarParamsSP)"
+    },
+    {
+      "line": 16,
+      "name": "CarParams",
+      "path": "selfdrive/controls/plannerd.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 260,
+      "name": "CarParams",
+      "path": "selfdrive/controls/radard.py",
+      "raw": "CP = messaging.log_from_bytes(Params().get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 28,
+      "name": "FirmwareQueryDone",
+      "path": "selfdrive/debug/car/ecu_addrs.py",
+      "raw": "params.remove(\"FirmwareQueryDone\")"
+    },
+    {
+      "line": 29,
+      "name": "IsOnroad",
+      "path": "selfdrive/debug/car/ecu_addrs.py",
+      "raw": "params.put_bool(\"IsOnroad\", False)"
+    },
+    {
+      "line": 31,
+      "name": "IsOnroad",
+      "path": "selfdrive/debug/car/ecu_addrs.py",
+      "raw": "params.put_bool(\"IsOnroad\", True)"
+    },
+    {
+      "line": 32,
+      "name": "FirmwareQueryDone",
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "params.remove(\"FirmwareQueryDone\")"
+    },
+    {
+      "line": 33,
+      "name": "IsOnroad",
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "params.put_bool(\"IsOnroad\", False)"
+    },
+    {
+      "line": 35,
+      "name": "IsOnroad",
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "params.put_bool(\"IsOnroad\", True)"
+    },
+    {
+      "line": 12,
+      "name": "CarParams",
+      "path": "selfdrive/debug/uiview.py",
+      "raw": "params.put(\"CarParams\", CP.to_bytes())"
+    },
+    {
+      "line": 67,
+      "name": "CalibrationParams",
+      "path": "selfdrive/locationd/calibrationd.py",
+      "raw": "calibration_params = self.params.get(\"CalibrationParams\")"
+    },
+    {
+      "line": 263,
+      "name": "LocationFilterInitialState",
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "initial_pose = params.get(\"LocationFilterInitialState\")"
+    },
+    {
+      "line": 148,
+      "name": "carFingerprint",
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "if params.get('carFingerprint', None) != CP.carFingerprint:"
+    },
+    {
+      "line": 98,
+      "name": "CarParamsPrevRoute",
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "params_cache = params.get(\"CarParamsPrevRoute\")"
+    },
+    {
+      "line": 99,
+      "name": "LiveTorqueParameters",
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "torque_cache = params.get(\"LiveTorqueParameters\")"
+    },
+    {
+      "line": 119,
+      "name": "LiveTorqueParameters",
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "params.remove(\"LiveTorqueParameters\")"
+    },
+    {
+      "line": 247,
+      "name": "CarParams",
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "estimator = TorqueEstimator(messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams))"
+    },
+    {
+      "line": 220,
+      "name": "CarParams",
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 15,
+      "name": "IsRhdDetected",
+      "path": "selfdrive/monitoring/dmonitoringd.py",
+      "raw": "DM = DriverMonitoring(rhd_saved=params.get_bool(\"IsRhdDetected\"), always_on=params.get_bool(\"AlwaysOnDM\"))"
+    },
+    {
+      "line": 15,
+      "name": "AlwaysOnDM",
+      "path": "selfdrive/monitoring/dmonitoringd.py",
+      "raw": "DM = DriverMonitoring(rhd_saved=params.get_bool(\"IsRhdDetected\"), always_on=params.get_bool(\"AlwaysOnDM\"))"
+    },
+    {
+      "line": 34,
+      "name": "AlwaysOnDM",
+      "path": "selfdrive/monitoring/dmonitoringd.py",
+      "raw": "DM.always_on = params.get_bool(\"AlwaysOnDM\")"
+    },
+    {
+      "line": 485,
+      "name": "IsOnroad",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "const bool is_onroad = Params().getBool(\"IsOnroad\");"
+    },
+    {
+      "line": 86,
+      "name": "PandaSignatures",
+      "path": "selfdrive/pandad/pandad.py",
+      "raw": "params.remove(\"PandaSignatures\")"
+    },
+    {
+      "line": 139,
+      "name": "PandaSignatures",
+      "path": "selfdrive/pandad/pandad.py",
+      "raw": "params.put(\"PandaSignatures\", b','.join(p.get_signature() for p in pandas))"
+    },
+    {
+      "line": 145,
+      "name": "PandaHeartbeatLost",
+      "path": "selfdrive/pandad/pandad.py",
+      "raw": "params.put_bool(\"PandaHeartbeatLost\", True)"
+    },
+    {
+      "line": 148,
+      "name": "PandaSomResetTriggered",
+      "path": "selfdrive/pandad/pandad.py",
+      "raw": "params.put_bool(\"PandaSomResetTriggered\", True)"
+    },
+    {
+      "line": 24,
+      "name": "IsOnroad",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "params.put_bool(\"IsOnroad\", False)"
+    },
+    {
+      "line": 43,
+      "name": "IsOnroad",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "params.put_bool(\"IsOnroad\", True)"
+    },
+    {
+      "line": 44,
+      "name": "FirmwareQueryDone",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "params.put_bool(\"FirmwareQueryDone\", True)"
+    },
+    {
+      "line": 45,
+      "name": "ControlsReady",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "params.put_bool(\"ControlsReady\", True)"
+    },
+    {
+      "line": 46,
+      "name": "CarParams",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "params.put(\"CarParams\", cp.to_bytes())"
+    },
+    {
+      "line": 59,
+      "name": "CarParams",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.CP = messaging.log_from_bytes(self.params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 66,
+      "name": "CarParamsSP",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.CP_SP = messaging.log_from_bytes(self.params.get(\"CarParamsSP\", block=True), custom.CarParamsSP)"
+    },
+    {
+      "line": 104,
+      "name": "IsMetric",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.is_metric = self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 105,
+      "name": "IsLdwEnabled",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.is_ldw_enabled = self.params.get_bool(\"IsLdwEnabled\")"
+    },
+    {
+      "line": 111,
+      "name": "ExperimentalLongitudinalEnabled",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.params.remove(\"ExperimentalLongitudinalEnabled\")"
+    },
+    {
+      "line": 113,
+      "name": "ExperimentalMode",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.params.remove(\"ExperimentalMode\")"
+    },
+    {
+      "line": 539,
+      "name": "LongitudinalPersonality",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "return int(self.params.get('LongitudinalPersonality'))"
+    },
+    {
+      "line": 545,
+      "name": "IsMetric",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.is_metric = self.params.get_bool(\"IsMetric\")"
+    },
+    {
+      "line": 546,
+      "name": "ExperimentalMode",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.experimental_mode = self.params.get_bool(\"ExperimentalMode\") and self.CP.openpilotLongitudinalControl"
+    },
+    {
+      "line": 21,
+      "name": "HasAcceptedTerms",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "params.put(\"HasAcceptedTerms\", terms_version)"
+    },
+    {
+      "line": 22,
+      "name": "CompletedTrainingVersion",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "params.put(\"CompletedTrainingVersion\", training_version)"
+    },
+    {
+      "line": 23,
+      "name": "OpenpilotEnabledToggle",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "params.put_bool(\"OpenpilotEnabledToggle\", True)"
+    },
+    {
+      "line": 29,
+      "name": "CalibrationParams",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "params.put(\"CalibrationParams\", msg.to_bytes())"
+    },
+    {
+      "line": 333,
+      "name": "CarParams",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "while params.get(\"CarParams\") is None:"
+    },
+    {
+      "line": 353,
+      "name": "CarParamsCache",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "cached_params_raw = params.get(\"CarParamsCache\")"
+    },
+    {
+      "line": 371,
+      "name": "DisengageOnAccelerator",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "if not params.get_bool(\"DisengageOnAccelerator\"):"
+    },
+    {
+      "line": 374,
+      "name": "CarParams",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "params.put(\"CarParams\", CP.to_bytes())"
+    },
+    {
+      "line": 375,
+      "name": "CarParamsSP",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "params.put(\"CarParamsSP\", convert_to_capnp(CP_SP).to_bytes())"
+    },
+    {
+      "line": 458,
+      "name": "UbloxAvailable",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "ublox = params.get_bool(\"UbloxAvailable\")"
+    },
+    {
+      "line": 128,
+      "name": "CurrentRoute",
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "params.remove(\"CurrentRoute\")"
+    },
+    {
+      "line": 129,
+      "name": "RecordFront",
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "params.put_bool(\"RecordFront\", True)"
+    },
+    {
+      "line": 148,
+      "name": "CurrentRoute",
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "route = params.get(\"CurrentRoute\", encoding=\"utf-8\")"
+    },
+    {
+      "line": 95,
+      "name": "IsOffroad",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "self.params.put_bool(\"IsOffroad\", offroad)"
+    },
+    {
+      "line": 116,
+      "name": "LastUpdateTime",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "self.params.remove(\"LastUpdateTime\")"
+    },
+    {
+      "line": 169,
+      "name": "LastUpdateTime",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "self.params.remove(\"LastUpdateTime\")"
+    },
+    {
+      "line": 235,
+      "name": "LastUpdateTime",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "self.params.remove(\"LastUpdateTime\")"
+    },
+    {
+      "line": 24,
+      "name": "LanguageSetting",
+      "path": "selfdrive/ui/main.cc",
+      "raw": "QString translation_file = QString::fromStdString(Params().get(\"LanguageSetting\"));"
+    },
+    {
+      "line": 163,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "wifi->updateGsmSettings(state, QString::fromStdString(params.get(\"GsmApn\")), params.getBool(\"GsmMetered\"));"
+    },
+    {
+      "line": 170,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "const QString cur_apn = QString::fromStdString(params.get(\"GsmApn\"));"
+    },
+    {
+      "line": 174,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "params.remove(\"GsmApn\");"
+    },
+    {
+      "line": 176,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "params.put(\"GsmApn\", apn.toStdString());"
+    },
+    {
+      "line": 187,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "wifi->updateGsmSettings(params.getBool(\"GsmRoaming\"), QString::fromStdString(params.get(\"GsmApn\")), state);"
+    },
+    {
+      "line": 211,
+      "name": "GsmApn",
+      "path": "selfdrive/ui/qt/network/networking.cc",
+      "raw": "wifi->updateGsmSettings(roamingEnabled, QString::fromStdString(params.get(\"GsmApn\")), metered);"
+    },
+    {
+      "line": 93,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/ui/qt/offroad/developer_panel.cc",
+      "raw": "auto cp_bytes = params.get(\"CarParamsPersistent\");"
+    },
+    {
+      "line": 103,
+      "name": "ExperimentalLongitudinalEnabled",
+      "path": "selfdrive/ui/qt/offroad/developer_panel.cc",
+      "raw": "params.remove(\"ExperimentalLongitudinalEnabled\");"
+    },
+    {
+      "line": 85,
+      "name": "DongleId",
+      "path": "selfdrive/ui/qt/offroad/firehose.cc",
+      "raw": "const QString dongle_id = QString::fromStdString(Params().get(\"DongleId\"));"
+    },
+    {
+      "line": 137,
+      "name": "UpdaterCurrentDescription",
+      "path": "selfdrive/ui/qt/offroad/offroad_home.cc",
+      "raw": "version->setText(getBrand() + \" \" +  QString::fromStdString(params.get(\"UpdaterCurrentDescription\")));"
+    },
+    {
+      "line": 171,
+      "name": "TermsVersion",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "std::string current_terms_version = params.get(\"TermsVersion\");"
+    },
+    {
+      "line": 172,
+      "name": "TrainingVersion",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "std::string current_training_version = params.get(\"TrainingVersion\");"
+    },
+    {
+      "line": 173,
+      "name": "HasAcceptedTerms",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "accepted_terms = params.get(\"HasAcceptedTerms\") == current_terms_version;"
+    },
+    {
+      "line": 174,
+      "name": "CompletedTrainingVersion",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "training_done = params.get(\"CompletedTrainingVersion\") == current_training_version;"
+    },
+    {
+      "line": 179,
+      "name": "HasAcceptedTerms",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "params.put(\"HasAcceptedTerms\", current_terms_version);"
+    },
+    {
+      "line": 189,
+      "name": "CompletedTrainingVersion",
+      "path": "selfdrive/ui/qt/offroad/onboarding.cc",
+      "raw": "params.put(\"CompletedTrainingVersion\", current_training_version);"
+    },
+    {
+      "line": 142,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "auto cp_bytes = params.get(\"CarParamsPersistent\");"
+    },
+    {
+      "line": 157,
+      "name": "ExperimentalMode",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "params.remove(\"ExperimentalMode\");"
+    },
+    {
+      "line": 182,
+      "name": "HardwareSerial",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "addItem(new LabelControl(tr(\"Serial\"), params.get(\"HardwareSerial\").c_str()));"
+    },
+    {
+      "line": 209,
+      "name": "CalibrationParams",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "params.remove(\"CalibrationParams\");"
+    },
+    {
+      "line": 210,
+      "name": "LiveTorqueParameters",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "params.remove(\"LiveTorqueParameters\");"
+    },
+    {
+      "line": 239,
+      "name": "LanguageSetting",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "params.put(\"LanguageSetting\", langs[selection].toStdString());"
+    },
+    {
+      "line": 288,
+      "name": "CalibrationParams",
+      "path": "selfdrive/ui/qt/offroad/settings.cc",
+      "raw": "std::string calib_bytes = params.get(\"CalibrationParams\");"
+    },
+    {
+      "line": 55,
+      "name": "GitBranch",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "auto current = params.get(\"GitBranch\");"
+    },
+    {
+      "line": 56,
+      "name": "UpdaterAvailableBranches",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "QStringList branches = QString::fromStdString(params.get(\"UpdaterAvailableBranches\")).split(\",\");"
+    },
+    {
+      "line": 65,
+      "name": "UpdaterTargetBranch",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "QString cur = QString::fromStdString(params.get(\"UpdaterTargetBranch\"));"
+    },
+    {
+      "line": 68,
+      "name": "UpdaterTargetBranch",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "params.put(\"UpdaterTargetBranch\", selection.toStdString());"
+    },
+    {
+      "line": 69,
+      "name": "UpdaterTargetBranch",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "targetBranchBtn->setValue(QString::fromStdString(params.get(\"UpdaterTargetBranch\")));"
+    },
+    {
+      "line": 120,
+      "name": "UpdaterState",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "QString updater_state = QString::fromStdString(params.get(\"UpdaterState\"));"
+    },
+    {
+      "line": 121,
+      "name": "UpdateFailedCount",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "bool failed = std::atoi(params.get(\"UpdateFailedCount\").c_str()) > 0;"
+    },
+    {
+      "line": 134,
+      "name": "LastUpdateTime",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "auto tm = params.get(\"LastUpdateTime\");"
+    },
+    {
+      "line": 143,
+      "name": "UpdaterTargetBranch",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "targetBranchBtn->setValue(QString::fromStdString(params.get(\"UpdaterTargetBranch\")));"
+    },
+    {
+      "line": 146,
+      "name": "UpdaterCurrentDescription",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "versionLbl->setText(QString::fromStdString(params.get(\"UpdaterCurrentDescription\")));"
+    },
+    {
+      "line": 147,
+      "name": "UpdaterCurrentReleaseNotes",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "versionLbl->setDescription(QString::fromStdString(params.get(\"UpdaterCurrentReleaseNotes\")));"
+    },
+    {
+      "line": 150,
+      "name": "UpdaterNewDescription",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "installBtn->setValue(QString::fromStdString(params.get(\"UpdaterNewDescription\")));"
+    },
+    {
+      "line": 151,
+      "name": "UpdaterNewReleaseNotes",
+      "path": "selfdrive/ui/qt/offroad/software_settings.cc",
+      "raw": "installBtn->setDescription(QString::fromStdString(params.get(\"UpdaterNewReleaseNotes\")));"
+    },
+    {
+      "line": 11,
+      "name": "PrimeType",
+      "path": "selfdrive/ui/qt/prime_state.cc",
+      "raw": "auto type = env_prime_type ? env_prime_type : Params().get(\"PrimeType\");"
+    },
+    {
+      "line": 24,
+      "name": "Version",
+      "path": "selfdrive/ui/qt/util.cc",
+      "raw": "static QString version =  QString::fromStdString(Params().get(\"Version\"));"
+    },
+    {
+      "line": 37,
+      "name": "DongleId",
+      "path": "selfdrive/ui/qt/util.cc",
+      "raw": "std::string id = Params().get(\"DongleId\");"
+    },
+    {
+      "line": 197,
+      "name": "ExperimentalLongitudinalEnabled",
+      "path": "selfdrive/ui/qt/util.cc",
+      "raw": "? Params().getBool(\"ExperimentalLongitudinalEnabled\")"
+    },
+    {
+      "line": 124,
+      "name": "UpdaterNewReleaseNotes",
+      "path": "selfdrive/ui/qt/widgets/offroad_alerts.cc",
+      "raw": "releaseNotes->setText(params.get(\"UpdaterNewReleaseNotes\").c_str());"
+    },
+    {
+      "line": 20,
+      "name": "GithubUsername",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "params.remove(\"GithubUsername\");"
+    },
+    {
+      "line": 21,
+      "name": "GithubSshKeys",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "params.remove(\"GithubSshKeys\");"
+    },
+    {
+      "line": 30,
+      "name": "GithubSshKeys",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "QString param = QString::fromStdString(params.get(\"GithubSshKeys\"));"
+    },
+    {
+      "line": 32,
+      "name": "GithubUsername",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "setValue(QString::fromStdString(params.get(\"GithubUsername\")));"
+    },
+    {
+      "line": 46,
+      "name": "GithubUsername",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "params.put(\"GithubUsername\", username.toStdString());"
+    },
+    {
+      "line": 47,
+      "name": "GithubSshKeys",
+      "path": "selfdrive/ui/qt/widgets/ssh_keys.cc",
+      "raw": "params.put(\"GithubSshKeys\", resp.toStdString());"
+    },
+    {
+      "line": 21,
+      "name": "SunnylinkEnabled",
+      "path": "selfdrive/ui/sunnypilot/qt/network/sunnylink/services/base_device_service.h",
+      "raw": "static bool is_sunnylink_enabled() { return Params().getBool(\"SunnylinkEnabled\");}"
+    },
+    {
+      "line": 69,
+      "name": "LanguageSetting",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/device_panel.cc",
+      "raw": "params.put(\"LanguageSetting\", langs[selection].toStdString());"
+    },
+    {
+      "line": 124,
+      "name": "OffroadMode",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/device_panel.cc",
+      "raw": "params.remove(\"OffroadMode\");"
+    },
+    {
+      "line": 65,
+      "name": "AutoLaneChangeTimer",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/lane_change_settings.cc",
+      "raw": "auto autoLaneChangeTimer_param = std::atoi(params.get(\"AutoLaneChangeTimer\").c_str());"
+    },
+    {
+      "line": 67,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/lane_change_settings.cc",
+      "raw": "auto cp_bytes = params.get(\"CarParamsPersistent\");"
+    },
+    {
+      "line": 74,
+      "name": "AutoLaneChangeBsmDelay",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/lane_change_settings.cc",
+      "raw": "params.remove(\"AutoLaneChangeBsmDelay\");"
+    },
+    {
+      "line": 97,
+      "name": "AutoLaneChangeTimer",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/lane_change_settings.cc",
+      "raw": "QString option = QString::fromStdString(params.get(\"AutoLaneChangeTimer\"));"
+    },
+    {
+      "line": 21,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/neural_network_lateral_control.cc",
+      "raw": "auto cp_bytes = params.get(\"CarParamsPersistent\");"
+    },
+    {
+      "line": 22,
+      "name": "CarParamsSPPersistent",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/neural_network_lateral_control.cc",
+      "raw": "auto cp_sp_bytes = params.get(\"CarParamsSPPersistent\");"
+    },
+    {
+      "line": 32,
+      "name": "NeuralNetworkLateralControl",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/lateral/neural_network_lateral_control.cc",
+      "raw": "params.remove(\"NeuralNetworkLateralControl\");"
+    },
+    {
+      "line": 155,
+      "name": "ModelManager_ActiveBundle",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/software_panel.cc",
+      "raw": "params.remove(\"ModelManager_ActiveBundle\");"
+    },
+    {
+      "line": 162,
+      "name": "ModelManager_DownloadIndex",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/software_panel.cc",
+      "raw": "params.put(\"ModelManager_DownloadIndex\", std::to_string(bundle.getIndex()));"
+    },
+    {
+      "line": 204,
+      "name": "CalibrationParams",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/software_panel.cc",
+      "raw": "params.remove(\"CalibrationParams\");"
+    },
+    {
+      "line": 205,
+      "name": "LiveTorqueParameters",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/software_panel.cc",
+      "raw": "params.remove(\"LiveTorqueParameters\");"
+    },
+    {
+      "line": 24,
+      "name": "SunnylinkEnabled",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/sunnylink_panel.cc",
+      "raw": "is_sunnylink_enabled = Params().getBool(\"SunnylinkEnabled\");"
+    },
+    {
+      "line": 104,
+      "name": "BackupManager_RestoreVersion",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/sunnylink_panel.cc",
+      "raw": "params.put(\"BackupManager_RestoreVersion\", \"latest\");"
+    },
+    {
+      "line": 247,
+      "name": "SunnylinkEnabled",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/sunnylink_panel.cc",
+      "raw": "is_sunnylink_enabled = Params().getBool(\"SunnylinkEnabled\");"
+    },
+    {
+      "line": 18,
+      "name": "CarPlatformBundle",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/vehicle/platform_selector.cc",
+      "raw": "QString platform_bundle = QString::fromStdString(params.get(\"CarPlatformBundle\"));"
+    },
+    {
+      "line": 41,
+      "name": "CarPlatformBundle",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/vehicle/platform_selector.cc",
+      "raw": "params.remove(\"CarPlatformBundle\");"
+    },
+    {
+      "line": 56,
+      "name": "CarParamsPersistent",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/vehicle/platform_selector.cc",
+      "raw": "auto cp_bytes = params.get(\"CarParamsPersistent\");"
+    },
+    {
+      "line": 98,
+      "name": "CarPlatformBundle",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/vehicle/platform_selector.cc",
+      "raw": "params.put(\"CarPlatformBundle\", json_bundle_str.toStdString());"
+    },
+    {
+      "line": 26,
+      "name": "LastSunnylinkPingTime",
+      "path": "selfdrive/ui/sunnypilot/qt/sidebar.cc",
+      "raw": "auto last_sunnylink_ping_str = params.get(\"LastSunnylinkPingTime\");"
+    },
+    {
+      "line": 25,
+      "name": "IsMetric",
+      "path": "selfdrive/ui/sunnypilot/qt/widgets/drive_stats.cc",
+      "raw": "metric_ = Params().getBool(\"IsMetric\");"
+    },
+    {
+      "line": 98,
+      "name": "IsMetric",
+      "path": "selfdrive/ui/sunnypilot/qt/widgets/drive_stats.cc",
+      "raw": "bool metric = Params().getBool(\"IsMetric\");"
+    },
+    {
+      "line": 23,
+      "name": "QuietMode",
+      "path": "selfdrive/ui/sunnypilot/quiet_mode.py",
+      "raw": "self.enabled: bool = self.params.get_bool(\"QuietMode\")"
+    },
+    {
+      "line": 29,
+      "name": "QuietMode",
+      "path": "selfdrive/ui/sunnypilot/quiet_mode.py",
+      "raw": "self.enabled = self.params.get_bool(\"QuietMode\")"
+    },
+    {
+      "line": 20,
+      "name": "UpdateAvailable",
+      "path": "selfdrive/ui/tests/cycle_offroad_alerts.py",
+      "raw": "params.put_bool(\"UpdateAvailable\", True)"
+    },
+    {
+      "line": 23,
+      "name": "UpdaterNewReleaseNotes",
+      "path": "selfdrive/ui/tests/cycle_offroad_alerts.py",
+      "raw": "params.put(\"UpdaterNewReleaseNotes\", r + \"\\n\")"
+    },
+    {
+      "line": 26,
+      "name": "UpdateAvailable",
+      "path": "selfdrive/ui/tests/cycle_offroad_alerts.py",
+      "raw": "params.put_bool(\"UpdateAvailable\", False)"
+    },
+    {
+      "line": 385,
+      "name": "DongleId",
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "params.put(\"DongleId\", \"123456789012345\")"
+    },
+    {
+      "line": 386,
+      "name": "SunnylinkDongleId",
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "params.put(\"SunnylinkDongleId\", \"123456789012345\")"
+    },
+    {
+      "line": 388,
+      "name": "PrimeType",
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "params.put('PrimeType', '1')"
+    },
+    {
+      "line": 390,
+      "name": "ApiCache_Device",
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "params.put('ApiCache_Device', '{\"is_paired\":0, \"prime_type\":-1}')"
+    },
+    {
+      "line": 112,
+      "name": "LanguageSetting",
+      "path": "selfdrive/ui/ui.cc",
+      "raw": "language = QString::fromStdString(Params().get(\"LanguageSetting\"));"
+    },
+    {
+      "line": 22,
+      "name": "MadsSteeringMode",
+      "path": "sunnypilot/mads/helpers.py",
+      "raw": "return int(params.get(\"MadsSteeringMode\"))"
+    },
+    {
+      "line": 28,
+      "name": "Mads",
+      "path": "sunnypilot/mads/helpers.py",
+      "raw": "enabled = params.get_bool(\"Mads\")"
+    },
+    {
+      "line": 52,
+      "name": "Mads",
+      "path": "sunnypilot/mads/helpers.py",
+      "raw": "params.remove(\"Mads\")"
+    },
+    {
+      "line": 57,
+      "name": "Mads",
+      "path": "sunnypilot/mads/helpers.py",
+      "raw": "params.remove(\"Mads\")"
+    },
+    {
+      "line": 43,
+      "name": "Mads",
+      "path": "sunnypilot/mads/mads.py",
+      "raw": "self.enabled_toggle = self.params.get_bool(\"Mads\")"
+    },
+    {
+      "line": 44,
+      "name": "MadsMainCruiseAllowed",
+      "path": "sunnypilot/mads/mads.py",
+      "raw": "self.main_enabled_toggle = self.params.get_bool(\"MadsMainCruiseAllowed\")"
+    },
+    {
+      "line": 46,
+      "name": "MadsUnifiedEngagementMode",
+      "path": "sunnypilot/mads/mads.py",
+      "raw": "self.unified_engagement_mode = self.params.get_bool(\"MadsUnifiedEngagementMode\")"
+    },
+    {
+      "line": 49,
+      "name": "MadsMainCruiseAllowed",
+      "path": "sunnypilot/mads/mads.py",
+      "raw": "self.main_enabled_toggle = self.params.get_bool(\"MadsMainCruiseAllowed\")"
+    },
+    {
+      "line": 50,
+      "name": "MadsUnifiedEngagementMode",
+      "path": "sunnypilot/mads/mads.py",
+      "raw": "self.unified_engagement_mode = self.params.get_bool(\"MadsUnifiedEngagementMode\")"
+    },
+    {
+      "line": 183,
+      "name": "CarParams",
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 196,
+      "name": "CarParams",
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 32,
+      "name": "ModelManager_ActiveBundle",
+      "path": "sunnypilot/models/helpers.py",
+      "raw": "if active_bundle := params.get(\"ModelManager_ActiveBundle\"):"
+    },
+    {
+      "line": 61,
+      "name": "ModelRunnerTypeCache",
+      "path": "sunnypilot/models/helpers.py",
+      "raw": "if (cached_runner_type := params.get(\"ModelRunnerTypeCache\")) and not force_check:"
+    },
+    {
+      "line": 71,
+      "name": "ModelRunnerTypeCache",
+      "path": "sunnypilot/models/helpers.py",
+      "raw": "params.put(\"ModelRunnerTypeCache\", str(int(runner_type)))"
+    },
+    {
+      "line": 137,
+      "name": "ModelManager_ActiveBundle",
+      "path": "sunnypilot/models/manager.py",
+      "raw": "self.params.put(\"ModelManager_ActiveBundle\", self.active_bundle.to_bytes())"
+    },
+    {
+      "line": 160,
+      "name": "ModelManager_DownloadIndex",
+      "path": "sunnypilot/models/manager.py",
+      "raw": "if index_to_download := self.params.get(\"ModelManager_DownloadIndex\", block=False, encoding=\"utf-8\"):"
+    },
+    {
+      "line": 167,
+      "name": "ModelManager_DownloadIndex",
+      "path": "sunnypilot/models/manager.py",
+      "raw": "self.params.put(\"ModelManager_DownloadIndex\", \"\")"
+    },
+    {
+      "line": 21,
+      "name": "HyundaiRadarTracks",
+      "path": "sunnypilot/selfdrive/car/car_specific.py",
+      "raw": "self.hyundai_radar_tracks = self.params.get_bool(\"HyundaiRadarTracks\")"
+    },
+    {
+      "line": 22,
+      "name": "HyundaiRadarTracksConfirmed",
+      "path": "sunnypilot/selfdrive/car/car_specific.py",
+      "raw": "self.hyundai_radar_tracks_confirmed = self.params.get_bool(\"HyundaiRadarTracksConfirmed\")"
+    },
+    {
+      "line": 25,
+      "name": "HyundaiRadarTracks",
+      "path": "sunnypilot/selfdrive/car/car_specific.py",
+      "raw": "self.hyundai_radar_tracks = self.params.get_bool(\"HyundaiRadarTracks\")"
+    },
+    {
+      "line": 26,
+      "name": "HyundaiRadarTracksConfirmed",
+      "path": "sunnypilot/selfdrive/car/car_specific.py",
+      "raw": "self.hyundai_radar_tracks_confirmed = self.params.get_bool(\"HyundaiRadarTracksConfirmed\")"
+    },
+    {
+      "line": 40,
+      "name": "NeuralNetworkLateralControl",
+      "path": "sunnypilot/selfdrive/car/interfaces.py",
+      "raw": "enabled = params.get_bool(\"NeuralNetworkLateralControl\")"
+    },
+    {
+      "line": 58,
+      "name": "HyundaiRadarTracksToggle",
+      "path": "sunnypilot/selfdrive/car/interfaces.py",
+      "raw": "if params.get_bool(\"HyundaiRadarTracksToggle\"):"
+    },
+    {
+      "line": 60,
+      "name": "HyundaiRadarTracks",
+      "path": "sunnypilot/selfdrive/car/interfaces.py",
+      "raw": "if params.get_bool(\"HyundaiRadarTracks\"):"
+    },
+    {
+      "line": 74,
+      "name": "HyundaiRadarTracks",
+      "path": "sunnypilot/selfdrive/car/interfaces.py",
+      "raw": "radar_tracks = params.get_bool(\"HyundaiRadarTracks\")"
+    },
+    {
+      "line": 75,
+      "name": "HyundaiRadarTracksPersistent",
+      "path": "sunnypilot/selfdrive/car/interfaces.py",
+      "raw": "radar_tracks_persistent = params.get_bool(\"HyundaiRadarTracksPersistent\")"
+    },
+    {
+      "line": 63,
+      "name": "AutoLaneChangeBsmDelay",
+      "path": "sunnypilot/selfdrive/controls/lib/auto_lane_change.py",
+      "raw": "self.lane_change_bsm_delay = self.params.get_bool(\"AutoLaneChangeBsmDelay\")"
+    },
+    {
+      "line": 65,
+      "name": "AutoLaneChangeTimer",
+      "path": "sunnypilot/selfdrive/controls/lib/auto_lane_change.py",
+      "raw": "self.lane_change_set_timer = int(self.params.get(\"AutoLaneChangeTimer\", encoding=\"utf8\"))"
+    },
+    {
+      "line": 93,
+      "name": "DynamicExperimentalControl",
+      "path": "sunnypilot/selfdrive/controls/lib/dec/dec.py",
+      "raw": "self._enabled: bool = self._params.get_bool(\"DynamicExperimentalControl\")"
+    },
+    {
+      "line": 136,
+      "name": "DynamicExperimentalControl",
+      "path": "sunnypilot/selfdrive/controls/lib/dec/dec.py",
+      "raw": "self._enabled = self._params.get_bool(\"DynamicExperimentalControl\")"
+    },
+    {
+      "line": 42,
+      "name": "DynamicExperimentalControl",
+      "path": "sunnypilot/selfdrive/controls/lib/dec/tests/pytest_dynamic_controller.py",
+      "raw": "params.put_bool(\"DynamicExperimentalControl\", True)"
+    },
+    {
+      "line": 33,
+      "name": "NeuralNetworkLateralControl",
+      "path": "sunnypilot/selfdrive/controls/lib/nnlc/nnlc.py",
+      "raw": "self.enabled = self.params.get_bool(\"NeuralNetworkLateralControl\")"
+    },
+    {
+      "line": 18,
+      "name": "NeuralNetworkLateralControl",
+      "path": "sunnypilot/selfdrive/controls/lib/nnlc/tests/test_load_model.py",
+      "raw": "params.put_bool(\"NeuralNetworkLateralControl\", True)"
+    },
+    {
+      "line": 28,
+      "name": "SunnylinkEnabled",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "if not self.params.get_bool(\"SunnylinkEnabled\"):"
+    },
+    {
+      "line": 49,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "sunnylink_dongle_id = self.params.get(\"SunnylinkDongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 50,
+      "name": "DongleId",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "comma_dongle_id = self.dongle_id or self.params.get(\"DongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 66,
+      "name": "HardwareSerial",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "return (self.params.get(\"HardwareSerial\", encoding='utf8')"
+    },
+    {
+      "line": 147,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "self.params.put(\"SunnylinkDongleId\", sunnylink_dongle_id or UNREGISTERED_SUNNYLINK_DONGLE_ID)"
+    },
+    {
+      "line": 33,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "sunnylink_dongle_id = params.get(\"SunnylinkDongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 70,
+      "name": "PrimeType",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "prime_type = params.get(\"PrimeType\", encoding='utf-8') or 0"
+    },
+    {
+      "line": 244,
+      "name": "LastSunnylinkPingTime",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "params.remove(\"LastSunnylinkPingTime\")"
+    },
+    {
+      "line": 249,
+      "name": "LastSunnylinkPingTime",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "params.remove(\"LastSunnylinkPingTime\")"
+    },
+    {
+      "line": 35,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "self.device_id = self.params.get(\"SunnylinkDongleId\", encoding=\"utf8\")"
+    },
+    {
+      "line": 235,
+      "name": "BackupManager_CreateBackup",
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "if self.params.get_bool(\"BackupManager_CreateBackup\"):"
+    },
+    {
+      "line": 240,
+      "name": "BackupManager_CreateBackup",
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "self.params.remove(\"BackupManager_CreateBackup\")"
+    },
+    {
+      "line": 243,
+      "name": "BackupManager_RestoreVersion",
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "restore_version = self.params.get(\"BackupManager_RestoreVersion\", encoding=\"utf8\")"
+    },
+    {
+      "line": 250,
+      "name": "BackupManager_RestoreVersion",
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "self.params.remove(\"BackupManager_RestoreVersion\")"
+    },
+    {
+      "line": 95,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "r = self.params.get(\"AthenadRecentlyViewedRoutes\", encoding=\"utf8\")"
+    },
+    {
+      "line": 253,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "dongle_id = params.get(\"SunnylinkDongleId\", encoding='utf8')"
+    },
+    {
+      "line": 269,
+      "name": "IsOffroad",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "offroad = params.get_bool(\"IsOffroad\")"
+    },
+    {
+      "line": 281,
+      "name": "DisableOnroadUploads",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "if params.get_bool(\"DisableOnroadUploads\"):"
+    },
+    {
+      "line": 9,
+      "name": "SunnylinkEnabled",
+      "path": "sunnypilot/sunnylink/utils.py",
+      "raw": "is_sunnylink_enabled = params.get_bool(\"SunnylinkEnabled\")"
+    },
+    {
+      "line": 10,
+      "name": "SunnylinkDongleId",
+      "path": "sunnypilot/sunnylink/utils.py",
+      "raw": "is_registered = params.get(\"SunnylinkDongleId\", encoding='utf-8') not in (None, UNREGISTERED_SUNNYLINK_DONGLE_ID)"
+    },
+    {
+      "line": 23,
+      "name": "EnableSunnylinkUploader",
+      "path": "sunnypilot/sunnylink/utils.py",
+      "raw": "return sunnylink_ready(params) and params.get_bool(\"EnableSunnylinkUploader\")"
+    },
+    {
+      "line": 123,
+      "name": "AthenadUploadQueue",
+      "path": "system/athena/athenad.py",
+      "raw": "upload_queue_json = Params().get(\"AthenadUploadQueue\")"
+    },
+    {
+      "line": 456,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "system/athena/athenad.py",
+      "raw": "r = params.get(\"AthenadRecentlyViewedRoutes\", encoding=\"utf8\")"
+    },
+    {
+      "line": 463,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "system/athena/athenad.py",
+      "raw": "params.put(\"AthenadRecentlyViewedRoutes\", \",\".join(routes[-10:]))"
+    },
+    {
+      "line": 478,
+      "name": "DongleId",
+      "path": "system/athena/athenad.py",
+      "raw": "dongle_id = Params().get(\"DongleId\").decode('utf8')"
+    },
+    {
+      "line": 519,
+      "name": "GithubSshKeys",
+      "path": "system/athena/athenad.py",
+      "raw": "return Params().get(\"GithubSshKeys\", encoding='utf8') or ''"
+    },
+    {
+      "line": 524,
+      "name": "GithubUsername",
+      "path": "system/athena/athenad.py",
+      "raw": "return Params().get(\"GithubUsername\", encoding='utf8') or ''"
+    },
+    {
+      "line": 824,
+      "name": "IsOnroad",
+      "path": "system/athena/athenad.py",
+      "raw": "onroad = params.get_bool(\"IsOnroad\")"
+    },
+    {
+      "line": 853,
+      "name": "DongleId",
+      "path": "system/athena/athenad.py",
+      "raw": "dongle_id = params.get(\"DongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 885,
+      "name": "LastAthenaPingTime",
+      "path": "system/athena/athenad.py",
+      "raw": "params.remove(\"LastAthenaPingTime\")"
+    },
+    {
+      "line": 890,
+      "name": "LastAthenaPingTime",
+      "path": "system/athena/athenad.py",
+      "raw": "params.remove(\"LastAthenaPingTime\")"
+    },
+    {
+      "line": 20,
+      "name": "DongleId",
+      "path": "system/athena/registration.py",
+      "raw": "dongle = Params().get(\"DongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 36,
+      "name": "DongleId",
+      "path": "system/athena/registration.py",
+      "raw": "dongle_id: str | None = params.get(\"DongleId\", encoding='utf8')"
+    },
+    {
+      "line": 100,
+      "name": "DongleId",
+      "path": "system/athena/registration.py",
+      "raw": "params.put(\"DongleId\", dongle_id)"
+    },
+    {
+      "line": 77,
+      "name": "GsmMetered",
+      "path": "system/athena/tests/test_athenad.py",
+      "raw": "self.params.put_bool(\"GsmMetered\", True)"
+    },
+    {
+      "line": 31,
+      "name": "LastAthenaPingTime",
+      "path": "system/athena/tests/test_athenad_ping.py",
+      "raw": "return cast(str | None, self.params.get(\"LastAthenaPingTime\", encoding=\"utf-8\"))"
+    },
+    {
+      "line": 34,
+      "name": "LastAthenaPingTime",
+      "path": "system/athena/tests/test_athenad_ping.py",
+      "raw": "self.params.remove(\"LastAthenaPingTime\")"
+    },
+    {
+      "line": 45,
+      "name": "DongleId",
+      "path": "system/athena/tests/test_athenad_ping.py",
+      "raw": "self.dongle_id = self.params.get(\"DongleId\", encoding=\"utf-8\")"
+    },
+    {
+      "line": 40,
+      "name": "DongleId",
+      "path": "system/athena/tests/test_registration.py",
+      "raw": "self.params.put(\"DongleId\", dongle if params else \"\")"
+    },
+    {
+      "line": 52,
+      "name": "DongleId",
+      "path": "system/athena/tests/test_registration.py",
+      "raw": "assert self.params.get(\"DongleId\", encoding='utf-8') == dongle"
+    },
+    {
+      "line": 66,
+      "name": "DongleId",
+      "path": "system/athena/tests/test_registration.py",
+      "raw": "assert self.params.get(\"DongleId\", encoding='utf-8') == dongle"
+    },
+    {
+      "line": 76,
+      "name": "DongleId",
+      "path": "system/athena/tests/test_registration.py",
+      "raw": "assert self.params.get(\"DongleId\", encoding='utf-8') == dongle"
+    },
+    {
+      "line": 176,
+      "name": "CameraDebugExpGain",
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "gain_bytes = params.get(\"CameraDebugExpGain\");"
+    },
+    {
+      "line": 177,
+      "name": "CameraDebugExpTime",
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "time_bytes = params.get(\"CameraDebugExpTime\");"
+    },
+    {
+      "line": 11,
+      "name": "IsOffroad",
+      "path": "system/camerad/main.cc",
+      "raw": "assert(ret == 0 || Params().getBool(\"IsOffroad\")); // failure ok while offroad due to offlining cores"
+    },
+    {
+      "line": 79,
+      "name": "IsOffroad",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "if (not params.get_bool(\"IsOffroad\")) or params.get_bool(\"IsTakingSnapshot\"):"
+    },
+    {
+      "line": 79,
+      "name": "IsTakingSnapshot",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "if (not params.get_bool(\"IsOffroad\")) or params.get_bool(\"IsTakingSnapshot\"):"
+    },
+    {
+      "line": 83,
+      "name": "RecordFront",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "front_camera_allowed = params.get_bool(\"RecordFront\")"
+    },
+    {
+      "line": 84,
+      "name": "IsTakingSnapshot",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "params.put_bool(\"IsTakingSnapshot\", True)"
+    },
+    {
+      "line": 92,
+      "name": "IsTakingSnapshot",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "params.put_bool(\"IsTakingSnapshot\", False)"
+    },
+    {
+      "line": 93,
+      "name": "Offroad_IsTakingSnapshot",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "params.remove(\"Offroad_IsTakingSnapshot\")"
+    },
+    {
+      "line": 108,
+      "name": "IsTakingSnapshot",
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "params.put_bool(\"IsTakingSnapshot\", False)"
+    },
+    {
+      "line": 297,
+      "name": "Offroad_ConnectivityNeeded",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"up_to_date\"] = params.get(\"Offroad_ConnectivityNeeded\") is None or params.get_bool(\"DisableUpdates\") or params.get_bool(\"SnoozeUpdate\")"
+    },
+    {
+      "line": 297,
+      "name": "DisableUpdates",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"up_to_date\"] = params.get(\"Offroad_ConnectivityNeeded\") is None or params.get_bool(\"DisableUpdates\") or params.get_bool(\"SnoozeUpdate\")"
+    },
+    {
+      "line": 297,
+      "name": "SnoozeUpdate",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"up_to_date\"] = params.get(\"Offroad_ConnectivityNeeded\") is None or params.get_bool(\"DisableUpdates\") or params.get_bool(\"SnoozeUpdate\")"
+    },
+    {
+      "line": 298,
+      "name": "DoUninstall",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"not_uninstalling\"] = not params.get_bool(\"DoUninstall\")"
+    },
+    {
+      "line": 299,
+      "name": "HasAcceptedTerms",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"accepted_terms\"] = params.get(\"HasAcceptedTerms\") == terms_version"
+    },
+    {
+      "line": 303,
+      "name": "CompletedTrainingVersion",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"completed_training\"] = params.get(\"CompletedTrainingVersion\") == training_version"
+    },
+    {
+      "line": 304,
+      "name": "IsDriverViewEnabled",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"not_driver_view\"] = not params.get_bool(\"IsDriverViewEnabled\")"
+    },
+    {
+      "line": 305,
+      "name": "IsTakingSnapshot",
+      "path": "system/hardware/hardwared.py",
+      "raw": "startup_conditions[\"not_taking_snapshot\"] = not params.get_bool(\"IsTakingSnapshot\")"
+    },
+    {
+      "line": 314,
+      "name": "OffroadMode",
+      "path": "system/hardware/hardwared.py",
+      "raw": "offroad_mode = params.get_bool(\"OffroadMode\")"
+    },
+    {
+      "line": 335,
+      "name": "Offroad_BadNvme",
+      "path": "system/hardware/hardwared.py",
+      "raw": "if not model.startswith(\"Samsung SSD 980\") and params.get(\"Offroad_BadNvme\") is None:"
+    },
+    {
+      "line": 347,
+      "name": "IsEngaged",
+      "path": "system/hardware/hardwared.py",
+      "raw": "params.put_bool(\"IsEngaged\", False)"
+    },
+    {
+      "line": 354,
+      "name": "IsEngaged",
+      "path": "system/hardware/hardwared.py",
+      "raw": "params.put_bool(\"IsEngaged\", engaged)"
+    },
+    {
+      "line": 399,
+      "name": "DoShutdown",
+      "path": "system/hardware/hardwared.py",
+      "raw": "params.put_bool(\"DoShutdown\", True)"
+    },
+    {
+      "line": 404,
+      "name": "LastAthenaPingTime",
+      "path": "system/hardware/hardwared.py",
+      "raw": "last_ping = params.get(\"LastAthenaPingTime\")"
+    },
+    {
+      "line": 446,
+      "name": "LastOffroadStatusPacket",
+      "path": "system/hardware/hardwared.py",
+      "raw": "params.put(\"LastOffroadStatusPacket\", json.dumps(dat))"
+    },
+    {
+      "line": 32,
+      "name": "CarBatteryCapacity",
+      "path": "system/hardware/power_monitoring.py",
+      "raw": "car_battery_capacity_uWh = self.params.get(\"CarBatteryCapacity\")"
+    },
+    {
+      "line": 123,
+      "name": "DisablePowerDown",
+      "path": "system/hardware/power_monitoring.py",
+      "raw": "should_shutdown &= (not self.params.get_bool(\"DisablePowerDown\"))"
+    },
+    {
+      "line": 126,
+      "name": "ForcePowerDown",
+      "path": "system/hardware/power_monitoring.py",
+      "raw": "should_shutdown |= self.params.get_bool(\"ForcePowerDown\")"
+    },
+    {
+      "line": 142,
+      "name": "DisablePowerDown",
+      "path": "system/hardware/tests/test_power_monitoring.py",
+      "raw": "self.params.put_bool(\"DisablePowerDown\", True)"
+    },
+    {
+      "line": 110,
+      "name": "SshEnabled",
+      "path": "system/hardware/tici/hardware.h",
+      "raw": "static bool get_ssh_enabled() { return Params().getBool(\"SshEnabled\"); }"
+    },
+    {
+      "line": 206,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "system/loggerd/loggerd.cc",
+      "raw": "std::string routes = Params().get(\"AthenadRecentlyViewedRoutes\");"
+    },
+    {
+      "line": 207,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "system/loggerd/loggerd.cc",
+      "raw": "params.put(\"AthenadRecentlyViewedRoutes\", routes + \",\" + s->logger.routeName());"
+    },
+    {
+      "line": 73,
+      "name": "RecordFront",
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".record = Params().getBool(\"RecordFront\"),"
+    },
+    {
+      "line": 79,
+      "name": "IsOffroad",
+      "path": "system/loggerd/tests/loggerd_tests_common.py",
+      "raw": "self.params.put(\"IsOffroad\", \"1\")"
+    },
+    {
+      "line": 80,
+      "name": "DongleId",
+      "path": "system/loggerd/tests/loggerd_tests_common.py",
+      "raw": "self.params.put(\"DongleId\", \"0000000000000000\")"
+    },
+    {
+      "line": 115,
+      "name": "AccessToken",
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "params.put(\"AccessToken\", \"abc\")"
+    },
+    {
+      "line": 91,
+      "name": "AthenadRecentlyViewedRoutes",
+      "path": "system/loggerd/uploader.py",
+      "raw": "r = self.params.get(\"AthenadRecentlyViewedRoutes\", encoding=\"utf8\")"
+    },
+    {
+      "line": 241,
+      "name": "DongleId",
+      "path": "system/loggerd/uploader.py",
+      "raw": "dongle_id = params.get(\"DongleId\", encoding='utf8')"
+    },
+    {
+      "line": 253,
+      "name": "IsOffroad",
+      "path": "system/loggerd/uploader.py",
+      "raw": "offroad = params.get_bool(\"IsOffroad\")"
+    },
+    {
+      "line": 49,
+      "name": "IsOnroad",
+      "path": "system/manager/helpers.py",
+      "raw": "params.put_bool(\"IsOnroad\", started)"
+    },
+    {
+      "line": 50,
+      "name": "IsOffroad",
+      "path": "system/manager/helpers.py",
+      "raw": "params.put_bool(\"IsOffroad\", not started)"
+    },
+    {
+      "line": 59,
+      "name": "RecordFrontLock",
+      "path": "system/manager/manager.py",
+      "raw": "if params.get_bool(\"RecordFrontLock\"):"
+    },
+    {
+      "line": 60,
+      "name": "RecordFront",
+      "path": "system/manager/manager.py",
+      "raw": "params.put_bool(\"RecordFront\", True)"
+    },
+    {
+      "line": 77,
+      "name": "Version",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"Version\", build_metadata.openpilot.version)"
+    },
+    {
+      "line": 78,
+      "name": "TermsVersion",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"TermsVersion\", terms_version)"
+    },
+    {
+      "line": 79,
+      "name": "TrainingVersion",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"TrainingVersion\", training_version)"
+    },
+    {
+      "line": 80,
+      "name": "GitCommit",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"GitCommit\", build_metadata.openpilot.git_commit)"
+    },
+    {
+      "line": 81,
+      "name": "GitCommitDate",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"GitCommitDate\", build_metadata.openpilot.git_commit_date)"
+    },
+    {
+      "line": 82,
+      "name": "GitBranch",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"GitBranch\", build_metadata.channel)"
+    },
+    {
+      "line": 83,
+      "name": "GitRemote",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"GitRemote\", build_metadata.openpilot.git_origin)"
+    },
+    {
+      "line": 84,
+      "name": "IsTestedBranch",
+      "path": "system/manager/manager.py",
+      "raw": "params.put_bool(\"IsTestedBranch\", build_metadata.tested_channel)"
+    },
+    {
+      "line": 85,
+      "name": "IsReleaseBranch",
+      "path": "system/manager/manager.py",
+      "raw": "params.put_bool(\"IsReleaseBranch\", build_metadata.release_channel)"
+    },
+    {
+      "line": 86,
+      "name": "HardwareSerial",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"HardwareSerial\", serial)"
+    },
+    {
+      "line": 137,
+      "name": "DongleId",
+      "path": "system/manager/manager.py",
+      "raw": "if params.get(\"DongleId\", encoding='utf8') in (None, UNREGISTERED_DONGLE_ID):"
+    },
+    {
+      "line": 184,
+      "name": "LastManagerExitReason",
+      "path": "system/manager/manager.py",
+      "raw": "params.put(\"LastManagerExitReason\", f\"{param} {datetime.datetime.now()}\")"
+    },
+    {
+      "line": 208,
+      "name": "DoUninstall",
+      "path": "system/manager/manager.py",
+      "raw": "if params.get_bool(\"DoUninstall\"):"
+    },
+    {
+      "line": 211,
+      "name": "DoReboot",
+      "path": "system/manager/manager.py",
+      "raw": "elif params.get_bool(\"DoReboot\"):"
+    },
+    {
+      "line": 214,
+      "name": "DoShutdown",
+      "path": "system/manager/manager.py",
+      "raw": "elif params.get_bool(\"DoShutdown\"):"
+    },
+    {
+      "line": 16,
+      "name": "IsDriverViewEnabled",
+      "path": "system/manager/process_config.py",
+      "raw": "return started or params.get_bool(\"IsDriverViewEnabled\")"
+    },
+    {
+      "line": 25,
+      "name": "DisableLogging",
+      "path": "system/manager/process_config.py",
+      "raw": "run = (not CP.notCar) or not params.get_bool(\"DisableLogging\")"
+    },
+    {
+      "line": 33,
+      "name": "UbloxAvailable",
+      "path": "system/manager/process_config.py",
+      "raw": "if use_ublox != params.get_bool(\"UbloxAvailable\"):"
+    },
+    {
+      "line": 34,
+      "name": "UbloxAvailable",
+      "path": "system/manager/process_config.py",
+      "raw": "params.put_bool(\"UbloxAvailable\", use_ublox)"
+    },
+    {
+      "line": 38,
+      "name": "JoystickDebugMode",
+      "path": "system/manager/process_config.py",
+      "raw": "return started and params.get_bool(\"JoystickDebugMode\")"
+    },
+    {
+      "line": 41,
+      "name": "JoystickDebugMode",
+      "path": "system/manager/process_config.py",
+      "raw": "return started and not params.get_bool(\"JoystickDebugMode\")"
+    },
+    {
+      "line": 44,
+      "name": "LongitudinalManeuverMode",
+      "path": "system/manager/process_config.py",
+      "raw": "return started and params.get_bool(\"LongitudinalManeuverMode\")"
+    },
+    {
+      "line": 47,
+      "name": "LongitudinalManeuverMode",
+      "path": "system/manager/process_config.py",
+      "raw": "return started and not params.get_bool(\"LongitudinalManeuverMode\")"
+    },
+    {
+      "line": 62,
+      "name": "EnableGithubRunner",
+      "path": "system/manager/process_config.py",
+      "raw": "return not PC and params.get_bool(\"EnableGithubRunner\") and not params.get_bool(\"NetworkMetered\")"
+    },
+    {
+      "line": 62,
+      "name": "NetworkMetered",
+      "path": "system/manager/process_config.py",
+      "raw": "return not PC and params.get_bool(\"EnableGithubRunner\") and not params.get_bool(\"NetworkMetered\")"
+    },
+    {
+      "line": 109,
+      "name": "HardwareSerial",
+      "path": "system/sentry.py",
+      "raw": "hardware_serial: str = params.get(\"HardwareSerial\", encoding='utf-8') or \"\""
+    },
+    {
+      "line": 110,
+      "name": "GithubUsername",
+      "path": "system/sentry.py",
+      "raw": "git_username: str = params.get(\"GithubUsername\", encoding='utf-8') or \"\""
+    },
+    {
+      "line": 111,
+      "name": "DongleId",
+      "path": "system/sentry.py",
+      "raw": "dongle_id: str = params.get(\"DongleId\", encoding='utf-8') or f\"{UNREGISTERED_DONGLE_ID}-{hardware_serial}\""
+    },
+    {
+      "line": 112,
+      "name": "SunnylinkDongleId",
+      "path": "system/sentry.py",
+      "raw": "sunnylink_dongle_id: str = params.get(\"SunnylinkDongleId\", encoding='utf-8') or UNREGISTERED_SUNNYLINK_DONGLE_ID"
+    },
+    {
+      "line": 64,
+      "name": "DongleId",
+      "path": "system/statsd.py",
+      "raw": "dongle_id = Params().get(\"DongleId\", encoding='utf-8')"
+    },
+    {
+      "line": 223,
+      "name": "AssistNowToken",
+      "path": "system/ubloxd/pigeond.py",
+      "raw": "token = Params().get('AssistNowToken')"
+    },
+    {
+      "line": 89,
+      "name": "UpdaterTargetBranch",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "self.params.put(\"UpdaterTargetBranch\", branch)"
+    },
+    {
+      "line": 135,
+      "name": "UpdaterNewDescription",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "assert self.params.get(\"UpdaterNewDescription\", encoding=\"utf-8\").startswith(f\"{version} / {branch}\")"
+    },
+    {
+      "line": 136,
+      "name": "UpdaterNewReleaseNotes",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "assert self.params.get(\"UpdaterNewReleaseNotes\", encoding=\"utf-8\") == f\"{release_notes}\\n\""
+    },
+    {
+      "line": 146,
+      "name": "UpdaterTargetBranch",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "assert self.params.get(\"UpdaterTargetBranch\", encoding=\"utf-8\") == branch"
+    },
+    {
+      "line": 147,
+      "name": "UpdaterFetchAvailable",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "assert self.params.get_bool(\"UpdaterFetchAvailable\") == fetch_available"
+    },
+    {
+      "line": 148,
+      "name": "UpdateAvailable",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "assert self.params.get_bool(\"UpdateAvailable\") == update_available"
+    },
+    {
+      "line": 151,
+      "name": "UpdaterState",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "self.wait_for_condition(lambda: self.params.get(\"UpdaterState\", encoding=\"utf-8\") == \"idle\")"
+    },
+    {
+      "line": 154,
+      "name": "UpdateFailedCount",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "self.wait_for_condition(lambda: self.params.get(\"UpdateFailedCount\", encoding=\"utf-8\") is not None and \\"
+    },
+    {
+      "line": 155,
+      "name": "UpdateFailedCount",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "int(self.params.get(\"UpdateFailedCount\", encoding=\"utf-8\")) > 0)"
+    },
+    {
+      "line": 158,
+      "name": "UpdaterFetchAvailable",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "self.wait_for_condition(lambda: self.params.get_bool(\"UpdaterFetchAvailable\"))"
+    },
+    {
+      "line": 161,
+      "name": "UpdateAvailable",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "self.wait_for_condition(lambda: self.params.get_bool(\"UpdateAvailable\"))"
+    },
+    {
+      "line": 145,
+      "name": "UpdateAvailable",
+      "path": "system/updated/updated.py",
+      "raw": "params.put_bool(\"UpdateAvailable\", False)"
+    },
+    {
+      "line": 176,
+      "name": "GitDiff",
+      "path": "system/updated/updated.py",
+      "raw": "params.put(\"GitDiff\", git_diff)"
+    },
+    {
+      "line": 245,
+      "name": "UpdaterTargetBranch",
+      "path": "system/updated/updated.py",
+      "raw": "b: str | None = self.params.get(\"UpdaterTargetBranch\", encoding='utf-8')"
+    },
+    {
+      "line": 275,
+      "name": "UpdateFailedCount",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdateFailedCount\", str(failed_count))"
+    },
+    {
+      "line": 276,
+      "name": "UpdaterTargetBranch",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterTargetBranch\", self.target_branch)"
+    },
+    {
+      "line": 278,
+      "name": "UpdaterFetchAvailable",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put_bool(\"UpdaterFetchAvailable\", self.update_available)"
+    },
+    {
+      "line": 280,
+      "name": "UpdaterAvailableBranches",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterAvailableBranches\", ','.join(self.branches.keys()))"
+    },
+    {
+      "line": 291,
+      "name": "LastUpdateException",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.remove(\"LastUpdateException\")"
+    },
+    {
+      "line": 293,
+      "name": "LastUpdateException",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"LastUpdateException\", exception)"
+    },
+    {
+      "line": 316,
+      "name": "UpdaterCurrentDescription",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterCurrentDescription\", get_description(BASEDIR))"
+    },
+    {
+      "line": 317,
+      "name": "UpdaterCurrentReleaseNotes",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterCurrentReleaseNotes\", parse_release_notes(BASEDIR))"
+    },
+    {
+      "line": 318,
+      "name": "UpdaterNewDescription",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterNewDescription\", get_description(FINALIZED))"
+    },
+    {
+      "line": 319,
+      "name": "UpdaterNewReleaseNotes",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterNewReleaseNotes\", parse_release_notes(FINALIZED))"
+    },
+    {
+      "line": 320,
+      "name": "UpdateAvailable",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put_bool(\"UpdateAvailable\", self.update_ready)"
+    },
+    {
+      "line": 375,
+      "name": "UpdaterState",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterState\", \"downloading...\")"
+    },
+    {
+      "line": 379,
+      "name": "UpdateAvailable",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put_bool(\"UpdateAvailable\", False)"
+    },
+    {
+      "line": 404,
+      "name": "UpdaterState",
+      "path": "system/updated/updated.py",
+      "raw": "self.params.put(\"UpdaterState\", \"finalizing update...\")"
+    },
+    {
+      "line": 412,
+      "name": "DisableUpdates",
+      "path": "system/updated/updated.py",
+      "raw": "if params.get_bool(\"DisableUpdates\"):"
+    },
+    {
+      "line": 431,
+      "name": "InstallDate",
+      "path": "system/updated/updated.py",
+      "raw": "if not params.get(\"InstallDate\"):"
+    },
+    {
+      "line": 433,
+      "name": "InstallDate",
+      "path": "system/updated/updated.py",
+      "raw": "params.put(\"InstallDate\", t.encode('utf8'))"
+    },
+    {
+      "line": 443,
+      "name": "UpdaterState",
+      "path": "system/updated/updated.py",
+      "raw": "params.put(\"UpdaterState\", \"idle\")"
+    },
+    {
+      "line": 467,
+      "name": "UpdaterState",
+      "path": "system/updated/updated.py",
+      "raw": "params.put(\"UpdaterState\", \"checking...\")"
+    },
+    {
+      "line": 474,
+      "name": "NetworkMetered",
+      "path": "system/updated/updated.py",
+      "raw": "if params.get_bool(\"NetworkMetered\") and not timed_out and not user_requested_fetch:"
+    },
+    {
+      "line": 497,
+      "name": "UpdaterState",
+      "path": "system/updated/updated.py",
+      "raw": "params.put(\"UpdaterState\", \"idle\")"
+    },
+    {
+      "line": 182,
+      "name": "TermsVersion",
+      "path": "system/version.py",
+      "raw": "params.put(\"TermsVersion\", terms_version)"
+    },
+    {
+      "line": 183,
+      "name": "TrainingVersion",
+      "path": "system/version.py",
+      "raw": "params.put(\"TrainingVersion\", training_version)"
+    },
+    {
+      "line": 19,
+      "name": "CarParams",
+      "path": "tools/joystick/joystickd.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 114,
+      "name": "error_description",
+      "path": "tools/lib/auth.py",
+      "raw": "web_server.query_params.get('error_description')), file=sys.stderr)"
+    },
+    {
+      "line": 132,
+      "name": "CarParams",
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "CP = messaging.log_from_bytes(params.get(\"CarParams\", block=True), car.CarParams)"
+    },
+    {
+      "line": 80,
+      "name": "DongleId",
+      "path": "tools/replay/api.cc",
+      "raw": "std::string dongle_id = Params().get(\"DongleId\");"
+    },
+    {
+      "line": 18,
+      "name": "SshEnabled",
+      "path": "tools/scripts/setup_ssh_keys.py",
+      "raw": "params.put_bool(\"SshEnabled\", True)"
+    },
+    {
+      "line": 19,
+      "name": "GithubSshKeys",
+      "path": "tools/scripts/setup_ssh_keys.py",
+      "raw": "params.put(\"GithubSshKeys\", keys.text)"
+    },
+    {
+      "line": 20,
+      "name": "GithubUsername",
+      "path": "tools/scripts/setup_ssh_keys.py",
+      "raw": "params.put(\"GithubUsername\", username)"
+    },
+    {
+      "line": 43,
+      "name": "ExperimentalLongitudinalEnabled",
+      "path": "tools/sim/bridge/common.py",
+      "raw": "self.params.put_bool(\"ExperimentalLongitudinalEnabled\", True)"
+    },
+    {
+      "line": 86,
+      "name": "ObdMultiplexingEnabled",
+      "path": "tools/sim/lib/simulated_car.py",
+      "raw": "if self.params.get_bool(\"ObdMultiplexingEnabled\") != self.obd_multiplexing:"
+    },
+    {
+      "line": 88,
+      "name": "ObdMultiplexingChanged",
+      "path": "tools/sim/lib/simulated_car.py",
+      "raw": "self.params.put_bool(\"ObdMultiplexingChanged\", True)"
+    }
+  ]
+}

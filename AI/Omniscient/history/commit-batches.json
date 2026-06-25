@@ -1,0 +1,20 @@
+{
+  "batchCount": 1,
+  "batchSize": 100,
+  "batches": [
+    {
+      "batch": 1,
+      "confidence": "VERIFIED",
+      "count": 1,
+      "endIndex": 1,
+      "firstSha": "3ad69b20b2c38172ea24c8388354ee95eca8412a",
+      "lastSha": "3ad69b20b2c38172ea24c8388354ee95eca8412a",
+      "maxBatchSize": 100,
+      "startIndex": 1
+    }
+  ],
+  "confidence": "VERIFIED",
+  "output": "AI/Omniscient/history/commit-index.jsonl",
+  "recordCount": 1,
+  "source": "AI/Omniscient/history/all-commits.txt"
+}

@@ -1,0 +1,1294 @@
+{
+  "environmentVariables": [
+    {
+      "line": 93,
+      "name": "PATH",
+      "path": "SConstruct",
+      "raw": "\"PATH\": os.environ['PATH'],"
+    },
+    {
+      "line": 164,
+      "name": "SIMULATION",
+      "path": "cereal/messaging/__init__.py",
+      "raw": "self.simulation = bool(int(os.getenv(\"SIMULATION\", \"0\")))"
+    },
+    {
+      "line": 9,
+      "name": "SIMULATION",
+      "path": "cereal/messaging/socketmaster.cc",
+      "raw": "const bool SIMULATION = (getenv(\"SIMULATION\") != nullptr) && (std::string(getenv(\"SIMULATION\")) == \"1\");"
+    },
+    {
+      "line": 9,
+      "name": "SIMULATION",
+      "path": "cereal/messaging/socketmaster.cc",
+      "raw": "const bool SIMULATION = (getenv(\"SIMULATION\") != nullptr) && (std::string(getenv(\"SIMULATION\")) == \"1\");"
+    },
+    {
+      "line": 5,
+      "name": "API_HOST",
+      "path": "common/api/comma_connect.py",
+      "raw": "API_HOST = os.getenv('API_HOST', 'https://api.commadotai.com')"
+    },
+    {
+      "line": 95,
+      "name": "OPENPILOT_PREFIX",
+      "path": "common/params.cc",
+      "raw": "params_prefix = \"/\" + util::getenv(\"OPENPILOT_PREFIX\", \"d\");"
+    },
+    {
+      "line": 29,
+      "name": "COMMA_CACHE",
+      "path": "common/prefix.h",
+      "raw": "if (getenv(\"COMMA_CACHE\") == nullptr) {"
+    },
+    {
+      "line": 20,
+      "name": "OPENPILOT_PREFIX",
+      "path": "common/prefix.py",
+      "raw": "os.environ['OPENPILOT_PREFIX'] = self.prefix"
+    },
+    {
+      "line": 28,
+      "name": "COMMA_CACHE",
+      "path": "common/prefix.py",
+      "raw": "os.environ[\"COMMA_CACHE\"] = DEFAULT_DOWNLOAD_CACHE_ROOT"
+    },
+    {
+      "line": 36,
+      "name": "OPENPILOT_PREFIX",
+      "path": "common/prefix.py",
+      "raw": "del os.environ['OPENPILOT_PREFIX']"
+    },
+    {
+      "line": 38,
+      "name": "OPENPILOT_PREFIX",
+      "path": "common/prefix.py",
+      "raw": "os.environ['OPENPILOT_PREFIX'] = self.original_prefix"
+    },
+    {
+      "line": 33,
+      "name": "LOGPRINT",
+      "path": "common/swaglog.cc",
+      "raw": "if (const char* print_lvl = getenv(\"LOGPRINT\")) {"
+    },
+    {
+      "line": 44,
+      "name": "DONGLE_ID",
+      "path": "common/swaglog.cc",
+      "raw": "if (char* dongle_id = getenv(\"DONGLE_ID\")) {"
+    },
+    {
+      "line": 47,
+      "name": "GIT_ORIGIN",
+      "path": "common/swaglog.cc",
+      "raw": "if (char* git_origin = getenv(\"GIT_ORIGIN\")) {"
+    },
+    {
+      "line": 50,
+      "name": "GIT_BRANCH",
+      "path": "common/swaglog.cc",
+      "raw": "if (char* git_branch = getenv(\"GIT_BRANCH\")) {"
+    },
+    {
+      "line": 53,
+      "name": "GIT_COMMIT",
+      "path": "common/swaglog.cc",
+      "raw": "if (char* git_commit = getenv(\"GIT_COMMIT\")) {"
+    },
+    {
+      "line": 56,
+      "name": "MANAGER_DAEMON",
+      "path": "common/swaglog.cc",
+      "raw": "if (char* daemon_name = getenv(\"MANAGER_DAEMON\")) {"
+    },
+    {
+      "line": 60,
+      "name": "CLEAN",
+      "path": "common/swaglog.cc",
+      "raw": "ctx_j[\"dirty\"] = !getenv(\"CLEAN\");"
+    },
+    {
+      "line": 84,
+      "name": "LOG_TIMESTAMPS",
+      "path": "common/swaglog.cc",
+      "raw": "bool LOG_TIMESTAMPS = getenv(\"LOG_TIMESTAMPS\");"
+    },
+    {
+      "line": 57,
+      "name": "OPENPILOT_PREFIX",
+      "path": "conftest.py",
+      "raw": "prefix = os.environ[\"OPENPILOT_PREFIX\"]"
+    },
+    {
+      "line": 62,
+      "name": "OPENPILOT_PREFIX",
+      "path": "conftest.py",
+      "raw": "assert \"OPENPILOT_PREFIX\" in os.environ and prefix == os.environ[\"OPENPILOT_PREFIX\"]"
+    },
+    {
+      "line": 162,
+      "name": "COMMA_CACHE",
+      "path": "selfdrive/car/tests/test_models.py",
+      "raw": "os.environ[\"COMMA_CACHE\"] = DEFAULT_DOWNLOAD_CACHE_ROOT"
+    },
+    {
+      "line": 20,
+      "name": "ZMQ",
+      "path": "selfdrive/debug/measure_torque_time_to_max.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 42,
+      "name": "DEBUG",
+      "path": "selfdrive/locationd/calibrationd.py",
+      "raw": "DEBUG = os.getenv(\"DEBUG\") is not None"
+    },
+    {
+      "line": 20,
+      "name": "NO_IMU",
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "NO_IMU = os.getenv(\"NO_IMU\") is not None"
+    },
+    {
+      "line": 242,
+      "name": "DEBUG",
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "DEBUG = bool(int(os.getenv(\"DEBUG\", \"0\")))"
+    },
+    {
+      "line": 243,
+      "name": "SIMULATION",
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "SIMULATION = bool(int(os.getenv(\"SIMULATION\", \"0\")))"
+    },
+    {
+      "line": 129,
+      "name": "DEBUG",
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "DEBUG = bool(int(os.getenv(\"DEBUG\", \"0\")))"
+    },
+    {
+      "line": 130,
+      "name": "REPLAY",
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "REPLAY = bool(int(os.getenv(\"REPLAY\", \"0\")))"
+    },
+    {
+      "line": 8,
+      "name": "QCOM",
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "os.environ['QCOM'] = '1'"
+    },
+    {
+      "line": 10,
+      "name": "GPU",
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "os.environ['GPU'] = '1'"
+    },
+    {
+      "line": 36,
+      "name": "SEND_RAW_PRED",
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 7,
+      "name": "SEND_RAW_PRED",
+      "path": "selfdrive/modeld/fill_model_msg.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 8,
+      "name": "QCOM",
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "os.environ['QCOM'] = '1'"
+    },
+    {
+      "line": 10,
+      "name": "GPU",
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "os.environ['GPU'] = '1'"
+    },
+    {
+      "line": 36,
+      "name": "SEND_RAW_PRED",
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 13,
+      "name": "PANDAD_MAXOUT",
+      "path": "selfdrive/pandad/panda.cc",
+      "raw": "const bool PANDAD_MAXOUT = getenv(\"PANDAD_MAXOUT\") != nullptr;"
+    },
+    {
+      "line": 79,
+      "name": "BOARDD_LOOPBACK",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "if (getenv(\"BOARDD_LOOPBACK\")) {"
+    },
+    {
+      "line": 88,
+      "name": "BOARDD_SKIP_FW_CHECK",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "if (!panda->up_to_date() && !getenv(\"BOARDD_SKIP_FW_CHECK\")) {"
+    },
+    {
+      "line": 433,
+      "name": "NO_FAN_CONTROL",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "const bool no_fan_control = getenv(\"NO_FAN_CONTROL\") != nullptr;"
+    },
+    {
+      "line": 434,
+      "name": "STARTED",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "const bool spoofing_started = getenv(\"STARTED\") != nullptr;"
+    },
+    {
+      "line": 435,
+      "name": "FAKESEND",
+      "path": "selfdrive/pandad/pandad.cc",
+      "raw": "const bool fake_send = getenv(\"FAKESEND\") != nullptr;"
+    },
+    {
+      "line": 173,
+      "name": "MANAGER_DAEMON",
+      "path": "selfdrive/pandad/pandad.py",
+      "raw": "os.environ['MANAGER_DAEMON'] = 'pandad'"
+    },
+    {
+      "line": 295,
+      "name": "SPI_ERR_PROB",
+      "path": "selfdrive/pandad/spi.cc",
+      "raw": "static const double err_prob = std::stod(util::getenv(\"SPI_ERR_PROB\", \"-1\"));"
+    },
+    {
+      "line": 72,
+      "name": "STARTED",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "os.environ['STARTED'] = '1'"
+    },
+    {
+      "line": 73,
+      "name": "BOARDD_LOOPBACK",
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "os.environ['BOARDD_LOOPBACK'] = '1'"
+    },
+    {
+      "line": 21,
+      "name": "STARTED",
+      "path": "selfdrive/pandad/tests/test_pandad_spi.py",
+      "raw": "os.environ['STARTED'] = '1'"
+    },
+    {
+      "line": 22,
+      "name": "SPI_ERR_PROB",
+      "path": "selfdrive/pandad/tests/test_pandad_spi.py",
+      "raw": "os.environ['SPI_ERR_PROB'] = '0.001'"
+    },
+    {
+      "line": 24,
+      "name": "BOARDD_LOOPBACK",
+      "path": "selfdrive/pandad/tests/test_pandad_spi.py",
+      "raw": "os.environ['BOARDD_LOOPBACK'] = '1'"
+    },
+    {
+      "line": 42,
+      "name": "TEST_TIME",
+      "path": "selfdrive/pandad/tests/test_pandad_spi.py",
+      "raw": "for _ in range(int(os.getenv(\"TEST_TIME\", \"20\"))):"
+    },
+    {
+      "line": 36,
+      "name": "NO_DM",
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "NO_DM = os.getenv(\"NO_DM\") is not None"
+    },
+    {
+      "line": 17,
+      "name": "FINGERPRINT",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "os.environ['FINGERPRINT'] = \"TOYOTA_COROLLA_TSS2\""
+    },
+    {
+      "line": 18,
+      "name": "LOGPRINT",
+      "path": "selfdrive/test/helpers.py",
+      "raw": "os.environ['LOGPRINT'] = \"debug\""
+    },
+    {
+      "line": 27,
+      "name": "SEND_EXTRA_INPUTS",
+      "path": "selfdrive/test/process_replay/model_replay.py",
+      "raw": "SEND_EXTRA_INPUTS = bool(int(os.getenv(\"SEND_EXTRA_INPUTS\", \"0\")))"
+    },
+    {
+      "line": 29,
+      "name": "CI_ARTIFACTS_TOKEN",
+      "path": "selfdrive/test/process_replay/model_replay.py",
+      "raw": "DATA_TOKEN = os.getenv(\"CI_ARTIFACTS_TOKEN\",\"\")"
+    },
+    {
+      "line": 30,
+      "name": "GITHUB_COMMENTS_TOKEN",
+      "path": "selfdrive/test/process_replay/model_replay.py",
+      "raw": "API_TOKEN = os.getenv(\"GITHUB_COMMENTS_TOKEN\",\"\")"
+    },
+    {
+      "line": 102,
+      "name": "GIT_BRANCH",
+      "path": "selfdrive/test/process_replay/model_replay.py",
+      "raw": "PR_BRANCH = os.getenv(\"GIT_BRANCH\",\"\")"
+    },
+    {
+      "line": 225,
+      "name": "GIT_BRANCH",
+      "path": "selfdrive/test/process_replay/model_replay.py",
+      "raw": "update = \"--update\" in sys.argv or (os.getenv(\"GIT_BRANCH\", \"\") == 'master')"
+    },
+    {
+      "line": 192,
+      "name": "PROC_NAME",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "os.environ[\"PROC_NAME\"] = self.cfg.proc_name"
+    },
+    {
+      "line": 194,
+      "name": "SIMULATION",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "os.environ[\"SIMULATION\"] = \"1\""
+    },
+    {
+      "line": 196,
+      "name": "SIMULATION",
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "del os.environ[\"SIMULATION\"]"
+    },
+    {
+      "line": 19,
+      "name": "AZURE_TOKEN",
+      "path": "selfdrive/test/process_replay/test_processes.py",
+      "raw": "IS_AZURE_TOKEN_DEFINED = os.getenv(\"AZURE_TOKEN\")"
+    },
+    {
+      "line": 131,
+      "name": "REPLAY",
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "os.environ['REPLAY'] = '1'"
+    },
+    {
+      "line": 132,
+      "name": "TESTING_CLOSET",
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "os.environ['TESTING_CLOSET'] = '1'"
+    },
+    {
+      "line": 81,
+      "name": "PYTHONPATH",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"PYTHONPATH\"] = self.basedir"
+    },
+    {
+      "line": 82,
+      "name": "GIT_AUTHOR_NAME",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"GIT_AUTHOR_NAME\"] = \"testy tester\""
+    },
+    {
+      "line": 83,
+      "name": "GIT_COMMITTER_NAME",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"GIT_COMMITTER_NAME\"] = \"testy tester\""
+    },
+    {
+      "line": 84,
+      "name": "GIT_AUTHOR_EMAIL",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"GIT_AUTHOR_EMAIL\"] = \"testy@tester.test\""
+    },
+    {
+      "line": 85,
+      "name": "GIT_COMMITTER_EMAIL",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"GIT_COMMITTER_EMAIL\"] = \"testy@tester.test\""
+    },
+    {
+      "line": 86,
+      "name": "UPDATER_TEST_IP",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"UPDATER_TEST_IP\"] = \"localhost\""
+    },
+    {
+      "line": 87,
+      "name": "UPDATER_LOCK_FILE",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"UPDATER_LOCK_FILE\"] = os.path.join(self.tmp_dir.name, \"updater.lock\")"
+    },
+    {
+      "line": 88,
+      "name": "UPDATER_STAGING_ROOT",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"UPDATER_STAGING_ROOT\"] = self.staging_dir"
+    },
+    {
+      "line": 89,
+      "name": "UPDATER_NEOS_VERSION",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"UPDATER_NEOS_VERSION\"] = self.neos_version"
+    },
+    {
+      "line": 90,
+      "name": "UPDATER_NEOSUPDATE_DIR",
+      "path": "selfdrive/test/test_updated.py",
+      "raw": "os.environ[\"UPDATER_NEOSUPDATE_DIR\"] = self.neosupdate_dir"
+    },
+    {
+      "line": 88,
+      "name": "HOME",
+      "path": "selfdrive/ui/qt/api.cc",
+      "raw": "QString token_json = QString::fromStdString(util::read_file(util::getenv(\"HOME\") + \"/.comma/auth.json\"));"
+    },
+    {
+      "line": 13,
+      "name": "API_HOST",
+      "path": "selfdrive/ui/qt/api.h",
+      "raw": "const QString BASE_URL = util::getenv(\"API_HOST\", \"https://api.commadotai.com\").c_str();"
+    },
+    {
+      "line": 23,
+      "name": "DUAL_CAMERA_VIEW",
+      "path": "selfdrive/ui/qt/onroad/onroad_home.cc",
+      "raw": "if (getenv(\"DUAL_CAMERA_VIEW\")) {"
+    },
+    {
+      "line": 10,
+      "name": "PRIME_TYPE",
+      "path": "selfdrive/ui/qt/prime_state.cc",
+      "raw": "const char *env_prime_type = std::getenv(\"PRIME_TYPE\");"
+    },
+    {
+      "line": 4,
+      "name": "SCALE",
+      "path": "selfdrive/ui/qt/qt_window.cc",
+      "raw": "const float scale = util::getenv(\"SCALE\", 1.0f);"
+    },
+    {
+      "line": 405,
+      "name": "MULTILANG",
+      "path": "selfdrive/ui/qt/setup/setup.cc",
+      "raw": "if (std::getenv(\"MULTILANG\")) {"
+    },
+    {
+      "line": 16,
+      "name": "SUNNYLINK_API_HOST",
+      "path": "selfdrive/ui/sunnypilot/qt/offroad/settings/sunnylink/sponsor_widget.h",
+      "raw": "const QString SUNNYLINK_BASE_URL = util::getenv(\"SUNNYLINK_API_HOST\", \"https://stg.api.sunnypilot.ai\").c_str();"
+    },
+    {
+      "line": 306,
+      "name": "SCALE",
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "os.environ[\"SCALE\"] = \"1\""
+    },
+    {
+      "line": 8,
+      "name": "SEND_RAW_PRED",
+      "path": "sunnypilot/modeld/fill_model_msg.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 29,
+      "name": "SEND_RAW_PRED",
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 6,
+      "name": "USE_THNEED",
+      "path": "sunnypilot/modeld/runners/__init__.py",
+      "raw": "USE_THNEED = int(os.getenv('USE_THNEED', str(int(TICI))))"
+    },
+    {
+      "line": 7,
+      "name": "USE_SNPE",
+      "path": "sunnypilot/modeld/runners/__init__.py",
+      "raw": "USE_SNPE = int(os.getenv('USE_SNPE', str(int(TICI))))"
+    },
+    {
+      "line": 39,
+      "name": "OMP_NUM_THREADS",
+      "path": "sunnypilot/modeld/runners/onnxmodel.py",
+      "raw": "os.environ[\"OMP_NUM_THREADS\"] = \"4\""
+    },
+    {
+      "line": 40,
+      "name": "OMP_WAIT_POLICY",
+      "path": "sunnypilot/modeld/runners/onnxmodel.py",
+      "raw": "os.environ[\"OMP_WAIT_POLICY\"] = \"PASSIVE\""
+    },
+    {
+      "line": 20,
+      "name": "USE_ONNX",
+      "path": "sunnypilot/modeld/runners/run_helpers.py",
+      "raw": "USE_ONNX = os.getenv('USE_ONNX', PC)"
+    },
+    {
+      "line": 13,
+      "name": "ADSP_LIBRARY_PATH",
+      "path": "sunnypilot/modeld/runners/snpemodel_pyx.pyx",
+      "raw": "os.environ['ADSP_LIBRARY_PATH'] = \"/data/pythonpath/third_party/snpe/dsp/\""
+    },
+    {
+      "line": 11,
+      "name": "THNEED_DEBUG",
+      "path": "sunnypilot/modeld/thneed/thneed_pc.cc",
+      "raw": "char *thneed_debug_env = getenv(\"THNEED_DEBUG\");"
+    },
+    {
+      "line": 218,
+      "name": "THNEED_DEBUG",
+      "path": "sunnypilot/modeld/thneed/thneed_qcom2.cc",
+      "raw": "char *thneed_debug_env = getenv(\"THNEED_DEBUG\");"
+    },
+    {
+      "line": 8,
+      "name": "QCOM",
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "os.environ['QCOM'] = '1'"
+    },
+    {
+      "line": 36,
+      "name": "SEND_RAW_PRED",
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 8,
+      "name": "SEND_RAW_PRED",
+      "path": "sunnypilot/modeld_v2/fill_model_msg.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 18,
+      "name": "QCOM",
+      "path": "sunnypilot/modeld_v2/model_runner.py",
+      "raw": "os.environ['QCOM'] = '1'"
+    },
+    {
+      "line": 20,
+      "name": "SEND_RAW_PRED",
+      "path": "sunnypilot/modeld_v2/model_runner.py",
+      "raw": "SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')"
+    },
+    {
+      "line": 12,
+      "name": "N",
+      "path": "sunnypilot/modeld_v2/tests/timing/benchmark.py",
+      "raw": "N = int(os.getenv(\"N\", \"5\"))"
+    },
+    {
+      "line": 13,
+      "name": "TIME",
+      "path": "sunnypilot/modeld_v2/tests/timing/benchmark.py",
+      "raw": "TIME = int(os.getenv(\"TIME\", \"30\"))"
+    },
+    {
+      "line": 21,
+      "name": "LOGPRINT",
+      "path": "sunnypilot/modeld_v2/tests/timing/benchmark.py",
+      "raw": "os.environ['LOGPRINT'] = 'debug'"
+    },
+    {
+      "line": 14,
+      "name": "SUNNYLINK_API_HOST",
+      "path": "sunnypilot/sunnylink/api.py",
+      "raw": "API_HOST = os.getenv('SUNNYLINK_API_HOST', 'https://stg.api.sunnypilot.ai')"
+    },
+    {
+      "line": 25,
+      "name": "SUNNYLINK_ATHENA_HOST",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "SUNNYLINK_ATHENA_HOST = os.getenv('SUNNYLINK_ATHENA_HOST', 'wss://ws.stg.api.sunnypilot.ai')"
+    },
+    {
+      "line": 26,
+      "name": "HANDLER_THREADS",
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "HANDLER_THREADS = int(os.getenv('HANDLER_THREADS', \"4\"))"
+    },
+    {
+      "line": 32,
+      "name": "UPLOADER_SLEEP",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "allow_sleep = bool(os.getenv(\"UPLOADER_SLEEP\", \"1\"))"
+    },
+    {
+      "line": 33,
+      "name": "FORCEWIFI",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "force_wifi = os.getenv(\"FORCEWIFI\") is not None"
+    },
+    {
+      "line": 34,
+      "name": "FAKEUPLOAD",
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "fake_upload = os.getenv(\"FAKEUPLOAD\") is not None"
+    },
+    {
+      "line": 44,
+      "name": "ATHENA_HOST",
+      "path": "system/athena/athenad.py",
+      "raw": "ATHENA_HOST = os.getenv('ATHENA_HOST', 'wss://athena.comma.ai')"
+    },
+    {
+      "line": 45,
+      "name": "HANDLER_THREADS",
+      "path": "system/athena/athenad.py",
+      "raw": "HANDLER_THREADS = int(os.getenv('HANDLER_THREADS', \"4\"))"
+    },
+    {
+      "line": 32,
+      "name": "DEBUG_FRAMES",
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "const bool env_debug_frames = getenv(\"DEBUG_FRAMES\") != nullptr;"
+    },
+    {
+      "line": 33,
+      "name": "LOG_RAW_FRAMES",
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "const bool env_log_raw_frames = getenv(\"LOG_RAW_FRAMES\") != nullptr;"
+    },
+    {
+      "line": 34,
+      "name": "CTRL_EXP_FROM_PARAMS",
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "const bool env_ctrl_exp_from_params = getenv(\"CTRL_EXP_FROM_PARAMS\") != nullptr;"
+    },
+    {
+      "line": 38,
+      "name": "DISABLE_WIDE_ROAD",
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".enabled = !getenv(\"DISABLE_WIDE_ROAD\"),"
+    },
+    {
+      "line": 50,
+      "name": "DISABLE_ROAD",
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".enabled = !getenv(\"DISABLE_ROAD\"),"
+    },
+    {
+      "line": 62,
+      "name": "DISABLE_DRIVER",
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".enabled = !getenv(\"DISABLE_DRIVER\"),"
+    },
+    {
+      "line": 208,
+      "name": "SPECTRA_ERROR_PROB",
+      "path": "system/camerad/cameras/spectra.h",
+      "raw": "static double prob = std::stod(util::getenv(\"SPECTRA_ERROR_PROB\", \"-1\"));"
+    },
+    {
+      "line": 209,
+      "name": "SPECTRA_ERROR_DT",
+      "path": "system/camerad/cameras/spectra.h",
+      "raw": "static double dt = std::stod(util::getenv(\"SPECTRA_ERROR_DT\", \"1\"));"
+    },
+    {
+      "line": 90,
+      "name": "SPECTRA_ERROR_PROB",
+      "path": "system/camerad/test/test_camerad.py",
+      "raw": "os.environ['SPECTRA_ERROR_PROB'] = '0.008'"
+    },
+    {
+      "line": 18,
+      "name": "OPENPILOT_PREFIX",
+      "path": "system/hardware/hw.h",
+      "raw": "return util::getenv(\"OPENPILOT_PREFIX\", \"\");"
+    },
+    {
+      "line": 22,
+      "name": "HOME",
+      "path": "system/hardware/hw.h",
+      "raw": "return util::getenv(\"HOME\") + \"/.comma\" + Path::openpilot_prefix();"
+    },
+    {
+      "line": 26,
+      "name": "LOG_ROOT",
+      "path": "system/hardware/hw.h",
+      "raw": "if (const char *env = getenv(\"LOG_ROOT\")) {"
+    },
+    {
+      "line": 33,
+      "name": "PARAMS_ROOT",
+      "path": "system/hardware/hw.h",
+      "raw": "return util::getenv(\"PARAMS_ROOT\", Hardware::PC() ? (Path::comma_home() + \"/params\") : \"/data/params\");"
+    },
+    {
+      "line": 45,
+      "name": "COMMA_CACHE",
+      "path": "system/hardware/hw.h",
+      "raw": "if (const char *env = getenv(\"COMMA_CACHE\")) {"
+    },
+    {
+      "line": 17,
+      "name": "LOG_ROOT",
+      "path": "system/hardware/hw.py",
+      "raw": "return os.environ['LOG_ROOT']"
+    },
+    {
+      "line": 37,
+      "name": "COMMA_CACHE",
+      "path": "system/hardware/hw.py",
+      "raw": "return os.environ['COMMA_CACHE'] + \"/\""
+    },
+    {
+      "line": 13,
+      "name": "TICI",
+      "path": "system/hardware/pc/hardware.h",
+      "raw": "static bool TICI() { return util::getenv(\"TICI\", 0) == 1; }"
+    },
+    {
+      "line": 14,
+      "name": "TICI",
+      "path": "system/hardware/pc/hardware.h",
+      "raw": "static bool AGNOS() { return util::getenv(\"TICI\", 0) == 1; }"
+    },
+    {
+      "line": 25,
+      "name": "DEBUG_ENCODER",
+      "path": "system/loggerd/encoder/ffmpeg_encoder.cc",
+      "raw": "const int env_debug_encoder = (getenv(\"DEBUG_ENCODER\") != NULL) ? atoi(getenv(\"DEBUG_ENCODER\")) : 0;"
+    },
+    {
+      "line": 25,
+      "name": "DEBUG_ENCODER",
+      "path": "system/loggerd/encoder/ffmpeg_encoder.cc",
+      "raw": "const int env_debug_encoder = (getenv(\"DEBUG_ENCODER\") != NULL) ? atoi(getenv(\"DEBUG_ENCODER\")) : 0;"
+    },
+    {
+      "line": 25,
+      "name": "DEBUG_ENCODER",
+      "path": "system/loggerd/encoder/v4l_encoder.cc",
+      "raw": "const int env_debug_encoder = (getenv(\"DEBUG_ENCODER\") != NULL) ? atoi(getenv(\"DEBUG_ENCODER\")) : 0;"
+    },
+    {
+      "line": 25,
+      "name": "DEBUG_ENCODER",
+      "path": "system/loggerd/encoder/v4l_encoder.cc",
+      "raw": "const int env_debug_encoder = (getenv(\"DEBUG_ENCODER\") != NULL) ? atoi(getenv(\"DEBUG_ENCODER\")) : 0;"
+    },
+    {
+      "line": 23,
+      "name": "CLEAN",
+      "path": "system/loggerd/logger.cc",
+      "raw": "init.setDirty(!getenv(\"CLEAN\"));"
+    },
+    {
+      "line": 43,
+      "name": "PARAMS_COPY_PATH",
+      "path": "system/loggerd/logger.cc",
+      "raw": "Params params(util::getenv(\"PARAMS_COPY_PATH\", \"\"));"
+    },
+    {
+      "line": 27,
+      "name": "LOGGERD_TEST",
+      "path": "system/loggerd/loggerd.h",
+      "raw": "const bool LOGGERD_TEST = getenv(\"LOGGERD_TEST\");"
+    },
+    {
+      "line": 28,
+      "name": "LOGGERD_SEGMENT_LENGTH",
+      "path": "system/loggerd/loggerd.h",
+      "raw": "const int SEGMENT_LENGTH = LOGGERD_TEST ? atoi(getenv(\"LOGGERD_SEGMENT_LENGTH\")) : 60;"
+    },
+    {
+      "line": 38,
+      "name": "LOGGERD_TEST",
+      "path": "system/loggerd/tests/test_encoder.py",
+      "raw": "os.environ[\"LOGGERD_TEST\"] = \"1\""
+    },
+    {
+      "line": 39,
+      "name": "LOGGERD_SEGMENT_LENGTH",
+      "path": "system/loggerd/tests/test_encoder.py",
+      "raw": "os.environ[\"LOGGERD_SEGMENT_LENGTH\"] = str(SEGMENT_LENGTH)"
+    },
+    {
+      "line": 64,
+      "name": "SEGMENTS",
+      "path": "system/loggerd/tests/test_encoder.py",
+      "raw": "num_segments = int(os.getenv(\"SEGMENTS\", random.randint(2, 8)))"
+    },
+    {
+      "line": 101,
+      "name": "CLEAN",
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "os.environ[\"CLEAN\"] = random.choice([\"0\", \"1\"])"
+    },
+    {
+      "line": 120,
+      "name": "CLEAN",
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "assert initData.dirty != bool(os.environ[\"CLEAN\"])"
+    },
+    {
+      "line": 141,
+      "name": "LOGGERD_TEST",
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "os.environ[\"LOGGERD_TEST\"] = \"1\""
+    },
+    {
+      "line": 158,
+      "name": "LOGGERD_SEGMENT_LENGTH",
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "os.environ[\"LOGGERD_SEGMENT_LENGTH\"] = str(length)"
+    },
+    {
+      "line": 32,
+      "name": "UPLOADER_SLEEP",
+      "path": "system/loggerd/uploader.py",
+      "raw": "allow_sleep = bool(os.getenv(\"UPLOADER_SLEEP\", \"1\"))"
+    },
+    {
+      "line": 33,
+      "name": "FORCEWIFI",
+      "path": "system/loggerd/uploader.py",
+      "raw": "force_wifi = os.getenv(\"FORCEWIFI\") is not None"
+    },
+    {
+      "line": 34,
+      "name": "FAKEUPLOAD",
+      "path": "system/loggerd/uploader.py",
+      "raw": "fake_upload = os.getenv(\"FAKEUPLOAD\") is not None"
+    },
+    {
+      "line": 74,
+      "name": "CI",
+      "path": "system/manager/build.py",
+      "raw": "if not os.getenv(\"CI\"):"
+    },
+    {
+      "line": 94,
+      "name": "DONGLE_ID",
+      "path": "system/manager/manager.py",
+      "raw": "os.environ['DONGLE_ID'] = dongle_id  # Needed for swaglog"
+    },
+    {
+      "line": 95,
+      "name": "GIT_ORIGIN",
+      "path": "system/manager/manager.py",
+      "raw": "os.environ['GIT_ORIGIN'] = build_metadata.openpilot.git_normalized_origin # Needed for swaglog"
+    },
+    {
+      "line": 96,
+      "name": "GIT_BRANCH",
+      "path": "system/manager/manager.py",
+      "raw": "os.environ['GIT_BRANCH'] = build_metadata.channel # Needed for swaglog"
+    },
+    {
+      "line": 97,
+      "name": "GIT_COMMIT",
+      "path": "system/manager/manager.py",
+      "raw": "os.environ['GIT_COMMIT'] = build_metadata.openpilot.git_commit # Needed for swaglog"
+    },
+    {
+      "line": 100,
+      "name": "CLEAN",
+      "path": "system/manager/manager.py",
+      "raw": "os.environ['CLEAN'] = '1'"
+    },
+    {
+      "line": 139,
+      "name": "NOBOARD",
+      "path": "system/manager/manager.py",
+      "raw": "if os.getenv(\"NOBOARD\") is not None:"
+    },
+    {
+      "line": 141,
+      "name": "BLOCK",
+      "path": "system/manager/manager.py",
+      "raw": "ignore += [x for x in os.getenv(\"BLOCK\", \"\").split(\",\") if len(x) > 0]"
+    },
+    {
+      "line": 193,
+      "name": "PREPAREONLY",
+      "path": "system/manager/manager.py",
+      "raw": "if os.getenv(\"PREPAREONLY\") is not None:"
+    },
+    {
+      "line": 22,
+      "name": "NO_WATCHDOG",
+      "path": "system/manager/process.py",
+      "raw": "ENABLE_WATCHDOG = os.getenv(\"NO_WATCHDOG\") is None"
+    },
+    {
+      "line": 52,
+      "name": "MANAGER_DAEMON",
+      "path": "system/manager/process.py",
+      "raw": "os.environ['MANAGER_DAEMON'] = name"
+    },
+    {
+      "line": 12,
+      "name": "USE_WEBCAM",
+      "path": "system/manager/process_config.py",
+      "raw": "WEBCAM = os.getenv(\"USE_WEBCAM\") is not None"
+    },
+    {
+      "line": 13,
+      "name": "NO_DM",
+      "path": "system/manager/process_config.py",
+      "raw": "NO_DM = os.getenv(\"NO_DM\") is not None"
+    },
+    {
+      "line": 13,
+      "name": "FAKEUPLOAD",
+      "path": "system/manager/test/test_manager.py",
+      "raw": "os.environ['FAKEUPLOAD'] = \"1\""
+    },
+    {
+      "line": 31,
+      "name": "PREPAREONLY",
+      "path": "system/manager/test/test_manager.py",
+      "raw": "os.environ['PREPAREONLY'] = '1'"
+    },
+    {
+      "line": 32,
+      "name": "DEBUG",
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "DEBUG = int(os.getenv(\"DEBUG\", \"0\"))==1"
+    },
+    {
+      "line": 121,
+      "name": "QCOM_ALT_ASSISTANCE_PATH",
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "alt_path = os.getenv(\"QCOM_ALT_ASSISTANCE_PATH\", None)"
+    },
+    {
+      "line": 12,
+      "name": "GOOD_SIGNAL",
+      "path": "system/qcomgpsd/tests/test_qcomgpsd.py",
+      "raw": "GOOD_SIGNAL = bool(int(os.getenv(\"GOOD_SIGNAL\", '0')))"
+    },
+    {
+      "line": 19,
+      "name": "GPS_COLD_START",
+      "path": "system/qcomgpsd/tests/test_qcomgpsd.py",
+      "raw": "os.environ['GPS_COLD_START'] = '1'"
+    },
+    {
+      "line": 124,
+      "name": "LSM_SELF_TEST",
+      "path": "system/sensord/sensors/lsm6ds3_accel.cc",
+      "raw": "const char* env_lsm_selftest = std::getenv(\"LSM_SELF_TEST\");"
+    },
+    {
+      "line": 113,
+      "name": "LSM_SELF_TEST",
+      "path": "system/sensord/sensors/lsm6ds3_gyro.cc",
+      "raw": "const char* env_lsm_selftest = std::getenv(\"LSM_SELF_TEST\");"
+    },
+    {
+      "line": 110,
+      "name": "LSM_SELF_TEST",
+      "path": "system/sensord/tests/test_sensord.py",
+      "raw": "os.environ[\"LSM_SELF_TEST\"] = \"1\""
+    },
+    {
+      "line": 116,
+      "name": "SAMPLE_SECS",
+      "path": "system/sensord/tests/test_sensord.py",
+      "raw": "cls.sample_secs = int(os.getenv(\"SAMPLE_SECS\", \"10\"))"
+    },
+    {
+      "line": 14,
+      "name": "DEBUG_FPS",
+      "path": "system/ui/lib/application.py",
+      "raw": "DEBUG_FPS = os.getenv(\"DEBUG_FPS\") == '1'"
+    },
+    {
+      "line": 15,
+      "name": "STRICT_MODE",
+      "path": "system/ui/lib/application.py",
+      "raw": "STRICT_MODE = os.getenv(\"STRICT_MODE\") == '1'"
+    },
+    {
+      "line": 76,
+      "name": "UPDATER_STAGING_ROOT",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "os.environ[\"UPDATER_STAGING_ROOT\"] = str(self.staging_root)"
+    },
+    {
+      "line": 77,
+      "name": "UPDATER_LOCK_FILE",
+      "path": "system/updated/tests/test_base.py",
+      "raw": "os.environ[\"UPDATER_LOCK_FILE\"] = str(self.mock_update_path / \"safe_staging_overlay.lock\")"
+    },
+    {
+      "line": 24,
+      "name": "UPDATER_LOCK_FILE",
+      "path": "system/updated/updated.py",
+      "raw": "LOCK_FILE = os.getenv(\"UPDATER_LOCK_FILE\", \"/tmp/safe_staging_overlay.lock\")"
+    },
+    {
+      "line": 25,
+      "name": "UPDATER_STAGING_ROOT",
+      "path": "system/updated/updated.py",
+      "raw": "STAGING_ROOT = os.getenv(\"UPDATER_STAGING_ROOT\", \"/data/safe_staging\")"
+    },
+    {
+      "line": 72,
+      "name": "ACADOS_INSTALL_DIR",
+      "path": "third_party/acados/acados_template/gnsf/detect_gnsf_structure.py",
+      "raw": "# acados_root_dir = getenv('ACADOS_INSTALL_DIR')"
+    },
+    {
+      "line": 66,
+      "name": "HOME",
+      "path": "tools/cabana/streams/replaystream.cc",
+      "raw": "auto auth_content = util::read_file(util::getenv(\"HOME\") + \"/.comma/auth.json\");"
+    },
+    {
+      "line": 33,
+      "name": "NV_LOW_LATENCY",
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "os.environ[\"NV_LOW_LATENCY\"] = \"3\"    # both bLowLatency and CUVID_PKT_ENDOFPICTURE"
+    },
+    {
+      "line": 34,
+      "name": "LD_LIBRARY_PATH",
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "sys.path += os.environ[\"LD_LIBRARY_PATH\"].split(\":\")"
+    },
+    {
+      "line": 45,
+      "name": "ZMQ",
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 112,
+      "name": "ZMQ",
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 3,
+      "name": "API_HOST",
+      "path": "tools/lib/api.py",
+      "raw": "API_HOST = os.getenv('API_HOST', 'https://api.commadotai.com')"
+    },
+    {
+      "line": 13,
+      "name": "AZURE_TOKEN",
+      "path": "tools/lib/azure_container.py",
+      "raw": "return os.environ[\"AZURE_TOKEN\"]"
+    },
+    {
+      "line": 4,
+      "name": "CACHE_ROOT",
+      "path": "tools/lib/cache.py",
+      "raw": "DEFAULT_CACHE_DIR = os.getenv(\"CACHE_ROOT\", os.path.expanduser(\"~/.commacache\"))"
+    },
+    {
+      "line": 8,
+      "name": "DATA_ENDPOINT",
+      "path": "tools/lib/filereader.py",
+      "raw": "DATA_ENDPOINT = os.getenv(\"DATA_ENDPOINT\", \"http://data-raw.comma.internal/\")"
+    },
+    {
+      "line": 170,
+      "name": "FFMPEG_THREADS",
+      "path": "tools/lib/framereader.py",
+      "raw": "threads = os.getenv(\"FFMPEG_THREADS\", \"0\")"
+    },
+    {
+      "line": 171,
+      "name": "FFMPEG_CUDA",
+      "path": "tools/lib/framereader.py",
+      "raw": "cuda = os.getenv(\"FFMPEG_CUDA\", \"0\") == \"1\""
+    },
+    {
+      "line": 309,
+      "name": "FFMPEG_THREADS",
+      "path": "tools/lib/framereader.py",
+      "raw": "threads = os.getenv(\"FFMPEG_THREADS\", \"0\")"
+    },
+    {
+      "line": 310,
+      "name": "FFMPEG_CUDA",
+      "path": "tools/lib/framereader.py",
+      "raw": "cuda = os.getenv(\"FFMPEG_CUDA\", \"0\") == \"1\""
+    },
+    {
+      "line": 12,
+      "name": "ZMQ",
+      "path": "tools/lib/live_logreader.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 91,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/lib/tests/test_caching.py",
+      "raw": "os.environ[\"FILEREADER_CACHE\"] = \"0\""
+    },
+    {
+      "line": 120,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/lib/tests/test_caching.py",
+      "raw": "os.environ[\"FILEREADER_CACHE\"] = \"1\" if cache_enabled else \"0\""
+    },
+    {
+      "line": 94,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/lib/tests/test_logreader.py",
+      "raw": "os.environ[\"FILEREADER_CACHE\"] = \"1\" if cache_enabled else \"0\""
+    },
+    {
+      "line": 182,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/lib/tests/test_logreader.py",
+      "raw": "os.environ[\"FILEREADER_CACHE\"] = \"1\" if cache_enabled else \"0\""
+    },
+    {
+      "line": 9,
+      "name": "DEBUG",
+      "path": "tools/lib/vidindex.py",
+      "raw": "DEBUG = int(os.getenv(\"DEBUG\", \"0\"))"
+    },
+    {
+      "line": 22,
+      "name": "LD_LIBRARY_PATH",
+      "path": "tools/plotjuggler/juggle.py",
+      "raw": "os.environ['LD_LIBRARY_PATH'] = os.environ.get('LD_LIBRARY_PATH', '') + f\":{juggle_dir}/bin/\""
+    },
+    {
+      "line": 62,
+      "name": "PATH",
+      "path": "tools/plotjuggler/juggle.py",
+      "raw": "env[\"PATH\"] = f\"{INSTALL_DIR}:{os.getenv('PATH', '')}\""
+    },
+    {
+      "line": 112,
+      "name": "HOME",
+      "path": "tools/replay/api.cc",
+      "raw": "std::string token_json = util::read_file(util::getenv(\"HOME\") + \"/.comma/auth.json\");"
+    },
+    {
+      "line": 11,
+      "name": "API_HOST",
+      "path": "tools/replay/api.h",
+      "raw": "const std::string BASE_URL = util::getenv(\"API_HOST\", \"https://api.commadotai.com\").c_str();"
+    },
+    {
+      "line": 8,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/replay/can_replay.py",
+      "raw": "os.environ['FILEREADER_CACHE'] = '1'"
+    },
+    {
+      "line": 16,
+      "name": "PWR_ON",
+      "path": "tools/replay/can_replay.py",
+      "raw": "PWR_ON = int(os.getenv(\"PWR_ON\", \"0\"))"
+    },
+    {
+      "line": 17,
+      "name": "PWR_OFF",
+      "path": "tools/replay/can_replay.py",
+      "raw": "PWR_OFF = int(os.getenv(\"PWR_OFF\", \"0\"))"
+    },
+    {
+      "line": 18,
+      "name": "ON",
+      "path": "tools/replay/can_replay.py",
+      "raw": "IGN_ON = int(os.getenv(\"ON\", \"0\"))"
+    },
+    {
+      "line": 19,
+      "name": "OFF",
+      "path": "tools/replay/can_replay.py",
+      "raw": "IGN_OFF = int(os.getenv(\"OFF\", \"0\"))"
+    },
+    {
+      "line": 15,
+      "name": "BASEDIR",
+      "path": "tools/replay/rp_visualization.py",
+      "raw": "os.environ['BASEDIR'] = BASEDIR"
+    },
+    {
+      "line": 56,
+      "name": "ZMQ",
+      "path": "tools/replay/rp_visualization.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 22,
+      "name": "BASEDIR",
+      "path": "tools/replay/ui.py",
+      "raw": "os.environ['BASEDIR'] = BASEDIR"
+    },
+    {
+      "line": 35,
+      "name": "HORIZONTAL",
+      "path": "tools/replay/ui.py",
+      "raw": "hor_mode = os.getenv(\"HORIZONTAL\") is not None"
+    },
+    {
+      "line": 234,
+      "name": "ZMQ",
+      "path": "tools/replay/ui.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 8,
+      "name": "BASEDIR",
+      "path": "tools/scripts/save_ubloxraw_stream.py",
+      "raw": "os.environ['BASEDIR'] = BASEDIR"
+    },
+    {
+      "line": 125,
+      "name": "FILEREADER_CACHE",
+      "path": "tools/tuning/measure_steering_accuracy.py",
+      "raw": "os.environ['FILEREADER_CACHE'] = '1'"
+    },
+    {
+      "line": 149,
+      "name": "ZMQ",
+      "path": "tools/tuning/measure_steering_accuracy.py",
+      "raw": "os.environ[\"ZMQ\"] = \"1\""
+    },
+    {
+      "line": 12,
+      "name": "WIDE_CAM",
+      "path": "tools/webcam/camerad.py",
+      "raw": "WIDE_CAM = os.getenv(\"WIDE_CAM\")"
+    },
+    {
+      "line": 13,
+      "name": "NO_DM",
+      "path": "tools/webcam/camerad.py",
+      "raw": "NO_DM = os.getenv(\"NO_DM\") is not None"
+    },
+    {
+      "line": 16,
+      "name": "ROAD_CAM",
+      "path": "tools/webcam/camerad.py",
+      "raw": "CameraType(\"roadCameraState\", VisionStreamType.VISION_STREAM_ROAD, os.getenv(\"ROAD_CAM\", \"0\")),"
+    },
+    {
+      "line": 17,
+      "name": "DRIVER_CAM",
+      "path": "tools/webcam/camerad.py",
+      "raw": "# CameraType(\"driverCameraState\", VisionStreamType.VISION_STREAM_DRIVER, os.getenv(\"DRIVER_CAM\", \"2\")),"
+    },
+    {
+      "line": 20,
+      "name": "DRIVER_CAM",
+      "path": "tools/webcam/camerad.py",
+      "raw": "CAMERAS.append(CameraType(\"driverCameraState\", VisionStreamType.VISION_STREAM_DRIVER, os.getenv(\"DRIVER_CAM\", \"2\")))"
+    }
+  ]
+}

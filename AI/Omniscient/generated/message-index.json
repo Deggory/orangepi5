@@ -1,0 +1,3455 @@
+{
+  "newMessages": [
+    {
+      "kind": "new_message",
+      "line": 34,
+      "path": "cereal/messaging/tests/test_messaging.py",
+      "raw": "msg = messaging.new_message(\"carState\")",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 5,
+      "path": "common/mock/generators.py",
+      "raw": "msg = messaging.new_message('livePose')",
+      "services": [
+        "livePose"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 238,
+      "path": "selfdrive/car/card.py",
+      "raw": "cp_send = messaging.new_message('carParams')",
+      "services": [
+        "carParams"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 244,
+      "path": "selfdrive/car/card.py",
+      "raw": "co_send = messaging.new_message('carOutput')",
+      "services": [
+        "carOutput"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 250,
+      "path": "selfdrive/car/card.py",
+      "raw": "cs_send = messaging.new_message('carState')",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 258,
+      "path": "selfdrive/car/card.py",
+      "raw": "tracks_msg = messaging.new_message('liveTracks')",
+      "services": [
+        "liveTracks"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 265,
+      "path": "selfdrive/car/card.py",
+      "raw": "cp_sp_send = messaging.new_message('carParamsSP')",
+      "services": [
+        "carParamsSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 190,
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "dat = messaging.new_message('controlsState')",
+      "services": [
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 219,
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "cc_send = messaging.new_message('carControl')",
+      "services": [
+        "carControl"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 225,
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "cc_sp_send = messaging.new_message('carControlSP')",
+      "services": [
+        "carControlSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 194,
+      "path": "selfdrive/controls/lib/longitudinal_planner.py",
+      "raw": "plan_send = messaging.new_message('longitudinalPlan')",
+      "services": [
+        "longitudinalPlan"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 32,
+      "path": "selfdrive/controls/plannerd.py",
+      "raw": "msg = messaging.new_message('driverAssistance')",
+      "services": [
+        "driverAssistance"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 248,
+      "path": "selfdrive/controls/radard.py",
+      "raw": "radar_msg = messaging.new_message(\"radarState\")",
+      "services": [
+        "radarState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 15,
+      "path": "selfdrive/controls/tests/test_leads.py",
+      "raw": "can = messaging.new_message(\"can\", 1)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 16,
+      "path": "selfdrive/controls/tests/test_leads.py",
+      "raw": "cs = messaging.new_message(\"carState\")",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 17,
+      "path": "selfdrive/controls/tests/test_leads.py",
+      "raw": "cp = messaging.new_message(\"carParams\")",
+      "services": [
+        "carParams"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 21,
+      "path": "selfdrive/controls/tests/test_leads.py",
+      "raw": "model = messaging.new_message(\"modelV2\")",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 120,
+      "path": "selfdrive/debug/cycle_alerts.py",
+      "raw": "dat = messaging.new_message('pandaStates', 1)",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 13,
+      "path": "selfdrive/debug/show_matching_cars.py",
+      "raw": "dat = messaging.new_message('can', 1)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 35,
+      "path": "selfdrive/debug/uiview.py",
+      "raw": "msgs['pandaStates'] = messaging.new_message('pandaStates', 1)",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 232,
+      "path": "selfdrive/locationd/calibrationd.py",
+      "raw": "msg = messaging.new_message('liveCalibration')",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 196,
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "msg = messaging.new_message(\"livePose\")",
+      "services": [
+        "livePose"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 222,
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "msg = messaging.new_message('liveParameters')",
+      "services": [
+        "liveParameters"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 35,
+      "path": "selfdrive/locationd/test/test_calibrationd.py",
+      "raw": "msg = messaging.new_message('liveCalibration')",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 204,
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "msg = messaging.new_message('liveTorqueParameters')",
+      "services": [
+        "liveTorqueParameters"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 122,
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "msg = messaging.new_message('driverStateV2', valid=True)",
+      "services": [
+        "driverStateV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 307,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "modelv2_send = messaging.new_message('modelV2')",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 308,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "drivingdata_send = messaging.new_message('drivingModelData')",
+      "services": [
+        "drivingModelData"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 309,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "posenet_send = messaging.new_message('cameraOdometry')",
+      "services": [
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 373,
+      "path": "selfdrive/monitoring/helpers.py",
+      "raw": "dat = messaging.new_message('driverMonitoringState', valid=valid)",
+      "services": [
+        "driverMonitoringState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 476,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "ss_msg = messaging.new_message('selfdriveState')",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 498,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "ce_send = messaging.new_message('onroadEvents', len(self.events))",
+      "services": [
+        "onroadEvents"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 505,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "ss_sp_msg = messaging.new_message('selfdriveStateSP')",
+      "services": [
+        "selfdriveStateSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 518,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "ce_send_sp = messaging.new_message('onroadEventsSP', len(self.events_sp))",
+      "services": [
+        "onroadEventsSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 26,
+      "path": "selfdrive/test/helpers.py",
+      "raw": "msg = messaging.new_message('liveCalibration')",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 63,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "radar = messaging.new_message('radarState')",
+      "services": [
+        "radarState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 64,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "control = messaging.new_message('controlsState')",
+      "services": [
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 65,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "ss = messaging.new_message('selfdriveState')",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 66,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "car_state = messaging.new_message('carState')",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 67,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "lp = messaging.new_message('liveParameters')",
+      "services": [
+        "liveParameters"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 68,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "car_control = messaging.new_message('carControl')",
+      "services": [
+        "carControl"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 69,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "model = messaging.new_message('modelV2')",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 121,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "new_msg = messaging.new_message('driverAssistance', valid=True, logMonoTime=msg.logMonoTime)",
+      "services": [
+        "driverAssistance"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 130,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "dmd = messaging.new_message('drivingModelData', valid=msg.valid, logMonoTime=msg.logMonoTime)",
+      "services": [
+        "drivingModelData"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 147,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "new_msg = messaging.new_message('liveTracks')",
+      "services": [
+        "liveTracks"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 173,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "m = messaging.new_message('livePose')",
+      "services": [
+        "livePose"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 191,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "m = messaging.new_message('selfdriveState')",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 262,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "co = messaging.new_message('carOutput')",
+      "services": [
+        "carOutput"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 297,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "new_msg = messaging.new_message('pandaStates', 1)",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 318,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "new_msg = messaging.new_message(\"peripheralState\")",
+      "services": [
+        "peripheralState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 441,
+      "path": "selfdrive/test/process_replay/migration.py",
+      "raw": "new_msg = messaging.new_message('onroadEvents', len(msg.onroadEventsDEPRECATED))",
+      "services": [
+        "onroadEvents"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 327,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "rc.send_sync(pm, \"can\", messaging.new_message(\"can\", 1))",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 328,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "pm.send(\"pandaStates\", messaging.new_message(\"pandaStates\", 1))",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 329,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "rc.send_sync(pm, \"can\", messaging.new_message(\"can\", 1))",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 10,
+      "path": "selfdrive/ui/tests/body.py",
+      "raw": "msg = messaging.new_message('carParams')",
+      "services": [
+        "carParams"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 16,
+      "path": "selfdrive/ui/tests/body.py",
+      "raw": "msg = messaging.new_message('carState')",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 17,
+      "path": "selfdrive/ui/tests/test_soundd.py",
+      "raw": "cs = messaging.new_message('selfdriveState')",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 280,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "modelv2_send = messaging.new_message('modelV2')",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 281,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "drivingdata_send = messaging.new_message('drivingModelData')",
+      "services": [
+        "drivingModelData"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 282,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "posenet_send = messaging.new_message('cameraOdometry')",
+      "services": [
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 128,
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "msg = messaging.new_message('driverStateV2', valid=True)",
+      "services": [
+        "driverStateV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 283,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "modelv2_send = messaging.new_message('modelV2')",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 284,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "drivingdata_send = messaging.new_message('drivingModelData')",
+      "services": [
+        "drivingModelData"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 285,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "posenet_send = messaging.new_message('cameraOdometry')",
+      "services": [
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 115,
+      "path": "sunnypilot/models/manager.py",
+      "raw": "msg = messaging.new_message('modelManagerSP', valid=True)",
+      "services": [
+        "modelManagerSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 29,
+      "path": "sunnypilot/selfdrive/controls/lib/longitudinal_planner.py",
+      "raw": "plan_sp_send = messaging.new_message('longitudinalPlanSP')",
+      "services": [
+        "longitudinalPlanSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 51,
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "msg = messaging.new_message('backupManagerSP', valid=True)",
+      "services": [
+        "backupManagerSP"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 123,
+      "path": "system/athena/tests/test_athenad.py",
+      "raw": "msg = messaging.new_message('deviceState')",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 89,
+      "path": "system/hardware/hardwared.py",
+      "raw": "msg = messaging.new_message('touch', len(event_frame), valid=True)",
+      "services": [
+        "touch"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 238,
+      "path": "system/hardware/hardwared.py",
+      "raw": "msg = messaging.new_message('deviceState', valid=True)",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 175,
+      "path": "system/manager/manager.py",
+      "raw": "msg = messaging.new_message('managerState', valid=True)",
+      "services": [
+        "managerState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 56,
+      "path": "system/micd.py",
+      "raw": "msg = messaging.new_message('microphone', valid=True)",
+      "services": [
+        "microphone"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 292,
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "msg = messaging.new_message('qcomGnss', valid=True)",
+      "services": [
+        "qcomGnss"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 341,
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "msg = messaging.new_message('gpsLocation', valid=True)",
+      "services": [
+        "gpsLocation"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 367,
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "msg = messaging.new_message('qcomGnss', valid=True)",
+      "services": [
+        "qcomGnss"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 404,
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "msg = messaging.new_message('qcomGnss', valid=True)",
+      "services": [
+        "qcomGnss"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 44,
+      "path": "system/timed.py",
+      "raw": "msg = messaging.new_message('clocks')",
+      "services": [
+        "clocks"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 294,
+      "path": "system/ubloxd/pigeond.py",
+      "raw": "msg = messaging.new_message('ubloxRaw', len(dat), valid=True)",
+      "services": [
+        "ubloxRaw"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 72,
+      "path": "system/webrtc/tests/test_stream_session.py",
+      "raw": "fake_msg = messaging.new_message(\"livestreamDriverEncodeData\")",
+      "services": [
+        "livestreamDriverEncodeData"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 103,
+      "path": "tools/joystick/joystick_control.py",
+      "raw": "joystick_msg = messaging.new_message('testJoystick')",
+      "services": [
+        "testJoystick"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 29,
+      "path": "tools/joystick/joystickd.py",
+      "raw": "cc_msg = messaging.new_message('carControl')",
+      "services": [
+        "carControl"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 61,
+      "path": "tools/joystick/joystickd.py",
+      "raw": "cs_msg = messaging.new_message('controlsState')",
+      "services": [
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 146,
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "alert_msg = messaging.new_message('alertDebug')",
+      "services": [
+        "alertDebug"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 149,
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "plan_send = messaging.new_message('longitudinalPlan')",
+      "services": [
+        "longitudinalPlan"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 180,
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "assistance_send = messaging.new_message('driverAssistance')",
+      "services": [
+        "driverAssistance"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 90,
+      "path": "tools/sim/lib/simulated_car.py",
+      "raw": "dat = messaging.new_message('pandaStates', 1)",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 25,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('accelerometer', valid=True)",
+      "services": [
+        "accelerometer"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 34,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('gyroscope', valid=True)",
+      "services": [
+        "gyroscope"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 54,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('gpsLocationExternal', valid=True)",
+      "services": [
+        "gpsLocationExternal"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 74,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('peripheralState')",
+      "services": [
+        "peripheralState"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 86,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('driverStateV2')",
+      "services": [
+        "driverStateV2"
+      ]
+    },
+    {
+      "kind": "new_message",
+      "line": 94,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "dat = messaging.new_message('driverMonitoringState', valid=True)",
+      "services": [
+        "driverMonitoringState"
+      ]
+    }
+  ],
+  "publishers": [
+    {
+      "kind": "PubMaster",
+      "line": 77,
+      "path": "selfdrive/car/card.py",
+      "raw": "self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'liveTracks'] + ['carParamsSP'])",
+      "services": [
+        "sendcan",
+        "carState",
+        "carParams",
+        "carOutput",
+        "liveTracks"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 46,
+      "path": "selfdrive/controls/controlsd.py",
+      "raw": "self.pm = messaging.PubMaster(['carControl', 'controlsState'] + ['carControlSP'])",
+      "services": [
+        "carControl",
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 21,
+      "path": "selfdrive/controls/plannerd.py",
+      "raw": "pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance', 'longitudinalPlanSP'])",
+      "services": [
+        "longitudinalPlan",
+        "driverAssistance",
+        "longitudinalPlanSP"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 265,
+      "path": "selfdrive/controls/radard.py",
+      "raw": "pm = messaging.PubMaster(['radarState'])",
+      "services": [
+        "radarState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 8,
+      "path": "selfdrive/debug/car/disable_ecu.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 23,
+      "path": "selfdrive/debug/car/ecu_addrs.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 27,
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 20,
+      "path": "selfdrive/debug/car/vin.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 60,
+      "path": "selfdrive/debug/cycle_alerts.py",
+      "raw": "pm = messaging.PubMaster(['selfdriveState', 'pandaStates', 'deviceState'])",
+      "services": [
+        "selfdriveState",
+        "pandaStates",
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 28,
+      "path": "selfdrive/debug/uiview.py",
+      "raw": "pm = messaging.PubMaster(['controlsState', 'deviceState', 'pandaStates', 'carParams'])",
+      "services": [
+        "controlsState",
+        "deviceState",
+        "pandaStates",
+        "carParams"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 260,
+      "path": "selfdrive/locationd/calibrationd.py",
+      "raw": "pm = messaging.PubMaster(['liveCalibration'])",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 245,
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "pm = messaging.PubMaster(['livePose'])",
+      "services": [
+        "livePose"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 132,
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "pm = messaging.PubMaster(['liveParameters'])",
+      "services": [
+        "liveParameters"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 243,
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "pm = messaging.PubMaster(['liveTorqueParameters'])",
+      "services": [
+        "liveTorqueParameters"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 154,
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "pm = PubMaster([\"driverStateV2\"])",
+      "services": [
+        "driverStateV2"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 197,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "pm = PubMaster([\"modelV2\", \"drivingModelData\", \"cameraOdometry\"])",
+      "services": [
+        "modelV2",
+        "drivingModelData",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 29,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.pm = messaging.PubMaster(['roadCameraState', 'wideRoadCameraState', 'liveCalibration'])",
+      "services": [
+        "roadCameraState",
+        "wideRoadCameraState",
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 12,
+      "path": "selfdrive/monitoring/dmonitoringd.py",
+      "raw": "pm = messaging.PubMaster(['driverMonitoringState'])",
+      "services": [
+        "driverMonitoringState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 80,
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 30,
+      "path": "selfdrive/pandad/tests/test_pandad_spi.py",
+      "raw": "sendcan = messaging.pub_sock('sendcan')",
+      "services": [
+        "sendcan"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 75,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.pm = messaging.PubMaster(['selfdriveState', 'onroadEvents'] + ['selfdriveStateSP', 'onroadEventsSP'])",
+      "services": [
+        "selfdriveState",
+        "onroadEvents"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 22,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "Plant.radar = messaging.pub_sock('radarState')",
+      "services": [
+        "radarState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 23,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "Plant.controls_state = messaging.pub_sock('controlsState')",
+      "services": [
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 24,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "Plant.selfdrive_state = messaging.pub_sock('selfdriveState')",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 25,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "Plant.car_state = messaging.pub_sock('carState')",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 7,
+      "path": "selfdrive/ui/tests/body.py",
+      "raw": "pm = messaging.PubMaster(['carParams', 'carState'])",
+      "services": [
+        "carParams",
+        "carState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 14,
+      "path": "selfdrive/ui/tests/test_soundd.py",
+      "raw": "pm = PubMaster(['selfdriveState'])",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 160,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "pm = PubMaster([\"modelV2\", \"drivingModelData\", \"cameraOdometry\"])",
+      "services": [
+        "modelV2",
+        "drivingModelData",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 160,
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "pm = PubMaster([\"driverStateV2\"])",
+      "services": [
+        "driverStateV2"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 173,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "pm = PubMaster([\"modelV2\", \"drivingModelData\", \"cameraOdometry\"])",
+      "services": [
+        "modelV2",
+        "drivingModelData",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 29,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.pm = messaging.PubMaster(['roadCameraState', 'wideRoadCameraState', 'liveCalibration'])",
+      "services": [
+        "roadCameraState",
+        "wideRoadCameraState",
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 29,
+      "path": "sunnypilot/models/manager.py",
+      "raw": "self.pm = messaging.PubMaster([\"modelManagerSP\"])",
+      "services": [
+        "modelManagerSP"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 37,
+      "path": "sunnypilot/sunnylink/backups/manager.py",
+      "raw": "self.pm = messaging.PubMaster([\"backupManagerSP\"])",
+      "services": [
+        "backupManagerSP"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 119,
+      "path": "system/athena/tests/test_athenad.py",
+      "raw": "pub_sock = messaging.pub_sock(\"deviceState\")",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 67,
+      "path": "system/hardware/hardwared.py",
+      "raw": "pm = messaging.PubMaster([\"touch\"])",
+      "services": [
+        "touch"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 166,
+      "path": "system/hardware/hardwared.py",
+      "raw": "pm = messaging.PubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 150,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "pm = messaging.PubMaster([\"roadCameraState\", \"driverCameraState\", \"wideRoadCameraState\"])",
+      "services": [
+        "roadCameraState",
+        "driverCameraState",
+        "wideRoadCameraState"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 21,
+      "path": "system/logmessaged.py",
+      "raw": "log_message_sock = messaging.pub_sock('logMessage')",
+      "services": [
+        "logMessage"
+      ]
+    },
+    {
+      "kind": "pub_sock",
+      "line": 22,
+      "path": "system/logmessaged.py",
+      "raw": "error_log_message_sock = messaging.pub_sock('errorLogMessage')",
+      "services": [
+        "errorLogMessage"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 144,
+      "path": "system/manager/manager.py",
+      "raw": "pm = messaging.PubMaster(['managerState'])",
+      "services": [
+        "managerState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 47,
+      "path": "system/micd.py",
+      "raw": "self.pm = messaging.PubMaster(['microphone'])",
+      "services": [
+        "microphone"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 265,
+      "path": "system/qcomgpsd/qcomgpsd.py",
+      "raw": "pm = messaging.PubMaster(['qcomGnss', 'gpsLocation'])",
+      "services": [
+        "qcomGnss",
+        "gpsLocation"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 39,
+      "path": "system/timed.py",
+      "raw": "pm = messaging.PubMaster(['clocks'])",
+      "services": [
+        "clocks"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 267,
+      "path": "system/ubloxd/pigeond.py",
+      "raw": "pm = messaging.PubMaster(['ubloxRaw'])",
+      "services": [
+        "ubloxRaw"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 95,
+      "path": "tools/joystick/joystick_control.py",
+      "raw": "pm = messaging.PubMaster(['testJoystick'])",
+      "services": [
+        "testJoystick"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 23,
+      "path": "tools/joystick/joystickd.py",
+      "raw": "pm = messaging.PubMaster(['carControl', 'controlsState'])",
+      "services": [
+        "carControl",
+        "controlsState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 135,
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance', 'alertDebug'])",
+      "services": [
+        "longitudinalPlan",
+        "driverAssistance",
+        "alertDebug"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 15,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self.pm = messaging.PubMaster(['roadCameraState', 'wideRoadCameraState'])",
+      "services": [
+        "roadCameraState",
+        "wideRoadCameraState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 17,
+      "path": "tools/sim/lib/simulated_car.py",
+      "raw": "self.pm = messaging.PubMaster(['can', 'pandaStates'])",
+      "services": [
+        "can",
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 18,
+      "path": "tools/sim/lib/simulated_sensors.py",
+      "raw": "self.pm = messaging.PubMaster(['accelerometer', 'gyroscope', 'gpsLocationExternal', 'driverStateV2', 'driverMonitoringState', 'peripheralState'])",
+      "services": [
+        "accelerometer",
+        "gyroscope",
+        "gpsLocationExternal",
+        "driverStateV2",
+        "driverMonitoringState",
+        "peripheralState"
+      ]
+    },
+    {
+      "kind": "PubMaster",
+      "line": 26,
+      "path": "tools/webcam/camerad.py",
+      "raw": "self.pm = messaging.PubMaster([c.msg_name for c in CAMERAS])",
+      "services": []
+    }
+  ],
+  "services": [
+    {
+      "decimation": "104",
+      "frequency": "104.",
+      "line": 15,
+      "name": "gyroscope",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "100",
+      "frequency": "100.",
+      "line": 16,
+      "name": "gyroscope2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "104",
+      "frequency": "104.",
+      "line": 17,
+      "name": "accelerometer",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "100",
+      "frequency": "100.",
+      "line": 18,
+      "name": "accelerometer2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "25.",
+      "line": 19,
+      "name": "magnetometer",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "100",
+      "frequency": "100.",
+      "line": 20,
+      "name": "lightSensor",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "200",
+      "frequency": "2.",
+      "line": 21,
+      "name": "temperatureSensor",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "200",
+      "frequency": "2.",
+      "line": 22,
+      "name": "temperatureSensor2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "9.",
+      "line": 23,
+      "name": "gpsNMEA",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "2.",
+      "line": 24,
+      "name": "deviceState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "20.",
+      "line": 25,
+      "name": "touch",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "2053",
+      "frequency": "100.",
+      "line": 26,
+      "name": "can",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "100.",
+      "line": 27,
+      "name": "controlsState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "50.",
+      "line": 28,
+      "name": "selfdriveState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "10.",
+      "line": 29,
+      "name": "pandaStates",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "2.",
+      "line": 30,
+      "name": "peripheralState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "5",
+      "frequency": "10.",
+      "line": 31,
+      "name": "radarState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "20.",
+      "line": 32,
+      "name": "roadEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 33,
+      "name": "liveTracks",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "139",
+      "frequency": "100.",
+      "line": 34,
+      "name": "sendcan",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 35,
+      "name": "logMessage",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.",
+      "line": 36,
+      "name": "errorLogMessage",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "2",
+      "frequency": "2.",
+      "line": 37,
+      "name": "liveCalibration",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "2.",
+      "line": 38,
+      "name": "liveTorqueParameters",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 39,
+      "name": "androidLog",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "100.",
+      "line": 40,
+      "name": "carState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "100.",
+      "line": 41,
+      "name": "carControl",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "100.",
+      "line": 42,
+      "name": "carOutput",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 43,
+      "name": "longitudinalPlan",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 44,
+      "name": "driverAssistance",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "15",
+      "frequency": "0.5",
+      "line": 45,
+      "name": "procLog",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 46,
+      "name": "gpsLocationExternal",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1.",
+      "line": 47,
+      "name": "gpsLocation",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "10.",
+      "line": 48,
+      "name": "ubloxGnss",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "2.",
+      "line": 49,
+      "name": "qcomGnss",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 50,
+      "name": "gnssMeasurements",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.1",
+      "line": 51,
+      "name": "clocks",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 52,
+      "name": "ubloxRaw",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "5",
+      "frequency": "10.",
+      "line": 53,
+      "name": "livePose",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "5",
+      "frequency": "10.",
+      "line": 54,
+      "name": "liveParameters",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 55,
+      "name": "cameraOdometry",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1 / 60.",
+      "line": 56,
+      "name": "thumbnail",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1.",
+      "line": 57,
+      "name": "onroadEvents",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.02",
+      "line": 58,
+      "name": "carParams",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "20",
+      "frequency": "20.",
+      "line": 59,
+      "name": "roadCameraState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "20",
+      "frequency": "20.",
+      "line": 60,
+      "name": "driverCameraState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "20.",
+      "line": 61,
+      "name": "driverEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "20.",
+      "line": 62,
+      "name": "driverStateV2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "20.",
+      "line": 63,
+      "name": "driverMonitoringState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "20.",
+      "line": 64,
+      "name": "wideRoadEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "20",
+      "frequency": "20.",
+      "line": 65,
+      "name": "wideRoadCameraState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "5",
+      "frequency": "10.",
+      "line": 66,
+      "name": "drivingModelData",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "10.",
+      "line": 67,
+      "name": "modelV2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "2.",
+      "line": 68,
+      "name": "managerState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.",
+      "line": 69,
+      "name": "uploaderState",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "1.",
+      "line": 70,
+      "name": "navInstruction",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 71,
+      "name": "navRoute",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 72,
+      "name": "navThumbnail",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 73,
+      "name": "qRoadEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.",
+      "line": 74,
+      "name": "userFlag",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "10.",
+      "line": 75,
+      "name": "microphone",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1.",
+      "line": 78,
+      "name": "modelManagerSP",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1.",
+      "line": 79,
+      "name": "backupManagerSP",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "50.",
+      "line": 80,
+      "name": "selfdriveStateSP",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "20.",
+      "line": 81,
+      "name": "longitudinalPlanSP",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "1.",
+      "line": 82,
+      "name": "onroadEventsSP",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.02",
+      "line": 83,
+      "name": "carParamsSP",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "10",
+      "frequency": "100.",
+      "line": 84,
+      "name": "carControlSP",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "1",
+      "frequency": "0.",
+      "line": 87,
+      "name": "uiDebug",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 88,
+      "name": "testJoystick",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": "5",
+      "frequency": "20.",
+      "line": 89,
+      "name": "alertDebug",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 90,
+      "name": "roadEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 91,
+      "name": "driverEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 92,
+      "name": "wideRoadEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 93,
+      "name": "qRoadEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 94,
+      "name": "livestreamWideRoadEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 95,
+      "name": "livestreamRoadEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 96,
+      "name": "livestreamDriverEncodeIdx",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 97,
+      "name": "livestreamWideRoadEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 98,
+      "name": "livestreamRoadEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "20.",
+      "line": 99,
+      "name": "livestreamDriverEncodeData",
+      "shouldLog": false,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 100,
+      "name": "customReservedRawData0",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 101,
+      "name": "customReservedRawData1",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    },
+    {
+      "decimation": null,
+      "frequency": "0.",
+      "line": 102,
+      "name": "customReservedRawData2",
+      "shouldLog": true,
+      "source": "cereal/services.py"
+    }
+  ],
+  "subscribers": [
+    {
+      "kind": "SubMaster",
+      "line": 41,
+      "path": "cereal/messaging/tests/test_pub_sub_master.py",
+      "raw": "sm = messaging.SubMaster([sock,])",
+      "services": []
+    },
+    {
+      "kind": "SubMaster",
+      "line": 53,
+      "path": "cereal/messaging/tests/test_pub_sub_master.py",
+      "raw": "sm = messaging.SubMaster([sock,])",
+      "services": []
+    },
+    {
+      "kind": "SubMaster",
+      "line": 65,
+      "path": "cereal/messaging/tests/test_pub_sub_master.py",
+      "raw": "sm = messaging.SubMaster([sock,])",
+      "services": []
+    },
+    {
+      "kind": "SubMaster",
+      "line": 76,
+      "path": "cereal/messaging/tests/test_pub_sub_master.py",
+      "raw": "sm = messaging.SubMaster([\"modelV2\", \"carParams\", \"carState\", \"cameraOdometry\", \"liveCalibration\"],",
+      "services": [
+        "modelV2",
+        "carParams",
+        "carState",
+        "cameraOdometry",
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 109,
+      "path": "cereal/messaging/tests/test_pub_sub_master.py",
+      "raw": "sm = messaging.SubMaster([sock,])",
+      "services": []
+    },
+    {
+      "kind": "SubMaster",
+      "line": 21,
+      "path": "selfdrive/car/car_specific.py",
+      "raw": "self.sm = messaging.SubMaster(['gpsLocation', 'gpsLocationExternal'])",
+      "services": [
+        "gpsLocation",
+        "gpsLocationExternal"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 75,
+      "path": "selfdrive/car/card.py",
+      "raw": "self.can_sock = messaging.sub_sock('can', timeout=20)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 76,
+      "path": "selfdrive/car/card.py",
+      "raw": "self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'] + ['carControlSP'])",
+      "services": [
+        "pandaStates",
+        "carControl",
+        "onroadEvents"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 22,
+      "path": "selfdrive/controls/plannerd.py",
+      "raw": "sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'liveParameters', 'radarState', 'modelV2', 'selfdriveState'],",
+      "services": [
+        "carControl",
+        "carState",
+        "controlsState",
+        "liveParameters",
+        "radarState",
+        "modelV2",
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 264,
+      "path": "selfdrive/controls/radard.py",
+      "raw": "sm = messaging.SubMaster(['modelV2', 'carState', 'liveTracks'], poll='modelV2')",
+      "services": [
+        "modelV2",
+        "carState",
+        "liveTracks"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 41,
+      "path": "selfdrive/debug/can_print_changes.py",
+      "raw": "logcan = messaging.sub_sock('can', timeout=10)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 11,
+      "path": "selfdrive/debug/can_printer.py",
+      "raw": "logcan = messaging.sub_sock('can', addr=addr)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 30,
+      "path": "selfdrive/debug/can_table.py",
+      "raw": "can = messaging.sub_sock('can', conflate=False, timeout=None)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 9,
+      "path": "selfdrive/debug/car/disable_ecu.py",
+      "raw": "logcan = messaging.sub_sock('can')",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 22,
+      "path": "selfdrive/debug/car/ecu_addrs.py",
+      "raw": "logcan = messaging.sub_sock('can')",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 25,
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "logcan = messaging.sub_sock('can')",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 26,
+      "path": "selfdrive/debug/car/fw_versions.py",
+      "raw": "pandaStates_sock = messaging.sub_sock('pandaStates')",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 21,
+      "path": "selfdrive/debug/car/vin.py",
+      "raw": "logcan = messaging.sub_sock('can')",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 71,
+      "path": "selfdrive/debug/filter_log_message.py",
+      "raw": "sm = messaging.SubMaster(['logMessage', 'androidLog'], addr=args.addr)",
+      "services": [
+        "logMessage",
+        "androidLog"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 15,
+      "path": "selfdrive/debug/get_fingerprint.py",
+      "raw": "logcan = messaging.sub_sock('can')",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 37,
+      "path": "selfdrive/debug/live_cpu_and_temp.py",
+      "raw": "sm = SubMaster(['deviceState', 'procLog'])",
+      "services": [
+        "deviceState",
+        "procLog"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 5,
+      "path": "selfdrive/debug/measure_modeld_packet_drop.py",
+      "raw": "modeld_sock = messaging.sub_sock(\"modelV2\")",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 24,
+      "path": "selfdrive/debug/measure_torque_time_to_max.py",
+      "raw": "messaging.sub_sock('can', poller, addr=args.addr)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 261,
+      "path": "selfdrive/locationd/calibrationd.py",
+      "raw": "sm = messaging.SubMaster(['cameraOdometry', 'carState', 'carParams'], poll='cameraOdometry')",
+      "services": [
+        "cameraOdometry",
+        "carState",
+        "carParams"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 246,
+      "path": "selfdrive/locationd/locationd.py",
+      "raw": "sm = messaging.SubMaster(['carState', 'liveCalibration', 'cameraOdometry'], poll='cameraOdometry')",
+      "services": [
+        "carState",
+        "liveCalibration",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 133,
+      "path": "selfdrive/locationd/paramsd.py",
+      "raw": "sm = messaging.SubMaster(['livePose', 'liveCalibration', 'carState'], poll='livePose')",
+      "services": [
+        "livePose",
+        "liveCalibration",
+        "carState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 244,
+      "path": "selfdrive/locationd/torqued.py",
+      "raw": "sm = messaging.SubMaster(['carControl', 'carOutput', 'carState', 'liveCalibration', 'livePose'], poll='livePose')",
+      "services": [
+        "carControl",
+        "carOutput",
+        "carState",
+        "liveCalibration",
+        "livePose"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 153,
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "sm = SubMaster([\"liveCalibration\"])",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 198,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "sm = SubMaster([\"deviceState\", \"carState\", \"roadCameraState\", \"liveCalibration\", \"driverMonitoringState\", \"carControl\"])",
+      "services": [
+        "deviceState",
+        "carState",
+        "roadCameraState",
+        "liveCalibration",
+        "driverMonitoringState",
+        "carControl"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 28,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.sm = messaging.SubMaster(['modelV2', 'cameraOdometry'])",
+      "services": [
+        "modelV2",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 13,
+      "path": "selfdrive/monitoring/dmonitoringd.py",
+      "raw": "sm = messaging.SubMaster(['driverStateV2', 'liveCalibration', 'carState', 'selfdriveState', 'modelV2'], poll='driverStateV2')",
+      "services": [
+        "driverStateV2",
+        "liveCalibration",
+        "carState",
+        "selfdriveState",
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 32,
+      "path": "selfdrive/pandad/tests/test_pandad.py",
+      "raw": "sm = messaging.SubMaster(['pandaStates'])",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 26,
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "sm = messaging.SubMaster(['pandaStates'])",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 81,
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "can = messaging.sub_sock('can', conflate=False, timeout=100)",
+      "services": [
+        "can"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 82,
+      "path": "selfdrive/pandad/tests/test_pandad_loopback.py",
+      "raw": "sm = messaging.SubMaster(['pandaStates'])",
+      "services": [
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 85,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "self.car_state_sock = messaging.sub_sock('carState', timeout=20)",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 26,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "Plant.plan = messaging.sub_sock('longitudinalPlan')",
+      "services": [
+        "longitudinalPlan"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 49,
+      "path": "selfdrive/test/longitudinal_maneuvers/plant.py",
+      "raw": "self.sm = messaging.SubMaster(['longitudinalPlan'])",
+      "services": [
+        "longitudinalPlan"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 143,
+      "path": "selfdrive/test/test_onroad.py",
+      "raw": "sm = messaging.SubMaster(['carState'])",
+      "services": [
+        "carState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 142,
+      "path": "selfdrive/ui/soundd.py",
+      "raw": "sm = messaging.SubMaster(['selfdriveState', 'microphone'])",
+      "services": [
+        "selfdriveState",
+        "microphone"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 13,
+      "path": "selfdrive/ui/tests/test_soundd.py",
+      "raw": "sm = SubMaster(['selfdriveState'])",
+      "services": [
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 85,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "uidebug_sock = sub_sock('uiDebug')",
+      "services": [
+        "uiDebug"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 161,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "sm = SubMaster([\"deviceState\", \"carState\", \"roadCameraState\", \"liveCalibration\", \"driverMonitoringState\", \"carControl\"])",
+      "services": [
+        "deviceState",
+        "carState",
+        "roadCameraState",
+        "liveCalibration",
+        "driverMonitoringState",
+        "carControl"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 159,
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "sm = SubMaster([\"liveCalibration\"])",
+      "services": [
+        "liveCalibration"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 174,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "sm = SubMaster([\"deviceState\", \"carState\", \"roadCameraState\", \"liveCalibration\", \"driverMonitoringState\", \"carControl\"])",
+      "services": [
+        "deviceState",
+        "carState",
+        "roadCameraState",
+        "liveCalibration",
+        "driverMonitoringState",
+        "carControl"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 28,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.sm = messaging.SubMaster(['modelV2', 'cameraOdometry'])",
+      "services": [
+        "modelV2",
+        "cameraOdometry"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 16,
+      "path": "sunnypilot/modeld_v2/tests/timing/benchmark.py",
+      "raw": "sock = messaging.sub_sock('modelV2', conflate=False, timeout=1000)",
+      "services": [
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 11,
+      "path": "sunnypilot/models/tests/model_manager_audit.py",
+      "raw": "sm = messaging.SubMaster([\"modelManagerSP\"])",
+      "services": [
+        "modelManagerSP"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 39,
+      "path": "sunnypilot/sunnylink/athena/sunnylinkd.py",
+      "raw": "sm = messaging.SubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 16,
+      "path": "sunnypilot/sunnylink/registration_manager.py",
+      "raw": "sm = messaging.SubMaster(['deviceState'], poll='deviceState')",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 262,
+      "path": "sunnypilot/sunnylink/uploader.py",
+      "raw": "sm = messaging.SubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 231,
+      "path": "system/athena/athenad.py",
+      "raw": "sm = messaging.SubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 167,
+      "path": "system/hardware/hardwared.py",
+      "raw": "sm = messaging.SubMaster([\"peripheralState\", \"gpsLocationExternal\", \"selfdriveState\", \"pandaStates\"], poll=\"pandaStates\")",
+      "services": [
+        "peripheralState",
+        "gpsLocationExternal",
+        "selfdriveState",
+        "pandaStates"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 247,
+      "path": "system/loggerd/uploader.py",
+      "raw": "sm = messaging.SubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 143,
+      "path": "system/manager/manager.py",
+      "raw": "sm = messaging.SubMaster(['deviceState', 'carParams'], poll='deviceState')",
+      "services": [
+        "deviceState",
+        "carParams"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 31,
+      "path": "system/qcomgpsd/tests/test_qcomgpsd.py",
+      "raw": "self.sm = messaging.SubMaster(['qcomGnss', 'gpsLocation', 'gnssMeasurements'])",
+      "services": [
+        "qcomGnss",
+        "gpsLocation",
+        "gnssMeasurements"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 20,
+      "path": "system/sensord/tests/ttff_test.py",
+      "raw": "sm = messaging.SubMaster(['ubloxGnss'])",
+      "services": [
+        "ubloxGnss"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 103,
+      "path": "system/statsd.py",
+      "raw": "sm = SubMaster(['deviceState'])",
+      "services": [
+        "deviceState"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 18,
+      "path": "system/tests/test_logmessaged.py",
+      "raw": "self.sock = messaging.sub_sock(\"logMessage\", timeout=1000, conflate=False)",
+      "services": [
+        "logMessage"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 19,
+      "path": "system/tests/test_logmessaged.py",
+      "raw": "self.error_sock = messaging.sub_sock(\"logMessage\", timeout=1000, conflate=False)",
+      "services": [
+        "logMessage"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 40,
+      "path": "system/timed.py",
+      "raw": "sm = messaging.SubMaster([gps_location_service])",
+      "services": [
+        "gps_location_service"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 6,
+      "path": "system/ubloxd/tests/print_gps_stats.py",
+      "raw": "sm = messaging.SubMaster(['ubloxGnss', 'gpsLocationExternal'])",
+      "services": [
+        "ubloxGnss",
+        "gpsLocationExternal"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 21,
+      "path": "system/ubloxd/tests/test_pigeond.py",
+      "raw": "sm = messaging.SubMaster(['ubloxRaw'])",
+      "services": [
+        "ubloxRaw"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 33,
+      "path": "system/ubloxd/tests/test_pigeond.py",
+      "raw": "sm = messaging.SubMaster(['ubloxRaw'])",
+      "services": [
+        "ubloxRaw"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 37,
+      "path": "system/webrtc/tests/test_stream_session.py",
+      "raw": "mocked_submaster = messaging.SubMaster([\"customReservedRawData0\"])",
+      "services": [
+        "customReservedRawData0"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 114,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "sm = messaging.SubMaster([ENCODE_SOCKETS[s] for s in vision_streams], addr=addr)",
+      "services": [
+        "ENCODE_SOCKETS[s"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 22,
+      "path": "tools/joystick/joystickd.py",
+      "raw": "sm = messaging.SubMaster(['carState', 'onroadEvents', 'liveParameters', 'selfdriveState', 'testJoystick'], frequency=1. / DT_CTRL)",
+      "services": [
+        "carState",
+        "onroadEvents",
+        "liveParameters",
+        "selfdriveState",
+        "testJoystick"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 134,
+      "path": "tools/longitudinal_maneuvers/maneuversd.py",
+      "raw": "sm = messaging.SubMaster(['carState', 'carControl', 'controlsState', 'selfdriveState', 'modelV2'], poll='modelV2')",
+      "services": [
+        "carState",
+        "carControl",
+        "controlsState",
+        "selfdriveState",
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 20,
+      "path": "tools/replay/rp_visualization.py",
+      "raw": "sm = messaging.SubMaster(['radarState', 'liveTracks', 'modelV2'], addr=addr)",
+      "services": [
+        "radarState",
+        "liveTracks",
+        "modelV2"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 18,
+      "path": "tools/sim/lib/simulated_car.py",
+      "raw": "self.sm = messaging.SubMaster(['carControl', 'controlsState', 'carParams', 'selfdriveState'])",
+      "services": [
+        "carControl",
+        "controlsState",
+        "carParams",
+        "selfdriveState"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 28,
+      "path": "tools/sim/tests/test_sim_bridge.py",
+      "raw": "sm = messaging.SubMaster(['selfdriveState', 'onroadEvents', 'managerState'])",
+      "services": [
+        "selfdriveState",
+        "onroadEvents",
+        "managerState"
+      ]
+    },
+    {
+      "kind": "sub_sock",
+      "line": 152,
+      "path": "tools/tuning/measure_steering_accuracy.py",
+      "raw": "carControl = messaging.sub_sock('carControl', addr=args.addr, conflate=True)",
+      "services": [
+        "carControl"
+      ]
+    },
+    {
+      "kind": "SubMaster",
+      "line": 153,
+      "path": "tools/tuning/measure_steering_accuracy.py",
+      "raw": "sm = messaging.SubMaster(['carState', 'carControl', 'carOutput', 'controlsState', 'modelV2'], addr=args.addr)",
+      "services": [
+        "carState",
+        "carControl",
+        "carOutput",
+        "controlsState",
+        "modelV2"
+      ]
+    }
+  ],
+  "visionIPCReferences": [
+    {
+      "line": 21,
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf"
+    },
+    {
+      "line": 147,
+      "path": "selfdrive/modeld/dmonitoringmodeld.py",
+      "raw": "vipc_client = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_DRIVER, True, cl_context)"
+    },
+    {
+      "line": 19,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf"
+    },
+    {
+      "line": 175,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "available_streams = VisionIpcClient.available_streams(\"camerad\", block=False)"
+    },
+    {
+      "line": 177,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "use_extra_client = VisionStreamType.VISION_STREAM_WIDE_ROAD in available_streams and VisionStreamType.VISION_STREAM_ROAD in available_streams"
+    },
+    {
+      "line": 178,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "main_wide_camera = VisionStreamType.VISION_STREAM_ROAD not in available_streams"
+    },
+    {
+      "line": 182,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "vipc_client_main_stream = VisionStreamType.VISION_STREAM_WIDE_ROAD if main_wide_camera else VisionStreamType.VISION_STREAM_ROAD"
+    },
+    {
+      "line": 183,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "vipc_client_main = VisionIpcClient(\"camerad\", vipc_client_main_stream, True, cl_context)"
+    },
+    {
+      "line": 184,
+      "path": "selfdrive/modeld/modeld.py",
+      "raw": "vipc_client_extra = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_WIDE_ROAD, False, cl_context)"
+    },
+    {
+      "line": 5,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 21,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 22,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 23,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_DRIVER, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 24,
+      "path": "selfdrive/modeld/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_WIDE_ROAD, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 9,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType"
+    },
+    {
+      "line": 420,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "available_streams = VisionIpcClient.available_streams(\"camerad\", block=False)"
+    },
+    {
+      "line": 421,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "if VisionStreamType.VISION_STREAM_ROAD not in available_streams:"
+    },
+    {
+      "line": 424,
+      "path": "selfdrive/selfdrived/selfdrived.py",
+      "raw": "if VisionStreamType.VISION_STREAM_WIDE_ROAD not in available_streams:"
+    },
+    {
+      "line": 19,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, get_endpoint_name as vipc_get_endpoint_name"
+    },
+    {
+      "line": 160,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "self.vipc_server: VisionIpcServer | None = None"
+    },
+    {
+      "line": 210,
+      "path": "selfdrive/test/process_replay/process_replay.py",
+      "raw": "vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 12,
+      "path": "selfdrive/test/process_replay/vision_meta.py",
+      "raw": "(\"roadCameraState\", \"roadEncodeIdx\", VisionStreamType.VISION_STREAM_ROAD, DT_MDL, ROAD_CAMERA_FRAME_SIZES),"
+    },
+    {
+      "line": 13,
+      "path": "selfdrive/test/process_replay/vision_meta.py",
+      "raw": "(\"wideRoadCameraState\", \"wideRoadEncodeIdx\", VisionStreamType.VISION_STREAM_WIDE_ROAD, DT_MDL, WIDE_ROAD_CAMERA_FRAME_SIZES),"
+    },
+    {
+      "line": 14,
+      "path": "selfdrive/test/process_replay/vision_meta.py",
+      "raw": "(\"driverCameraState\", \"driverEncodeIdx\", VisionStreamType.VISION_STREAM_DRIVER, DT_DMON, DRIVER_CAMERA_FRAME_SIZES),"
+    },
+    {
+      "line": 8,
+      "path": "selfdrive/ui/qt/offroad/driverview.cc",
+      "raw": "DriverViewWindow::DriverViewWindow(QWidget* parent) : CameraWidget(\"camerad\", VISION_STREAM_DRIVER, parent) {"
+    },
+    {
+      "line": 49,
+      "path": "selfdrive/ui/qt/onroad/annotated_camera.cc",
+      "raw": "bool wide_cam = active_stream_type == VISION_STREAM_WIDE_ROAD;"
+    },
+    {
+      "line": 113,
+      "path": "selfdrive/ui/qt/onroad/annotated_camera.cc",
+      "raw": "bool has_wide_cam = available_streams.count(VISION_STREAM_WIDE_ROAD);"
+    },
+    {
+      "line": 123,
+      "path": "selfdrive/ui/qt/onroad/annotated_camera.cc",
+      "raw": "CameraWidget::setStreamType(wide_cam_requested ? VISION_STREAM_WIDE_ROAD : VISION_STREAM_ROAD);"
+    },
+    {
+      "line": 15,
+      "path": "selfdrive/ui/qt/onroad/onroad_home.cc",
+      "raw": "nvg = new AnnotatedCameraWidget(VISION_STREAM_ROAD, this);"
+    },
+    {
+      "line": 24,
+      "path": "selfdrive/ui/qt/onroad/onroad_home.cc",
+      "raw": "CameraWidget *arCam = new CameraWidget(\"camerad\", VISION_STREAM_ROAD, this);"
+    },
+    {
+      "line": 112,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "auto [x1, x2, y1, y2] = requested_stream_type == VISION_STREAM_DRIVER ? std::tuple(0.f, 1.f, 1.f, 0.f) : std::tuple(1.f, 0.f, 1.f, 0.f);"
+    },
+    {
+      "line": 260,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {"
+    },
+    {
+      "line": 316,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "std::unique_ptr<VisionIpcClient> vipc_client;"
+    },
+    {
+      "line": 317,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "VisionIpcBufExtra meta_main = {0};"
+    },
+    {
+      "line": 324,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "vipc_client.reset(new VisionIpcClient(stream_name, cur_stream, false));"
+    },
+    {
+      "line": 330,
+      "path": "selfdrive/ui/qt/widgets/cameraview.cc",
+      "raw": "auto streams = VisionIpcClient::getAvailableStreams(stream_name, false);"
+    },
+    {
+      "line": 50,
+      "path": "selfdrive/ui/qt/widgets/cameraview.h",
+      "raw": "void vipcThreadConnected(VisionIpcClient *);"
+    },
+    {
+      "line": 89,
+      "path": "selfdrive/ui/qt/widgets/cameraview.h",
+      "raw": "void vipcConnected(VisionIpcClient *vipc_client);"
+    },
+    {
+      "line": 15,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 78,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 376,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "STREAMS.append((VisionStreamType.VISION_STREAM_ROAD, cam.fcam, road_img.flatten().tobytes()))"
+    },
+    {
+      "line": 377,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "STREAMS.append((VisionStreamType.VISION_STREAM_WIDE_ROAD, cam.ecam, wide_road_img.flatten().tobytes()))"
+    },
+    {
+      "line": 378,
+      "path": "selfdrive/ui/tests/test_ui/run.py",
+      "raw": "STREAMS.append((VisionStreamType.VISION_STREAM_DRIVER, cam.dcam, driver_img.flatten().tobytes()))"
+    },
+    {
+      "line": 22,
+      "path": "selfdrive/ui/watch3.cc",
+      "raw": "hlayout->addWidget(new CameraWidget(\"camerad\", VISION_STREAM_ROAD));"
+    },
+    {
+      "line": 28,
+      "path": "selfdrive/ui/watch3.cc",
+      "raw": "hlayout->addWidget(new CameraWidget(\"camerad\", VISION_STREAM_DRIVER));"
+    },
+    {
+      "line": 29,
+      "path": "selfdrive/ui/watch3.cc",
+      "raw": "hlayout->addWidget(new CameraWidget(\"camerad\", VISION_STREAM_WIDE_ROAD));"
+    },
+    {
+      "line": 10,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf"
+    },
+    {
+      "line": 138,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "available_streams = VisionIpcClient.available_streams(\"camerad\", block=False)"
+    },
+    {
+      "line": 140,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "use_extra_client = VisionStreamType.VISION_STREAM_WIDE_ROAD in available_streams and VisionStreamType.VISION_STREAM_ROAD in available_streams"
+    },
+    {
+      "line": 141,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "main_wide_camera = VisionStreamType.VISION_STREAM_ROAD not in available_streams"
+    },
+    {
+      "line": 145,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "vipc_client_main_stream = VisionStreamType.VISION_STREAM_WIDE_ROAD if main_wide_camera else VisionStreamType.VISION_STREAM_ROAD"
+    },
+    {
+      "line": 146,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "vipc_client_main = VisionIpcClient(\"camerad\", vipc_client_main_stream, True, cl_context)"
+    },
+    {
+      "line": 147,
+      "path": "sunnypilot/modeld/modeld.py",
+      "raw": "vipc_client_extra = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_WIDE_ROAD, False, cl_context)"
+    },
+    {
+      "line": 21,
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf"
+    },
+    {
+      "line": 153,
+      "path": "sunnypilot/modeld_v2/dmonitoringmodeld.py",
+      "raw": "vipc_client = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_DRIVER, True, cl_context)"
+    },
+    {
+      "line": 11,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf"
+    },
+    {
+      "line": 151,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "available_streams = VisionIpcClient.available_streams(\"camerad\", block=False)"
+    },
+    {
+      "line": 153,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "use_extra_client = VisionStreamType.VISION_STREAM_WIDE_ROAD in available_streams and VisionStreamType.VISION_STREAM_ROAD in available_streams"
+    },
+    {
+      "line": 154,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "main_wide_camera = VisionStreamType.VISION_STREAM_ROAD not in available_streams"
+    },
+    {
+      "line": 158,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "vipc_client_main_stream = VisionStreamType.VISION_STREAM_WIDE_ROAD if main_wide_camera else VisionStreamType.VISION_STREAM_ROAD"
+    },
+    {
+      "line": 159,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "vipc_client_main = VisionIpcClient(\"camerad\", vipc_client_main_stream, True, cl_context)"
+    },
+    {
+      "line": 160,
+      "path": "sunnypilot/modeld_v2/modeld.py",
+      "raw": "vipc_client_extra = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_WIDE_ROAD, False, cl_context)"
+    },
+    {
+      "line": 5,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 21,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 22,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 23,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_DRIVER, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 24,
+      "path": "sunnypilot/modeld_v2/tests/test_modeld.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_WIDE_ROAD, 40, CAM.width, CAM.height)"
+    },
+    {
+      "line": 10,
+      "path": "system/camerad/cameras/camera_common.cc",
+      "raw": "void CameraBuf::init(cl_device_id device_id, cl_context context, SpectraCamera *cam, VisionIpcServer * v, int frame_cnt, VisionStreamType type) {"
+    },
+    {
+      "line": 57,
+      "path": "system/camerad/cameras/camera_common.cc",
+      "raw": "VisionIpcBufExtra extra = {"
+    },
+    {
+      "line": 27,
+      "path": "system/camerad/cameras/camera_common.h",
+      "raw": "VisionIpcServer *vipc_server;"
+    },
+    {
+      "line": 39,
+      "path": "system/camerad/cameras/camera_common.h",
+      "raw": "void init(cl_device_id device_id, cl_context context, SpectraCamera *cam, VisionIpcServer * v, int frame_cnt, VisionStreamType type);"
+    },
+    {
+      "line": 60,
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "void init(VisionIpcServer *v, cl_device_id device_id, cl_context ctx);"
+    },
+    {
+      "line": 71,
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "void CameraState::init(VisionIpcServer *v, cl_device_id device_id, cl_context ctx) {"
+    },
+    {
+      "line": 247,
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "if (env_log_raw_frames && camera.cc.stream_type == VISION_STREAM_ROAD && meta.frame_id % 100 == 5) {  // no overlap with qlog decimation"
+    },
+    {
+      "line": 251,
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "set_camera_exposure(calculate_exposure_value(&camera.buf, ae_xywh, 2, camera.cc.stream_type != VISION_STREAM_DRIVER ? 2 : 4));"
+    },
+    {
+      "line": 264,
+      "path": "system/camerad/cameras/camera_qcom2.cc",
+      "raw": "VisionIpcServer v(\"camerad\", device_id, ctx);"
+    },
+    {
+      "line": 34,
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".stream_type = VISION_STREAM_WIDE_ROAD,"
+    },
+    {
+      "line": 46,
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".stream_type = VISION_STREAM_ROAD,"
+    },
+    {
+      "line": 58,
+      "path": "system/camerad/cameras/hw.h",
+      "raw": ".stream_type = VISION_STREAM_DRIVER,"
+    },
+    {
+      "line": 278,
+      "path": "system/camerad/cameras/spectra.cc",
+      "raw": "void SpectraCamera::camera_open(VisionIpcServer *v, cl_device_id device_id, cl_context ctx) {"
+    },
+    {
+      "line": 116,
+      "path": "system/camerad/cameras/spectra.h",
+      "raw": "void camera_open(VisionIpcServer *v, cl_device_id device_id, cl_context ctx);"
+    },
+    {
+      "line": 9,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType"
+    },
+    {
+      "line": 17,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "VISION_STREAMS = {"
+    },
+    {
+      "line": 18,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "\"roadCameraState\": VisionStreamType.VISION_STREAM_ROAD,"
+    },
+    {
+      "line": 19,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "\"driverCameraState\": VisionStreamType.VISION_STREAM_DRIVER,"
+    },
+    {
+      "line": 20,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "\"wideRoadCameraState\": VisionStreamType.VISION_STREAM_WIDE_ROAD,"
+    },
+    {
+      "line": 56,
+      "path": "system/camerad/snapshot/snapshot.py",
+      "raw": "vipc_clients = {s: VisionIpcClient(\"camerad\", VISION_STREAMS[s], True) for s in sockets}"
+    },
+    {
+      "line": 12,
+      "path": "system/loggerd/encoder/encoder.cc",
+      "raw": "void VideoEncoder::publisher_publish(int segment_num, uint32_t idx, VisionIpcBufExtra &extra,"
+    },
+    {
+      "line": 26,
+      "path": "system/loggerd/encoder/encoder.h",
+      "raw": "virtual int encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra) = 0;"
+    },
+    {
+      "line": 30,
+      "path": "system/loggerd/encoder/encoder.h",
+      "raw": "void publisher_publish(int segment_num, uint32_t idx, VisionIpcBufExtra &extra, unsigned int flags, kj::ArrayPtr<capnp::byte> header, kj::ArrayPtr<capnp::byte> dat);"
+    },
+    {
+      "line": 77,
+      "path": "system/loggerd/encoder/ffmpeg_encoder.cc",
+      "raw": "int FfmpegEncoder::encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra) {"
+    },
+    {
+      "line": 21,
+      "path": "system/loggerd/encoder/ffmpeg_encoder.h",
+      "raw": "int encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra);"
+    },
+    {
+      "line": 18,
+      "path": "system/loggerd/encoder/jpeg_encoder.cc",
+      "raw": "void JpegEncoder::pushThumbnail(VisionBuf *buf, const VisionIpcBufExtra &extra) {"
+    },
+    {
+      "line": 17,
+      "path": "system/loggerd/encoder/jpeg_encoder.h",
+      "raw": "void pushThumbnail(VisionBuf *buf, const VisionIpcBufExtra &extra);"
+    },
+    {
+      "line": 132,
+      "path": "system/loggerd/encoder/v4l_encoder.cc",
+      "raw": "VisionIpcBufExtra extra = e->extras.pop();"
+    },
+    {
+      "line": 284,
+      "path": "system/loggerd/encoder/v4l_encoder.cc",
+      "raw": "int V4LEncoder::encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra) {"
+    },
+    {
+      "line": 13,
+      "path": "system/loggerd/encoder/v4l_encoder.h",
+      "raw": "int encode_frame(VisionBuf* buf, VisionIpcBufExtra *extra);"
+    },
+    {
+      "line": 24,
+      "path": "system/loggerd/encoder/v4l_encoder.h",
+      "raw": "SafeQueue<VisionIpcBufExtra> extras;"
+    },
+    {
+      "line": 22,
+      "path": "system/loggerd/encoderd.cc",
+      "raw": "bool camera_ready[VISION_STREAM_WIDE_ROAD + 1] = {};"
+    },
+    {
+      "line": 23,
+      "path": "system/loggerd/encoderd.cc",
+      "raw": "bool camera_synced[VISION_STREAM_WIDE_ROAD + 1] = {};"
+    },
+    {
+      "line": 52,
+      "path": "system/loggerd/encoderd.cc",
+      "raw": "VisionIpcClient vipc_client = VisionIpcClient(\"camerad\", cam_info.stream_type, false);"
+    },
+    {
+      "line": 82,
+      "path": "system/loggerd/encoderd.cc",
+      "raw": "VisionIpcBufExtra extra;"
+    },
+    {
+      "line": 133,
+      "path": "system/loggerd/encoderd.cc",
+      "raw": "streams = VisionIpcClient::getAvailableStreams(\"camerad\", false);"
+    },
+    {
+      "line": 114,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_ROAD,"
+    },
+    {
+      "line": 120,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_WIDE_ROAD,"
+    },
+    {
+      "line": 126,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_DRIVER,"
+    },
+    {
+      "line": 132,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_ROAD,"
+    },
+    {
+      "line": 138,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_WIDE_ROAD,"
+    },
+    {
+      "line": 144,
+      "path": "system/loggerd/loggerd.h",
+      "raw": ".stream_type = VISION_STREAM_DRIVER,"
+    },
+    {
+      "line": 25,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 146,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "streams = [(VisionStreamType.VISION_STREAM_ROAD, (d.fcam.width, d.fcam.height, 2048*2346, 2048, 2048*1216), \"roadCameraState\"),"
+    },
+    {
+      "line": 147,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "(VisionStreamType.VISION_STREAM_DRIVER, (d.dcam.width, d.dcam.height, 2048*2346, 2048, 2048*1216), \"driverCameraState\"),"
+    },
+    {
+      "line": 148,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "(VisionStreamType.VISION_STREAM_WIDE_ROAD, (d.ecam.width, d.ecam.height, 2048*2346, 2048, 2048*1216), \"wideRoadCameraState\")]"
+    },
+    {
+      "line": 151,
+      "path": "system/loggerd/tests/test_loggerd.py",
+      "raw": "vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 145,
+      "path": "tools/cabana/videowidget.cc",
+      "raw": "l->addWidget(cam_widget = new StreamCameraView(\"camerad\", VISION_STREAM_ROAD));"
+    },
+    {
+      "line": 13,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 22,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_ROAD: \"roadEncodeData\","
+    },
+    {
+      "line": 23,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_DRIVER: \"driverEncodeData\","
+    },
+    {
+      "line": 24,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_WIDE_ROAD: \"wideRoadEncodeData\","
+    },
+    {
+      "line": 120,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "self.vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 151,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_ROAD,"
+    },
+    {
+      "line": 152,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_DRIVER,"
+    },
+    {
+      "line": 153,
+      "path": "tools/camerastream/compressed_vipc.py",
+      "raw": "VisionStreamType.VISION_STREAM_WIDE_ROAD,"
+    },
+    {
+      "line": 47,
+      "path": "tools/replay/camera.cc",
+      "raw": "vipc_server_.reset(new VisionIpcServer(\"camerad\"));"
+    },
+    {
+      "line": 76,
+      "path": "tools/replay/camera.cc",
+      "raw": "VisionIpcBufExtra extra = {"
+    },
+    {
+      "line": 37,
+      "path": "tools/replay/camera.h",
+      "raw": "{.type = RoadCam, .stream_type = VISION_STREAM_ROAD},"
+    },
+    {
+      "line": 38,
+      "path": "tools/replay/camera.h",
+      "raw": "{.type = DriverCam, .stream_type = VISION_STREAM_DRIVER},"
+    },
+    {
+      "line": 39,
+      "path": "tools/replay/camera.h",
+      "raw": "{.type = WideRoadCam, .stream_type = VISION_STREAM_WIDE_ROAD},"
+    },
+    {
+      "line": 42,
+      "path": "tools/replay/camera.h",
+      "raw": "std::unique_ptr<VisionIpcServer> vipc_server_;"
+    },
+    {
+      "line": 13,
+      "path": "tools/replay/rp_visualization.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType"
+    },
+    {
+      "line": 21,
+      "path": "tools/replay/rp_visualization.py",
+      "raw": "vipc_client = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_ROAD, True)"
+    },
+    {
+      "line": 20,
+      "path": "tools/replay/ui.py",
+      "raw": "from msgq.visionipc import VisionIpcClient, VisionStreamType"
+    },
+    {
+      "line": 102,
+      "path": "tools/replay/ui.py",
+      "raw": "vipc_client = VisionIpcClient(\"camerad\", VisionStreamType.VISION_STREAM_ROAD, True)"
+    },
+    {
+      "line": 6,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 19,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self.vipc_server = VisionIpcServer(\"camerad\")"
+    },
+    {
+      "line": 21,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, 5, W, H)"
+    },
+    {
+      "line": 23,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_WIDE_ROAD, 5, W, H)"
+    },
+    {
+      "line": 40,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self._send_yuv(yuv, self.frame_road_id, 'roadCameraState', VisionStreamType.VISION_STREAM_ROAD)"
+    },
+    {
+      "line": 44,
+      "path": "tools/sim/lib/camerad.py",
+      "raw": "self._send_yuv(yuv, self.frame_wide_id, 'wideRoadCameraState', VisionStreamType.VISION_STREAM_WIDE_ROAD)"
+    },
+    {
+      "line": 6,
+      "path": "tools/webcam/camerad.py",
+      "raw": "from msgq.visionipc import VisionIpcServer, VisionStreamType"
+    },
+    {
+      "line": 16,
+      "path": "tools/webcam/camerad.py",
+      "raw": "CameraType(\"roadCameraState\", VisionStreamType.VISION_STREAM_ROAD, os.getenv(\"ROAD_CAM\", \"0\")),"
+    },
+    {
+      "line": 17,
+      "path": "tools/webcam/camerad.py",
+      "raw": "# CameraType(\"driverCameraState\", VisionStreamType.VISION_STREAM_DRIVER, os.getenv(\"DRIVER_CAM\", \"2\")),"
+    },
+    {
+      "line": 20,
+      "path": "tools/webcam/camerad.py",
+      "raw": "CAMERAS.append(CameraType(\"driverCameraState\", VisionStreamType.VISION_STREAM_DRIVER, os.getenv(\"DRIVER_CAM\", \"2\")))"
+    },
+    {
+      "line": 22,
+      "path": "tools/webcam/camerad.py",
+      "raw": "CAMERAS.append(CameraType(\"wideRoadCameraState\", VisionStreamType.VISION_STREAM_WIDE_ROAD, WIDE_CAM))"
+    },
+    {
+      "line": 27,
+      "path": "tools/webcam/camerad.py",
+      "raw": "self.vipc_server = VisionIpcServer(\"camerad\")"
+    }
+  ]
+}

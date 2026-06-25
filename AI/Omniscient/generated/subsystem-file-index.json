@@ -1,0 +1,901 @@
+{
+  "analyzedCommit": "3ad69b20b2c38172ea24c8388354ee95eca8412a",
+  "subsystems": {
+    "cereal": {
+      "categoryCounts": {
+        "configuration": 1,
+        "documentation": 1,
+        "schema": 5,
+        "source": 8,
+        "test": 4
+      },
+      "directories": {
+        "cereal/README.md": 1,
+        "cereal/SConscript": 1,
+        "cereal/__init__.py": 1,
+        "cereal/car.capnp": 1,
+        "cereal/custom.capnp": 1,
+        "cereal/include": 1,
+        "cereal/legacy.capnp": 1,
+        "cereal/log.capnp": 1,
+        "cereal/messaging": 10,
+        "cereal/services.py": 1
+      },
+      "fileCount": 19,
+      "processes": [
+        {
+          "args": "[\"./bridge\"]",
+          "conditionText": "notcar)",
+          "line": 140,
+          "name": "bridge",
+          "source": "system/manager/process_config.py",
+          "target": "cereal/messaging",
+          "type": "NativeProcess"
+        }
+      ],
+      "referenceCounts": {
+        "cython": 0,
+        "env": 3,
+        "imports": 37,
+        "includes": 30,
+        "models": 0,
+        "opencl": 0,
+        "params": 0,
+        "publishers": 1,
+        "scons": 1,
+        "subscribers": 5,
+        "tests": 4
+      }
+    },
+    "common": {
+      "categoryCounts": {
+        "configuration": 4,
+        "documentation": 1,
+        "source": 66,
+        "test": 13
+      },
+      "directories": {
+        "common/.gitignore": 1,
+        "common/SConscript": 1,
+        "common/__init__.py": 1,
+        "common/api": 3,
+        "common/basedir.py": 1,
+        "common/clutil.cc": 1,
+        "common/clutil.h": 1,
+        "common/conversions.py": 1,
+        "common/dict_helpers.py": 1,
+        "common/ffi_wrapper.py": 1,
+        "common/file_helpers.py": 1,
+        "common/filter_simple.py": 1,
+        "common/git.py": 1,
+        "common/gpio.cc": 1,
+        "common/gpio.h": 1,
+        "common/gpio.py": 1,
+        "common/gps.py": 1,
+        "common/i2c.cc": 1,
+        "common/i2c.h": 1,
+        "common/logging_extra.py": 1,
+        "common/markdown.py": 1,
+        "common/mat.h": 1,
+        "common/mock": 2,
+        "common/model.h": 1,
+        "common/params.cc": 1,
+        "common/params.h": 1,
+        "common/params.py": 1,
+        "common/params_keys.h": 1,
+        "common/params_pyx.pyx": 1,
+        "common/pid.py": 1,
+        "common/prefix.h": 1,
+        "common/prefix.py": 1,
+        "common/queue.h": 1,
+        "common/ratekeeper.cc": 1,
+        "common/ratekeeper.h": 1,
+        "common/realtime.py": 1,
+        "common/retry.py": 1,
+        "common/run.py": 1,
+        "common/simple_kalman.py": 1,
+        "common/spinner.py": 1,
+        "common/stat_live.py": 1,
+        "common/swaglog.cc": 1,
+        "common/swaglog.h": 1,
+        "common/swaglog.py": 1,
+        "common/tests": 10,
+        "common/text_window.py": 1,
+        "common/time_helpers.py": 1,
+        "common/timeout.py": 1,
+        "common/timing.h": 1,
+        "common/transformations": 17,
+        "common/util.cc": 1,
+        "common/util.h": 1,
+        "common/util.py": 1,
+        "common/version.h": 1,
+        "common/watchdog.cc": 1,
+        "common/watchdog.h": 1
+      },
+      "fileCount": 84,
+      "processes": [],
+      "referenceCounts": {
+        "cython": 3,
+        "env": 15,
+        "imports": 117,
+        "includes": 148,
+        "models": 0,
+        "opencl": 0,
+        "params": 34,
+        "publishers": 1,
+        "scons": 2,
+        "subscribers": 0,
+        "tests": 13
+      }
+    },
+    "other": {
+      "categoryCounts": {
+        "configuration": 17,
+        "documentation": 4,
+        "source": 7,
+        "unknown": 11
+      },
+      "directories": {
+        ".clang-tidy": 1,
+        ".codespellignore": 1,
+        ".dockerignore": 1,
+        ".editorconfig": 1,
+        ".gitattributes": 1,
+        ".gitignore": 1,
+        ".gitmodules": 1,
+        ".idea": 2,
+        ".lfsconfig": 1,
+        ".lfsconfig-comma": 1,
+        ".run": 2,
+        ".vscode": 3,
+        "Dockerfile.openpilot": 1,
+        "Dockerfile.openpilot_base": 1,
+        "Jenkinsfile": 1,
+        "LICENSE": 1,
+        "LICENSE.md": 1,
+        "README.md": 1,
+        "RELEASES.md": 1,
+        "SConstruct": 1,
+        "SECURITY.md": 1,
+        "codecov.yml": 1,
+        "conftest.py": 1,
+        "launch_chffrplus.sh": 1,
+        "launch_env.sh": 1,
+        "launch_openpilot.sh": 1,
+        "mkdocs.yml": 1,
+        "msgq": 1,
+        "opendbc": 1,
+        "pyproject.toml": 1,
+        "rednose": 1,
+        "site_scons": 1,
+        "teleoprtc": 1,
+        "tinygrad": 1,
+        "uv.lock": 1
+      },
+      "fileCount": 39,
+      "processes": [],
+      "referenceCounts": {}
+    },
+    "repo-support": {
+      "categoryCounts": {
+        "configuration": 26,
+        "documentation": 31,
+        "source": 36,
+        "unknown": 1
+      },
+      "directories": {
+        ".github/CODEOWNERS": 1,
+        ".github/ISSUE_TEMPLATE": 4,
+        ".github/labeler.yaml": 1,
+        ".github/pull_request_template.md": 1,
+        ".github/release-drafter.yml": 1,
+        ".github/workflows": 21,
+        "docs/CARS.md": 1,
+        "docs/CONTRIBUTING.md": 1,
+        "docs/INTEGRATION.md": 1,
+        "docs/LIMITATIONS.md": 1,
+        "docs/README.md": 1,
+        "docs/SAFETY.md": 1,
+        "docs/WORKFLOW.md": 1,
+        "docs/assets": 5,
+        "docs/car-porting": 3,
+        "docs/concepts": 3,
+        "docs/contributing": 2,
+        "docs/css": 1,
+        "docs/getting-started": 1,
+        "docs/glossary.toml": 1,
+        "docs/hooks": 1,
+        "docs/how-to": 3,
+        "docs/index.md": 1,
+        "openpilot/__init__.py": 1,
+        "openpilot/common": 1,
+        "openpilot/selfdrive": 1,
+        "openpilot/sunnypilot": 1,
+        "openpilot/system": 1,
+        "openpilot/third_party": 1,
+        "openpilot/tools": 1,
+        "release/README.md": 1,
+        "release/build_devel.sh": 1,
+        "release/build_release.sh": 1,
+        "release/check-dirty.sh": 1,
+        "release/check-submodules.sh": 1,
+        "release/ci": 5,
+        "release/identity.sh": 1,
+        "release/release_files.py": 1,
+        "scripts/__init__.py": 1,
+        "scripts/apply-pr.sh": 1,
+        "scripts/cell.sh": 1,
+        "scripts/checkout-pr.sh": 1,
+        "scripts/disable-powersave.py": 1,
+        "scripts/jenkins_loop_test.sh": 1,
+        "scripts/launch_corolla.sh": 1,
+        "scripts/lint": 4,
+        "scripts/manage-powersave.py": 1,
+        "scripts/post-commit": 1,
+        "scripts/retry.sh": 1,
+        "scripts/stop_updater.sh": 1,
+        "scripts/update_now.sh": 1,
+        "scripts/waste.c": 1,
+        "scripts/waste.py": 1
+      },
+      "fileCount": 94,
+      "processes": [],
+      "referenceCounts": {
+        "cython": 0,
+        "env": 0,
+        "imports": 29,
+        "includes": 10,
+        "models": 0,
+        "opencl": 0,
+        "params": 0,
+        "publishers": 0,
+        "scons": 0,
+        "subscribers": 0,
+        "tests": 0
+      }
+    },
+    "selfdrive": {
+      "categoryCounts": {
+        "binary or Git LFS pointer": 60,
+        "configuration": 18,
+        "documentation": 5,
+        "source": 301,
+        "test": 80,
+        "unknown": 24
+      },
+      "directories": {
+        "selfdrive/SConscript": 1,
+        "selfdrive/__init__.py": 1,
+        "selfdrive/assets": 82,
+        "selfdrive/car": 15,
+        "selfdrive/controls": 30,
+        "selfdrive/debug": 42,
+        "selfdrive/locationd": 17,
+        "selfdrive/modeld": 28,
+        "selfdrive/monitoring": 4,
+        "selfdrive/pandad": 23,
+        "selfdrive/selfdrived": 8,
+        "selfdrive/test": 35,
+        "selfdrive/ui": 202
+      },
+      "fileCount": 488,
+      "processes": [
+        {
+          "args": "",
+          "conditionText": "and_(only_onroad, is_stock_model))",
+          "line": 109,
+          "name": "modeld",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.modeld.modeld",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "driverview, enabled=(not NO_DM))",
+          "line": 110,
+          "name": "dmonitoringmodeld",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.modeld.dmonitoringmodeld",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./ui\"]",
+          "conditionText": "always_run, watchdog_max_dt=(5 if not PC else None))",
+          "line": 113,
+          "name": "ui",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive/ui",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad, enabled=not PC)",
+          "line": 114,
+          "name": "soundd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.ui.soundd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 115,
+          "name": "locationd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.locationd.locationd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./pandad\"]",
+          "conditionText": "always_run, enabled=False)",
+          "line": 116,
+          "name": "_pandad",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive/pandad",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 117,
+          "name": "calibrationd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.locationd.calibrationd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 118,
+          "name": "torqued",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.locationd.torqued",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "and_(not_joystick, iscar))",
+          "line": 119,
+          "name": "controlsd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.controls.controlsd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 121,
+          "name": "selfdrived",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.selfdrived.selfdrived",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 122,
+          "name": "card",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.car.card",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "driverview, enabled=(not NO_DM))",
+          "line": 124,
+          "name": "dmonitoringd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.monitoring.dmonitoringd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run)",
+          "line": 126,
+          "name": "pandad",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.pandad.pandad",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 127,
+          "name": "paramsd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.locationd.paramsd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "not_long_maneuver)",
+          "line": 130,
+          "name": "plannerd",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.controls.plannerd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_onroad)",
+          "line": 132,
+          "name": "radard",
+          "source": "system/manager/process_config.py",
+          "target": "selfdrive.controls.radard",
+          "type": "PythonProcess"
+        }
+      ],
+      "referenceCounts": {
+        "cython": 4,
+        "env": 61,
+        "imports": 1052,
+        "includes": 912,
+        "models": 3,
+        "opencl": 2,
+        "params": 163,
+        "publishers": 82,
+        "scons": 8,
+        "subscribers": 37,
+        "tests": 80
+      }
+    },
+    "sunnypilot": {
+      "categoryCounts": {
+        "binary or Git LFS pointer": 8,
+        "configuration": 6,
+        "documentation": 2,
+        "source": 109,
+        "test": 20,
+        "unknown": 7
+      },
+      "directories": {
+        "sunnypilot/SConscript": 1,
+        "sunnypilot/__init__.py": 1,
+        "sunnypilot/mads": 4,
+        "sunnypilot/modeld": 47,
+        "sunnypilot/modeld_v2": 39,
+        "sunnypilot/models": 9,
+        "sunnypilot/neural_network_data": 1,
+        "sunnypilot/selfdrive": 38,
+        "sunnypilot/sunnylink": 12
+      },
+      "fileCount": 152,
+      "processes": [
+        {
+          "args": "",
+          "conditionText": "only_offroad, enabled=not PC)",
+          "line": 153,
+          "name": "models_manager",
+          "source": "system/manager/process_config.py",
+          "target": "sunnypilot.models.manager",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./modeld\"]",
+          "conditionText": "and_(only_onroad, is_snpe_model), enabled=not PC)",
+          "line": 154,
+          "name": "modeld_snpe",
+          "source": "system/manager/process_config.py",
+          "target": "sunnypilot/modeld",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "[\"./modeld\"]",
+          "conditionText": "and_(only_onroad, is_tinygrad_model), enabled=not PC)",
+          "line": 155,
+          "name": "modeld_tinygrad",
+          "source": "system/manager/process_config.py",
+          "target": "sunnypilot/modeld_v2",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "and_(only_offroad, sunnylink_ready_shim), enabled=not PC)",
+          "line": 158,
+          "name": "backup_manager",
+          "source": "system/manager/process_config.py",
+          "target": "sunnypilot.sunnylink.backups.manager",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "use_sunnylink_uploader_shim, enabled=not PC)]",
+          "line": 165,
+          "name": "sunnylink_uploader",
+          "source": "system/manager/process_config.py",
+          "target": "sunnypilot.sunnylink.uploader",
+          "type": "PythonProcess"
+        }
+      ],
+      "referenceCounts": {
+        "cython": 13,
+        "env": 24,
+        "imports": 392,
+        "includes": 143,
+        "models": 3,
+        "opencl": 4,
+        "params": 54,
+        "publishers": 16,
+        "scons": 3,
+        "subscribers": 9,
+        "tests": 20
+      }
+    },
+    "system": {
+      "categoryCounts": {
+        "configuration": 13,
+        "documentation": 1,
+        "generated file": 6,
+        "source": 144,
+        "test": 52,
+        "unknown": 6
+      },
+      "directories": {
+        "system/__init__.py": 1,
+        "system/athena": 9,
+        "system/camerad": 35,
+        "system/hardware": 36,
+        "system/logcatd": 3,
+        "system/loggerd": 34,
+        "system/logmessaged.py": 1,
+        "system/manager": 9,
+        "system/micd.py": 1,
+        "system/proclogd": 6,
+        "system/qcomgpsd": 5,
+        "system/sensord": 27,
+        "system/sentry.py": 1,
+        "system/statsd.py": 1,
+        "system/tests": 2,
+        "system/timed.py": 1,
+        "system/tombstoned.py": 1,
+        "system/ubloxd": 21,
+        "system/ui": 12,
+        "system/updated": 8,
+        "system/version.py": 1,
+        "system/webrtc": 7
+      },
+      "fileCount": 222,
+      "processes": [
+        {
+          "args": "\"AthenadPid\"",
+          "conditionText": "",
+          "line": 95,
+          "name": "manage_athenad",
+          "source": "system/manager/process_config.py",
+          "target": "system.athena.manage_athenad",
+          "type": "DaemonProcess"
+        },
+        {
+          "args": "[\"./loggerd\"]",
+          "conditionText": "logging)",
+          "line": 97,
+          "name": "loggerd",
+          "source": "system/manager/process_config.py",
+          "target": "system/loggerd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "[\"./encoderd\"]",
+          "conditionText": "only_onroad, enabled=not PC)",
+          "line": 98,
+          "name": "encoderd",
+          "source": "system/manager/process_config.py",
+          "target": "system/loggerd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "[\"./encoderd\", \"--stream\"]",
+          "conditionText": "notcar)",
+          "line": 99,
+          "name": "stream_encoderd",
+          "source": "system/manager/process_config.py",
+          "target": "system/loggerd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run)",
+          "line": 100,
+          "name": "logmessaged",
+          "source": "system/manager/process_config.py",
+          "target": "system.logmessaged",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./camerad\"]",
+          "conditionText": "driverview, enabled=not WEBCAM)",
+          "line": 102,
+          "name": "camerad",
+          "source": "system/manager/process_config.py",
+          "target": "system/camerad",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "[\"./logcatd\"]",
+          "conditionText": "only_onroad)",
+          "line": 104,
+          "name": "logcatd",
+          "source": "system/manager/process_config.py",
+          "target": "system/logcatd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "[\"./proclogd\"]",
+          "conditionText": "only_onroad)",
+          "line": 105,
+          "name": "proclogd",
+          "source": "system/manager/process_config.py",
+          "target": "system/proclogd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "iscar, enabled=not PC)",
+          "line": 106,
+          "name": "micd",
+          "source": "system/manager/process_config.py",
+          "target": "system.micd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run, enabled=not PC)",
+          "line": 107,
+          "name": "timed",
+          "source": "system/manager/process_config.py",
+          "target": "system.timed",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./sensord\"]",
+          "conditionText": "only_onroad, enabled=not PC)",
+          "line": 112,
+          "name": "sensord",
+          "source": "system/manager/process_config.py",
+          "target": "system/sensord",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run)",
+          "line": 123,
+          "name": "deleter",
+          "source": "system/manager/process_config.py",
+          "target": "system.loggerd.deleter",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "qcomgps, enabled=TICI)",
+          "line": 125,
+          "name": "qcomgpsd",
+          "source": "system/manager/process_config.py",
+          "target": "system.qcomgpsd.qcomgpsd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./ubloxd\"]",
+          "conditionText": "ublox, enabled=TICI)",
+          "line": 128,
+          "name": "ubloxd",
+          "source": "system/manager/process_config.py",
+          "target": "system/ubloxd",
+          "type": "NativeProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "ublox, enabled=TICI)",
+          "line": 129,
+          "name": "pigeond",
+          "source": "system/manager/process_config.py",
+          "target": "system.ubloxd.pigeond",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run)",
+          "line": 133,
+          "name": "hardwared",
+          "source": "system/manager/process_config.py",
+          "target": "system.hardware.hardwared",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run, enabled=not PC)",
+          "line": 134,
+          "name": "tombstoned",
+          "source": "system/manager/process_config.py",
+          "target": "system.tombstoned",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "only_offroad, enabled=not PC)",
+          "line": 135,
+          "name": "updated",
+          "source": "system/manager/process_config.py",
+          "target": "system.updated.updated",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run, enabled=not PC)",
+          "line": 136,
+          "name": "uploader",
+          "source": "system/manager/process_config.py",
+          "target": "system.loggerd.uploader",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "always_run)",
+          "line": 137,
+          "name": "statsd",
+          "source": "system/manager/process_config.py",
+          "target": "system.statsd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "notcar)",
+          "line": 141,
+          "name": "webrtcd",
+          "source": "system/manager/process_config.py",
+          "target": "system.webrtc.webrtcd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "[\"./github_runner.sh\", \"start\"]",
+          "conditionText": "and_(only_offroad, use_github_runner), enabled=not PC, sigkill=False)]",
+          "line": 162,
+          "name": "github_runner_start",
+          "source": "system/manager/process_config.py",
+          "target": "system/manager",
+          "type": "NativeProcess"
+        }
+      ],
+      "referenceCounts": {
+        "cython": 0,
+        "env": 67,
+        "imports": 770,
+        "includes": 424,
+        "models": 0,
+        "opencl": 0,
+        "params": 132,
+        "publishers": 23,
+        "scons": 6,
+        "subscribers": 14,
+        "tests": 52
+      }
+    },
+    "third-party": {
+      "categoryCounts": {
+        "source": 6,
+        "third-party dependency": 448
+      },
+      "directories": {
+        "msgq_repo": 1,
+        "opendbc_repo": 1,
+        "panda": 1,
+        "rednose_repo": 1,
+        "teleoprtc_repo": 1,
+        "third_party": 448,
+        "tinygrad_repo": 1
+      },
+      "fileCount": 454,
+      "processes": [],
+      "referenceCounts": {
+        "cython": 6,
+        "env": 1,
+        "imports": 100,
+        "includes": 1418,
+        "models": 0,
+        "opencl": 0,
+        "params": 0,
+        "publishers": 0,
+        "scons": 1,
+        "subscribers": 0,
+        "tests": 0
+      }
+    },
+    "tools": {
+      "categoryCounts": {
+        "binary or Git LFS pointer": 4,
+        "configuration": 26,
+        "documentation": 14,
+        "source": 171,
+        "test": 15,
+        "unknown": 11
+      },
+      "directories": {
+        "tools/CTF.md": 1,
+        "tools/README.md": 1,
+        "tools/__init__.py": 1,
+        "tools/adb_shell.sh": 1,
+        "tools/bodyteleop": 9,
+        "tools/cabana": 68,
+        "tools/camerastream": 2,
+        "tools/car_porting": 9,
+        "tools/install_python_dependencies.sh": 1,
+        "tools/install_ubuntu_dependencies.sh": 1,
+        "tools/joystick": 3,
+        "tools/lib": 30,
+        "tools/longitudinal_maneuvers": 4,
+        "tools/mac_setup.sh": 1,
+        "tools/op.sh": 1,
+        "tools/plotjuggler": 19,
+        "tools/profiling": 19,
+        "tools/replay": 35,
+        "tools/rerun": 3,
+        "tools/scripts": 4,
+        "tools/setup.sh": 1,
+        "tools/sim": 22,
+        "tools/tuning": 1,
+        "tools/ubuntu_setup.sh": 1,
+        "tools/webcam": 3
+      },
+      "fileCount": 241,
+      "processes": [
+        {
+          "args": "",
+          "conditionText": "driverview, enabled=WEBCAM)",
+          "line": 103,
+          "name": "webcamerad",
+          "source": "system/manager/process_config.py",
+          "target": "tools.webcam.camerad",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "or_(joystick, notcar))",
+          "line": 120,
+          "name": "joystickd",
+          "source": "system/manager/process_config.py",
+          "target": "tools.joystick.joystickd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "long_maneuver)",
+          "line": 131,
+          "name": "maneuversd",
+          "source": "system/manager/process_config.py",
+          "target": "tools.longitudinal_maneuvers.maneuversd",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "notcar)",
+          "line": 142,
+          "name": "webjoystick",
+          "source": "system/manager/process_config.py",
+          "target": "tools.bodyteleop.web",
+          "type": "PythonProcess"
+        },
+        {
+          "args": "",
+          "conditionText": "and_(joystick, iscar))",
+          "line": 143,
+          "name": "joystick",
+          "source": "system/manager/process_config.py",
+          "target": "tools.joystick.joystick_control",
+          "type": "PythonProcess"
+        }
+      ],
+      "referenceCounts": {
+        "cython": 0,
+        "env": 41,
+        "imports": 469,
+        "includes": 653,
+        "models": 0,
+        "opencl": 1,
+        "params": 10,
+        "publishers": 20,
+        "scons": 2,
+        "subscribers": 8,
+        "tests": 15
+      }
+    }
+  }
+}
