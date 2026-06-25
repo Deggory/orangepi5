@@ -285,3 +285,15 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to explain the five-repo guidance: keep `CameraMJPG`, apply repo 3 lessons, borrow repo 2 only for readiness/discovery, use repo 1 carefully as IMX415/RK3588 reference, and use repo 4 for RKNN validation/capture discipline.
   - Answer: the guidance assigns each external repo a narrow role so the project does not copy incompatible multi-camera or production-model assumptions into the first single-IMX415 Orange Pi 5 target. Current local `CameraMJPG` remains the fallback; repo 3 guides buffer/preprocessing correctness; repo 2 only stabilizes `/dev/video11`; repo 1 informs RK3588/IMX415/RKNN patterns cautiously; repo 4 informs RKNN validation, replay, fallback and hardening, not camera capture.
   - Stored in: `AI/questions.md`; roadmap evidence is in `AI/roadmap.md`.
+
+- Asked via `/Ai` to implement the five-repo guidance without adding it to `AI/step.md`.
+  - Answer: added `tools/webcam/imx415_camera.py` as the IMX415-specific wrapper while keeping generic `tools/webcam/camera.py` essentially unchanged. The current `CameraMJPG` path remains the active backend through `CameraAuto`; road camera now defaults to `/dev/video11`; emitted frames are validated as tight NV12; optional `IMX415_DUMP_FRAMES_DIR` dumps `.nv12` and luma `.pgm` files; optional `IMX415_CAMERA_TIMING` logs validation/dump timing; `camerad` accepts full `/dev/video*` paths and warns if road camera is not `/dev/video11`.
+  - Stored in: `tools/webcam/imx415_camera.py`, `tools/webcam/camerad.py`, `AI/questions.md`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked whether the guardrails could live in a new Python file instead of changing `camera.py`.
+  - Answer: yes; moved the IMX415-specific `CameraAuto`, tight NV12 validation, frame dumping, and timing wrapper into `tools/webcam/imx415_camera.py`. `tools/webcam/camera.py` is back to the generic OpenCV/PyAV camera implementation except for final newline normalization.
+  - Stored in: `tools/webcam/imx415_camera.py` and `tools/webcam/camerad.py`.
+
+- Asked whether IMX415 high pixel output will affect Orange Pi speed or whether RKISP takes care of it.
+  - Answer: high-resolution IMX415 output absolutely affects speed if userspace receives large frames or expensive formats. RKISP helps by processing sensor data and potentially scaling/converting to usable V4L2 NV12/NV12M output, but it does not remove memory bandwidth, copy, conversion, or model-preprocess costs. The target should be a validated 1280x720@20 native NV12/NV12M path for bring-up; avoid 4K userspace frames and MJPG/BGR conversion for the final under-30ms path.
+  - Stored in: `AI/questions.md`; durable camera-performance guidance is in `AI/memory.md` under "/dev/video11 RKISP Meaning" and "Target RKISP/DMA-BUF/RKNN Architecture".

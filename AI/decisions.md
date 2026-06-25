@@ -568,3 +568,21 @@ Implementation direction:
 - Add native V4L2 copy-first camera paths for NV12/NV12M, packed-YUV conversion for YUYV/UYVY if needed, and keep `CameraMJPG` fallback.
 - Add timing logs for capture, conversion/copy, VisionIPC send, modeld, and UI paint.
 - Add split RKNN runner and finite-output validation before DMA-BUF/RGA/EGLImage optimization.
+
+## 2026-06-25 - Implement First Camera Guardrails Without Replacing MJPG
+
+Decision:
+
+- Keep `CameraMJPG` as the active camera backend while adding IMX415-specific `CameraAuto`, tight NV12 validation, optional frame dumps, optional timing logs, and `/dev/video11` road-camera defaulting outside the generic `camera.py`.
+
+Reason:
+
+- The user asked to implement the four-repo guidance but not add it to `AI/step.md`.
+- The Orange Pi is not available, so native V4L2/NV12/NV12M cannot be validated yet.
+- Repo 3 lessons can still be applied now by validating tight NV12 layout and dumping frames for later preprocessing/parity checks.
+- Repo 2 lessons can be applied now by making road camera device handling explicit and warning if the active road camera is not the required `/dev/video11`.
+
+Implementation:
+
+- `tools/webcam/imx415_camera.py` now has `CameraAuto`, `validate_tight_nv12`, and `CameraFrameDumper`.
+- `tools/webcam/camerad.py` now defaults `ROAD_CAM` to `11`, accepts full `/dev/video*` paths, warns on non-`/dev/video11` road camera selection, and validates NV12 before VisionIPC send.

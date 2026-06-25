@@ -1,5 +1,5 @@
 # IMX415 → modeld → `modelV2` → Qt UI Pipeline
-
+# git reset --hard backup-before-imx415-camera-transport
 > **Repository:** `Deggory/sunnypilot-pc`
 > **Status:** Final architecture trace for this checkout.
 > **Scope:** The repository's own webcam camera, VisionIPC, model preprocessing, model-output parsing, cereal messaging, and Qt rendering pipeline.
