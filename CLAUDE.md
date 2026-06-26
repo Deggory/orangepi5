@@ -42,6 +42,7 @@ When the user starts a request with `/AI` or `/Ai`, answer from the full `AI/` k
 - Do not silently weaken driver monitoring, controls, panda safety, or logging behavior.
 - Mark hardware assumptions as unvalidated until tested on target hardware.
 - When in doubt, add documentation and validation notes instead of pretending runtime behavior is known.
+- When creating new Python, C, C++, Java, or similar source files, add a short purpose header/module docstring and comments for non-obvious hardware, buffer-layout, safety, or pipeline logic.
 
 ## Important Runtime Entry Points
 

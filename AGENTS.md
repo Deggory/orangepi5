@@ -49,6 +49,7 @@ Use `AI/agent-workflow.md` as the project-local guide for AI-agent behavior. In 
 - Do not vendor broad third-party agent frameworks into sunnypilot.
 - Do not trade away safety, validation, calibration, driver monitoring, Panda/control checks, or logging to reduce code size.
 - Record durable facts, questions, decisions, and validation gaps in the appropriate `AI/` files.
+- For new Python, C, C++, Java, or similar source files, add a short purpose header/module docstring and comments for non-obvious hardware, buffer, safety, or pipeline logic.
 
 ## Current Camera Target
 

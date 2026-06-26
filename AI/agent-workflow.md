@@ -37,6 +37,17 @@ Use skills-style workflows as habits, not as vendored dependencies:
 - Documentation: record durable repo knowledge in `AI/` after answers or decisions.
 - Handoff: leave commit notes and known validation gaps clear enough for the next agent session.
 
+## New File Comment Rule
+
+When creating a new Python, C, C++, Java, or similar source file:
+
+- Add a short file header or module docstring that says what the file is for.
+- Explain the runtime role: where the file sits in the pipeline and who calls it.
+- Document important environment variables, command-line arguments, or external hardware assumptions.
+- Add comments before non-obvious blocks, hardware/ioctl/buffer-layout code, safety-sensitive logic, and project-specific decisions.
+- Do not comment every obvious line. Prefer useful explanations of intent, data shape, and failure modes over comments like `set x to 1`.
+- For bring-up code, include what output/logs mean and what a human should verify on the Orange Pi.
+
 ## Roadmap Planning
 
 Use a task-master-style workflow when the project grows beyond one focused fix.

@@ -586,3 +586,91 @@ Implementation:
 
 - `tools/webcam/imx415_camera.py` now has `CameraAuto`, `validate_tight_nv12`, and `CameraFrameDumper`.
 - `tools/webcam/camerad.py` now defaults `ROAD_CAM` to `11`, accepts full `/dev/video*` paths, warns on non-`/dev/video11` road camera selection, and validates NV12 before VisionIPC send.
+
+## 2026-06-26 - Add Native IMX415 NV12 V4L2 Copy Path
+
+Decision:
+
+- Use the Orange Pi `/dev/video11` probe result to make native `NV12` the first camera backend in `CameraAuto`.
+- Keep `CameraMJPG` as automatic fallback unless `IMX415_CAMERA_BACKEND=v4l2_nv12` is explicitly requested.
+- Save the probe result in `AI/imx415_probe_latest.md`.
+
+Reason:
+
+- The target device now confirms RKISP/RKCIF native formats on `/dev/video11`, including `NV12`.
+- The current reported format is single-plane multiplanar `NV12`, which can be copied into the existing tight NV12 VisionIPC byte contract before any DMA-BUF work.
+- `VIDIOC_G_PARM` failed, so actual frame cadence still needs runtime timing validation.
+
+Implementation:
+
+- Added `CameraV4L2NV12` in `tools/webcam/imx415_camera.py`.
+- The backend uses V4L2 multiplanar mmap buffers, requests `NV12` at `IMX415_CAMERA_WIDTH`/`IMX415_CAMERA_HEIGHT` defaulting to `1280x720`, repacks stride when needed, validates tight NV12 size, and supports the existing frame dump/timing hooks.
+- `CameraAuto` now defaults to `auto`, tries `CameraV4L2NV12`, and falls back to `CameraMJPGValidated` on failure.
+
+## 2026-06-26 - Measure IMX415 FPS By Stream Timing
+
+Decision:
+
+- When `/dev/video11` does not support `VIDIOC_G_PARM`, measure camera FPS from actual streamed frame timing.
+
+Reason:
+
+- The RKISP/RKCIF node returned `Inappropriate ioctl for device` for `v4l2-ctl --get-parm`.
+- Real capture cadence is what matters for model/UI latency.
+
+Implementation:
+
+- `AI/step.md` now documents `v4l2-ctl --stream-mmap --stream-count` checks.
+- `CameraV4L2NV12` timing logs now include V4L2 dequeue wait, inter-frame interval, computed FPS, copy/validate/requeue time, payload bytes, and kernel buffer timestamp when `IMX415_CAMERA_TIMING=1`.
+
+## 2026-06-26 - Require Purpose Comments In New Source Files
+
+Decision:
+
+- New Python, C, C++, Java, or similar source files should include a concise purpose header/module docstring and comments for non-obvious logic.
+
+Reason:
+
+- The user wants new files to be understandable for AI-assisted work and for future handoff.
+- IMX415/RK3588 files often contain hardware, ioctl, buffer-layout, and timing assumptions that are easy to misuse without context.
+
+Implementation:
+
+- Added purpose headers and explanatory comments to `tools/webcam/imx415_camera.py` and `tools/webcam/imx415_probe.py`.
+- Added the future-file rule to `AI/agent-workflow.md`, `AGENTS.md`, and `CLAUDE.md`.
+- Updated `AI/step.md` with the verified `/dev/video11` result and native NV12-first current path.
+
+## 2026-06-26 - Treat 720p Native NV12 Capture As Kernel-Validated
+
+Decision:
+
+- Treat `/dev/video11` `1280x720 NV12` mmap streaming as validated at the kernel/V4L2 level.
+- Continue to validate the full sunnypilot path separately before claiming app/model/UI latency.
+
+Reason:
+
+- The Orange Pi stream test accepted `VIDIOC_S_FMT` for `1280x720 NV12`.
+- The driver reported one multiplanar payload, bytesperline `1280`, sizeimage/bytesused `1382400`, matching tight NV12.
+- The stream test produced about `30 FPS` for 200 frames with stable `33.3 ms` deltas.
+
+Implementation:
+
+- Updated `AI/step.md` with the verified stream result and next app-level validation step.
+- Recorded that the full webcam camerad path may still publish at 20 Hz because `tools/webcam/camerad.py` currently uses `Ratekeeper(20)`.
+
+## 2026-06-26 - Refresh IMX415 Pipeline Around Native NV12
+
+Decision:
+
+- Make `AI/MX415_PIPELINE.md` describe `CameraAuto -> CameraV4L2NV12` as the current first camera path.
+- Keep `CameraMJPG`/OpenCV/PyAV as legacy fallback context.
+
+Reason:
+
+- The previous pipeline document still framed `CameraMJPG` as the active route.
+- The Orange Pi now validates native `1280x720 NV12` capture at about 30 FPS.
+
+Implementation:
+
+- Updated the executive summary, camera-image route, camera acquisition files, webcam process notes, IMX415 boundary notes, camera class sections, copy/latency map, validation notes, and exact data-flow summary.
+- Preserved the model/UI architecture discussion while clarifying that full-app timing is still unvalidated.

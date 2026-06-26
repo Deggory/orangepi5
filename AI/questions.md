@@ -297,3 +297,27 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked whether IMX415 high pixel output will affect Orange Pi speed or whether RKISP takes care of it.
   - Answer: high-resolution IMX415 output absolutely affects speed if userspace receives large frames or expensive formats. RKISP helps by processing sensor data and potentially scaling/converting to usable V4L2 NV12/NV12M output, but it does not remove memory bandwidth, copy, conversion, or model-preprocess costs. The target should be a validated 1280x720@20 native NV12/NV12M path for bring-up; avoid 4K userspace frames and MJPG/BGR conversion for the final under-30ms path.
   - Stored in: `AI/questions.md`; durable camera-performance guidance is in `AI/memory.md` under "/dev/video11 RKISP Meaning" and "Target RKISP/DMA-BUF/RKNN Architecture".
+
+- Provided Orange Pi `v4l2-ctl`/`media-ctl` output for `/dev/video11` and asked Codex to act on it.
+  - Answer: saved the probe result in `AI/imx415_probe_latest.md`; concluded `/dev/video11` exposes native `NV12` and related YUV formats, with current single-plane `NV12` at `3840x2160`; implemented a first copy-first `CameraV4L2NV12` backend that `CameraAuto` tries before falling back to `CameraMJPG`.
+  - Stored in: `AI/imx415_probe_latest.md`, `tools/webcam/imx415_camera.py`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked how to measure real FPS after `v4l2-ctl --get-parm` failed on `/dev/video11`.
+  - Answer: use `v4l2-ctl --stream-mmap --stream-count` to measure kernel streaming cadence, and run sunnypilot with `IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1` to log dequeue wait, inter-frame interval, computed FPS, copy/validate/requeue time, bytesused, and V4L2 kernel timestamp.
+  - Stored in: `AI/step.md`, `tools/webcam/imx415_camera.py`, and `AI/memory.md`.
+
+- Asked to add proper comments for `imx415_camera.py` and `imx415_probe.py`, explain each file's purpose, make that a future rule for new Python/C/C++/Java files, and update `AI/step.md` with the camera result.
+  - Answer: added module purpose headers and comments around IMX415 camera backend/probe logic; added the new-file comment rule to `AI/agent-workflow.md`, `AGENTS.md`, and `CLAUDE.md`; updated `AI/step.md` with the verified `/dev/video11` formats, active NV12 geometry, media graph summary, and native NV12-first current path.
+  - Stored in: `tools/webcam/imx415_camera.py`, `tools/webcam/imx415_probe.py`, `AI/step.md`, `AI/agent-workflow.md`, `AGENTS.md`, `CLAUDE.md`, and `AI/memory.md`.
+
+- Provided Orange Pi `v4l2-ctl --set-fmt-video=1280x720,NV12 --stream-mmap --stream-count=200` output and asked to check it.
+  - Answer: `/dev/video11` accepted `1280x720 NV12`, single-plane multiplanar, tight stride/size `1382400` bytes, and streamed 200 frames at about `30 FPS` with stable `33.3 ms` deltas. This validates the kernel/V4L2 side of the native `CameraV4L2NV12` copy-first path; full sunnypilot may still run camera publishing at 20 Hz due to `Ratekeeper(20)`.
+  - Stored in: `AI/step.md` and `AI/memory.md`.
+
+- Asked to update `AI/step.md` after the validated 720p NV12 stream result.
+  - Answer: reorganized `AI/step.md` around the current verified state, added the full sunnypilot native-camera run command, moved `NV12M`/packed-YUV/MJPG into fallback-only sections, and made app-level UI/model validation the next step.
+  - Stored in: `AI/step.md`.
+
+- Asked what about the IMX415 pipeline after `AI/step.md` was updated.
+  - Answer: updated `AI/MX415_PIPELINE.md` so the main architecture now shows the validated native NV12-first path through `CameraAuto`/`CameraV4L2NV12`; older `CameraMJPG`/OpenCV/PyAV sections are labeled legacy fallback context, and exact data-flow/copy/latency summaries now reflect native NV12 copy-first.
+  - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md`.

@@ -1,124 +1,118 @@
-# IMX415 → modeld → `modelV2` → Qt UI Pipeline
-# git reset --hard backup-before-imx415-camera-transport
+# IMX415 -> modeld -> `modelV2` -> Qt UI Pipeline
+
 > **Repository:** `Deggory/sunnypilot-pc`
-> **Status:** Final architecture trace for this checkout.
+> **Status:** Architecture trace updated with Orange Pi IMX415 `/dev/video11` validation.
 > **Scope:** The repository's own webcam camera, VisionIPC, model preprocessing, model-output parsing, cereal messaging, and Qt rendering pipeline.
-> **Analysis basis:** Repository snapshot packed in `repomix.md`, with key files spot-checked against this checkout and the `/understand-chat` trace on 2026-06-23.
-> **Important:** This document describes the code as it exists. It does not assume any earlier design, optimization plan, RKNN integration, RGA pipeline, or external project reference.
+> **Analysis basis:** Repository source, AI memory notes, Orange Pi `v4l2-ctl`/`media-ctl` outputs, and the `/understand-chat` trace.
+> **Important:** This document describes the current staged path. It does not claim DMA-BUF, RGA, RKNN, or under-30ms end-to-end latency until those are measured on target hardware.
 
 ---
 
 ## 1. Executive summary
 
+Current first camera path after the 2026-06-26 Orange Pi probe:
+
+```text
 /dev/video11
-    │
-    ▼
-tools/webcam/camera.py
-CameraMJPG
-    │
-    ├── requests MJPG, 1280×720, 20 FPS
-    ├── OpenCV decodes the captured frame to BGR
-    └── PyAV converts BGR to NV12
-    │
-    ▼
+    |
+    v
+tools/webcam/imx415_camera.py
+CameraAuto
+    |
+    |-- first choice:
+    |   CameraV4L2NV12
+    |   - V4L2 multiplanar mmap
+    |   - requests 1280x720 NV12
+    |   - validated tight NV12 size: 1382400 bytes
+    |   - kernel stream test: about 30 FPS
+    |
+    `-- fallback only:
+        CameraMJPG
+        - OpenCV decodes to BGR
+        - PyAV converts BGR to NV12
+    |
+    v
 tools/webcam/camerad.py
-    │
-    ├── VisionIPC: VISION_STREAM_ROAD
-    └── cereal: roadCameraState
-    │
-    ├──────────────────────────────────────────────┐
-    │                                              │
-    ▼                                              ▼
+    |
+    |-- VisionIPC: VISION_STREAM_ROAD
+    `-- cereal: roadCameraState
+    |
+    +----------------------------------------------+
+    |                                              |
+    v                                              v
 selfdrive/modeld/modeld.py                Qt CameraWidget
-    │                                     receives the NV12 stream
-    ▼                                              │
-OpenCL warp and YUV packing                        ▼
+    |                                     receives the NV12 stream
+    v                                              |
+OpenCL warp and YUV packing                        v
 512×256 model input                        OpenGL NV12 → RGB display
 two-frame temporal buffer
-    │
-    ▼
+    |
+    v
 selfdrive/modeld stock tinygrad model
-    │
-    ▼
+    |
+    v
 output slicing using generated model metadata
-    │
-    ▼
+    |
+    v
 parse_model_outputs.py
-    │
-    ▼
+    |
+    v
 fill_model_msg.py
-    │
-    ├── modelV2
-    ├── drivingModelData
-    └── cameraOdometry
-    │
-    ▼
+    |
+    |-- modelV2
+    |-- drivingModelData
+    `-- cameraOdometry
+    |
+    v
 Qt ModelRenderer
-    │
-    ├── lane lines
-    ├── road edges
-    ├── predicted path
-    └── radar-fused lead markers
-    │
-    ▼
+    |
+    |-- lane lines
+    |-- road edges
+    |-- predicted path
+    `-- radar-fused lead markers
+    |
+    v
 AnnotatedCameraWidget
-    │
-    ▼
-Road image + AI overlays + HUD
-    │
-    ├──────────────────────────────────────────────┐
-    │                                              │
-    ▼                                              ▼
-selfdrive/modeld/modeld.py                Qt CameraWidget
-    │                                     receives the NV12 stream
-    ▼                                              │
-OpenCL warp and YUV packing                        ▼
-512×256 model input                        OpenGL NV12 → RGB display
-two-frame temporal buffer
-    │
-    ▼
-selfdrive/modeld stock tinygrad model
-    │
-    ▼
-output slicing using generated model metadata
-    │
-    ▼
-parse_model_outputs.py
-    │
-    ▼
-fill_model_msg.py
-    │
-    ├── modelV2
-    ├── drivingModelData
-    └── cameraOdometry
-    │
-    ▼
-Qt ModelRenderer
-    │
-    ├── lane lines
-    ├── road edges
-    ├── predicted path
-    └── radar-fused lead markers
-    │
-    ▼
-AnnotatedCameraWidget
-    │
-    ▼
+    |
+    v
 Road image + AI overlays + HUD
 ```
 
 However, there is an important difference between **code availability** and **default process-manager behavior**:
 
 1. `tools/webcam/camerad.py` is selected when `USE_WEBCAM` is set.
-2. The normal PC manager starts `selfdrive.modeld.modeld` when the selected runner is `stock`.
-3. `selfdrive/modeld/modeld.py` consumes the same `camerad` VisionIPC stream and publishes `modelV2`.
-4. `sunnypilot/modeld/modeld.py` can select `supercombo.onnx`, but the process manager disables the `modeld_snpe` process on PC with `enabled=not PC`.
+2. `tools/webcam/camerad.py` now opens `tools/webcam/imx415_camera.py` `CameraAuto`.
+3. `CameraAuto` tries `CameraV4L2NV12` first and falls back to validated `CameraMJPG` only if native V4L2 fails or `IMX415_CAMERA_BACKEND=mjpg` is set.
+4. The normal PC manager starts `selfdrive.modeld.modeld` when the selected runner is `stock`.
+5. `selfdrive/modeld/modeld.py` consumes the same `camerad` VisionIPC stream and publishes `modelV2`.
+6. `sunnypilot/modeld/modeld.py` can select `supercombo.onnx`, but the process manager disables the `modeld_snpe` process on PC with `enabled=not PC`.
 
 Therefore:
 
-> The normal managed PC path is IMX415/V4L2 → `tools.webcam.camerad` → VisionIPC → `selfdrive.modeld.modeld` → `modelV2` → Qt UI. The legacy IMX415 → `sunnypilot/modeld/supercombo.onnx` path exists, but the current PC manager does not automatically wire that exact model process into normal startup.
+> The normal managed PC path is IMX415/RKISP `/dev/video11` → `CameraAuto` → native `CameraV4L2NV12` copy-first → `tools.webcam.camerad` → VisionIPC → `selfdrive.modeld.modeld` → `modelV2` → Qt UI. The legacy IMX415 → `sunnypilot/modeld/supercombo.onnx` path exists, but the current PC manager does not automatically wire that exact model process into normal startup.
 
-This document records both the normal managed PC path and the legacy ONNX path that requires explicit process wiring.
+This document records the current native NV12-first managed path, the legacy MJPG fallback path, and the legacy ONNX path that requires explicit process wiring.
+
+### 1.1 Validated camera facts
+
+The Orange Pi test results now prove:
+
+```text
+/dev/video11 exposes native NV12.
+/dev/video11 accepts 1280x720 NV12 through VIDIOC_S_FMT.
+The accepted mode is one multiplanar payload, not separate Y and UV planes.
+bytesperline = 1280.
+sizeimage = bytesused = 1382400.
+1280 * 720 * 3 / 2 = 1382400, so the frame is tight NV12.
+v4l2-ctl --stream-mmap --stream-count=200 showed about 30 FPS.
+```
+
+Important remaining distinction:
+
+```text
+Kernel/V4L2 camera capture is validated at about 30 FPS.
+tools/webcam/camerad.py still uses Ratekeeper(20), so full-app publishing may remain 20 Hz until intentionally changed.
+```
 
 ---
 
@@ -131,8 +125,23 @@ The final on-road screen is composed from two separate routes.
 ```text
 IMX415
   → Linux V4L2 device
-  → OpenCV/PyAV
-  → NV12
+  → CameraAuto
+  → CameraV4L2NV12 native NV12 copy-first
+  → VisionIPC
+  → CameraWidget
+  → OpenGL texture upload
+  → road image on screen
+```
+
+Fallback-only camera image route:
+
+```text
+IMX415
+  → Linux V4L2 device
+  → CameraAuto
+  → CameraMJPG
+  → OpenCV decoded BGR
+  → PyAV NV12 conversion
   → VisionIPC
   → CameraWidget
   → OpenGL texture upload
@@ -164,6 +173,8 @@ On the normal managed PC path, the selected model runner is the stock `selfdrive
 ### Camera acquisition
 
 ```text
+tools/webcam/imx415_camera.py
+tools/webcam/imx415_probe.py
 tools/webcam/camera.py
 tools/webcam/camerad.py
 ```
@@ -301,7 +312,7 @@ Meaning:
 | `USE_WEBCAM` unset | Native Qualcomm-oriented `system/camerad` |
 | `USE_WEBCAM=1` | Python `tools.webcam.camerad` |
 
-For `/dev/video11`, the environment value must currently be:
+For `/dev/video11`, the normal project environment value is:
 
 ```bash
 ROAD_CAM=11
@@ -309,34 +320,32 @@ ROAD_CAM=11
 
 Project decision: `/dev/video11` is the required IMX415 road-camera node for this Orange Pi 5 target. The imported root `imx415/` folder is the hardware/device-tree reference for making that node available. Do not substitute another camera node or generic webcam path unless the user explicitly changes the hardware plan.
 
-The code constructs the path itself:
+The code accepts either a camera number or a complete `/dev/video*` path:
 
 ```python
-cam_device = f"/dev/video{c.cam_id}"
+def camera_device(cam_id):
+  if str(cam_id).startswith("/dev/"):
+    return str(cam_id)
+  return f"/dev/video{cam_id}"
 ```
 
-Therefore:
+Therefore both of these select the same road camera:
 
 ```bash
 ROAD_CAM=11
+ROAD_CAM=/dev/video11
 ```
 
-becomes:
+Internally, both resolve to:
 
 ```text
 /dev/video11
 ```
 
-Do **not** pass the complete path to the current `camerad.py`:
+For consistency with the rest of the AI notes, prefer:
 
 ```bash
-ROAD_CAM=/dev/video11
-```
-
-because it would construct an invalid string resembling:
-
-```text
-/dev/video/dev/video11
+ROAD_CAM=11
 ```
 
 ### Road camera only
@@ -357,6 +366,8 @@ A representative environment is:
 USE_WEBCAM=1
 ROAD_CAM=11
 NO_DM=1
+IMX415_CAMERA_BACKEND=v4l2_nv12
+IMX415_CAMERA_TIMING=1
 ```
 
 ---
@@ -433,10 +444,10 @@ Two model processes must never publish `modelV2` simultaneously.
 
 ### `/understand-chat` trace confirmation
 
-The traced default data route from this checkout is:
+The current intended data route from this checkout is:
 
 ```text
-tools/webcam/camera.py
+tools/webcam/imx415_camera.py
   → tools/webcam/camerad.py
   → VisionIPC server "camerad" / VISION_STREAM_ROAD
   → selfdrive/modeld/modeld.py
@@ -483,9 +494,11 @@ IMX415 sensor
   → /dev/video11
 ```
 
-The webcam code assumes `/dev/video11` already produces a format OpenCV can capture.
+The native `CameraV4L2NV12` code assumes `/dev/video11` can provide V4L2 multiplanar `NV12`. That is now validated for `1280x720` with tight `1382400` byte frames at about 30 FPS.
 
-That means the current `tools/webcam` path can already receive frames coming through the kernel/RKISP stack. Future native V4L2/RKISP work should optimize how userspace captures buffers from `/dev/video11`; it should not change the required IMX415 camera node.
+The legacy fallback `CameraMJPG` path assumes `/dev/video11` can produce a format OpenCV can capture.
+
+Future native V4L2/RKISP work should optimize how userspace captures buffers from `/dev/video11`; it should not change the required IMX415 camera node.
 
 Therefore, the first real interface boundary is:
 
@@ -497,11 +510,79 @@ not the raw IMX415 sensor.
 
 ---
 
-## 7. `Camera` versus `CameraMJPG`
+## 7. Camera classes and active selection
+
+### 7.1 `CameraAuto`
+
+`tools/webcam/imx415_camera.py` contains the project-specific camera selection layer.
+
+`CameraAuto` uses:
+
+```text
+IMX415_CAMERA_BACKEND=auto|v4l2_nv12|mjpg
+```
+
+Default behavior:
+
+```text
+auto
+  → try CameraV4L2NV12
+  → fall back to CameraMJPGValidated only if native V4L2 fails
+```
+
+Strict native test behavior:
+
+```bash
+IMX415_CAMERA_BACKEND=v4l2_nv12
+```
+
+This should fail loudly if native V4L2 capture fails.
+
+Temporary fallback behavior:
+
+```bash
+IMX415_CAMERA_BACKEND=mjpg
+```
+
+Use this only for bring-up fallback, not as the final performance path.
+
+### 7.2 `CameraV4L2NV12`
+
+`CameraV4L2NV12` is the current first path.
+
+It:
+
+```text
+opens /dev/video11 directly with os.open()
+uses V4L2 multiplanar mmap buffers
+requests 1280x720 NV12 by default
+records the driver-accepted width, height, stride, and sizeimage
+copies mmap payload into tight NV12 bytes for the current VisionIPC send path
+logs dequeue interval/FPS when IMX415_CAMERA_TIMING=1
+```
+
+Validated mode:
+
+```text
+1280x720
+NV12
+one multiplanar payload
+bytesperline 1280
+sizeimage 1382400
+about 30 FPS at kernel/V4L2 stream level
+```
+
+### 7.3 `CameraMJPGValidated`
+
+`CameraMJPGValidated` wraps the old `CameraMJPG` path with the same tight-NV12 validation and optional dumps/timing. It is a fallback.
+
+---
+
+## 8. Legacy `Camera` and `CameraMJPG`
 
 `tools/webcam/camera.py` contains two classes.
 
-### 7.1 `Camera`
+### 8.1 `Camera`
 
 `Camera` uses PyAV directly:
 
@@ -517,7 +598,7 @@ yuv = Camera.bgr2nv12(img)
 yield yuv.data.tobytes()
 ```
 
-### 7.2 `CameraMJPG`
+### 8.2 `CameraMJPG`
 
 `CameraMJPG` uses OpenCV:
 
@@ -527,17 +608,17 @@ self.cap = cv2.VideoCapture(camera_id)
 
 It requests MJPG, 1280×720 and 20 FPS.
 
-`tools/webcam/camerad.py` instantiates:
+Older versions of `tools/webcam/camerad.py` instantiated:
 
 ```python
 cam = CameraMJPG(...)
 ```
 
-Therefore the active webcam path uses `CameraMJPG`, not `Camera`.
+The current project path instantiates `CameraAuto`, so `CameraMJPG` is fallback-only unless explicitly selected.
 
 ---
 
-## 8. Camera format configuration
+## Legacy MJPG camera format configuration
 
 `CameraMJPG._configure_camera_format()` performs:
 
@@ -583,6 +664,8 @@ if frame.shape != (self.H, self.W, 3):
 
 ## 9. What OpenCV returns
 
+This section describes the legacy `CameraMJPG` fallback path, not the current native `CameraV4L2NV12` first path.
+
 Even when the camera transports MJPEG, this call:
 
 ```python
@@ -609,6 +692,8 @@ MJPEG reduces bandwidth between the camera driver and the capture API, but the c
 ---
 
 ## 10. BGR to NV12 conversion
+
+This conversion is only on the legacy MJPG/OpenCV/PyAV path. Native `CameraV4L2NV12` receives NV12 from V4L2 and does not expand to BGR first.
 
 The conversion is:
 
@@ -662,7 +747,7 @@ This excludes the BGR frame, temporary PyAV objects, OpenCL buffers, VisionIPC s
 
 ## 11. Copies and allocations in camera capture
 
-The current active camera path contains several memory operations:
+The legacy MJPG fallback path contains several memory operations:
 
 ```text
 V4L2/OpenCV capture buffer
@@ -2705,6 +2790,17 @@ manager
 
 ## 85. Camera route copy map
 
+Current native NV12-first path:
+
+```text
+IMX415/RKISP/V4L2 /dev/video11
+  → CameraV4L2NV12 mmap payload
+  → tight NV12 Python bytes
+  → VisionIPC buffer
+```
+
+Legacy MJPG fallback path:
+
 ```text
 IMX415/V4L2
   → MJPEG or driver-selected transport
@@ -2716,6 +2812,8 @@ IMX415/V4L2
 
 Known expensive operations:
 
+- native path still has mmap-to-bytes copy and VisionIPC copy
+- legacy path adds MJPEG/OpenCV/PyAV work
 - MJPEG decode
 - BGR expansion
 - BGR-to-NV12 conversion
@@ -2769,8 +2867,8 @@ Potential latency sources include:
 
 1. camera exposure and ISP processing,
 2. V4L2 buffering,
-3. MJPEG decode,
-4. BGR-to-NV12 conversion,
+3. native mmap payload copy,
+4. VisionIPC send copy,
 5. `Ratekeeper`,
 6. VisionIPC queueing,
 7. modeld waiting/synchronization,
@@ -2784,6 +2882,8 @@ Potential latency sources include:
 15. VisionIPC UI frame queue,
 16. OpenGL texture upload,
 17. Qt display/vsync.
+
+Legacy MJPG fallback adds MJPEG decode, BGR expansion, and BGR-to-NV12 conversion before VisionIPC.
 
 The current UI renders the latest image rather than selecting the exact inference frame, so visual alignment can vary with these delays.
 
@@ -2800,33 +2900,50 @@ Missing from this path:
 - IMX415 exposure/gain control,
 - lens-specific intrinsics,
 - distortion correction,
-- V4L2 timestamp propagation,
-- frame-sequence validation from the kernel.
+- end-to-end V4L2 timestamp propagation into `roadCameraState`,
+- full-app frame-sequence/drop validation.
 
-The webcam code assumes `/dev/video11` is already usable.
-
----
-
-## 90. Requested camera mode is not validated
-
-The code requests MJPG 1280×720 at 20 FPS but does not reject a different returned mode.
-
-It prints reported values, but downstream geometry still uses the PC camera configuration.
+The kernel/V4L2 side of `/dev/video11` is now validated for `1280x720 NV12` at about 30 FPS, but full sunnypilot UI/model timing still needs validation.
 
 ---
 
-## 91. Camera path is not zero-copy
+## 90. Requested native camera mode is kernel-validated
 
-The capture path performs:
+The Orange Pi stream test validated:
 
 ```text
-compressed/raw capture
-  → BGR
-  → NV12
-  → bytes
+1280x720
+NV12
+bytesperline 1280
+sizeimage/bytesused 1382400
+about 30 FPS
 ```
 
-This creates CPU work and memory bandwidth.
+The remaining validation gap is the full app path:
+
+```text
+CameraV4L2NV12
+→ tools/webcam/camerad.py
+→ VisionIPC
+→ modeld
+→ Qt UI
+```
+
+`tools/webcam/camerad.py` still uses `Ratekeeper(20)`, so app-level publishing may remain 20 Hz.
+
+---
+
+## 91. Camera path is not zero-copy yet
+
+The current native path avoids BGR/MJPG conversion, but still performs copies:
+
+```text
+V4L2 mmap payload
+  → tight NV12 bytes
+  → VisionIPC buffer
+```
+
+This creates CPU work and memory bandwidth. DMA-BUF/RGA/EGLImage/RKNN memory APIs remain later optimizations after correctness and timing are proven.
 
 ---
 
@@ -2972,9 +3089,9 @@ v4l2-ctl -d /dev/video11 --list-formats-ext
 Confirm:
 
 - the node is the road-facing camera,
-- 1280×720 is supported,
-- MJPG is supported if required,
-- 20 FPS is supported,
+- 1280×720 NV12 is supported,
+- bytesused is 1382400,
+- kernel stream timing is about 30 FPS,
 - frames are stable.
 
 ---
@@ -3376,42 +3493,45 @@ Check in this order:
 ```text
 1. IMX415 and the Linux camera stack expose /dev/video11.
 
-2. CameraMJPG opens /dev/video11 with OpenCV.
+2. CameraAuto opens /dev/video11 through tools/webcam/imx415_camera.py.
 
-3. CameraMJPG requests:
-   MJPG
+3. CameraV4L2NV12 requests:
+   NV12
    1280×720
-   20 FPS
+   V4L2 multiplanar mmap capture
 
-4. OpenCV reads and decodes one frame as BGR.
+4. The driver returns one completed V4L2 buffer.
 
-5. PyAV converts BGR to NV12.
+5. The frame payload is already NV12.
 
-6. The NV12 image is materialized as Python bytes.
+6. CameraV4L2NV12 validates tight size:
+   1280 * 720 * 3 / 2 = 1382400 bytes.
 
-7. webcamerad sends the image to:
+7. The NV12 image is materialized as Python bytes for the current VisionIPC API.
+
+8. webcamerad sends the image to:
    VisionIPC server "camerad"
    VISION_STREAM_ROAD
 
-8. webcamerad publishes roadCameraState with the same frame ID.
+9. webcamerad publishes roadCameraState with the same frame ID.
 
-9. stock modeld receives the VisionIPC buffer through an OpenCL-capable client.
+10. stock modeld receives the VisionIPC buffer through an OpenCL-capable client.
 
-10. modeld computes normal and extra camera warp matrices.
+11. modeld computes normal and extra camera warp matrices.
 
-11. OpenCL warpPerspective transforms Y, U and V.
+12. OpenCL warpPerspective transforms Y, U and V.
 
-12. loadyuv packs the transformed image into the model's six-plane float layout.
+13. loadyuv packs the transformed image into the model's six-plane float layout.
 
-13. ModelFrame shifts the previous frame and appends the new frame.
+14. ModelFrame shifts the previous frame and appends the new frame.
 
-14. the selected stock model runner prepares its inputs.
+15. the selected stock model runner prepares its inputs.
 
-15. the selected stock model runner executes inference.
+16. the selected stock model runner executes inference.
 
-16. The model output is divided using model metadata.
+17. The model output is divided using model metadata.
 
-17. Parser converts raw logits and distributions into:
+18. Parser converts raw logits and distributions into:
     path
     lane lines
     road edges
@@ -3421,28 +3541,28 @@ Check in this order:
     probabilities
     hidden state
 
-18. fill_model_msg creates:
+19. fill_model_msg creates:
     modelV2
     drivingModelData
     cameraOdometry
 
-19. UIState receives modelV2 and calibration/radar/control messages.
+20. UIState receives modelV2 and calibration/radar/control messages.
 
-20. CameraWidget independently receives the latest NV12 VisionIPC frame.
+21. CameraWidget independently receives the latest NV12 VisionIPC frame.
 
-21. CameraWidget uploads Y and UV textures on non-QCOM systems.
+22. CameraWidget uploads Y and UV textures on non-QCOM systems.
 
-22. An OpenGL shader converts NV12 to RGB and draws the road image.
+23. An OpenGL shader converts NV12 to RGB and draws the road image.
 
-23. ModelRenderer projects model-space points into screen pixels.
+24. ModelRenderer projects model-space points into screen pixels.
 
-24. ModelRenderer draws lane, edge and path polygons.
+25. ModelRenderer draws lane, edge and path polygons.
 
-25. ModelRenderer draws radarState lead chevrons.
+26. ModelRenderer draws radarState lead chevrons.
 
-26. Driver-monitoring graphics, HUD, buttons and alerts are drawn.
+27. Driver-monitoring graphics, HUD, buttons and alerts are drawn.
 
-27. The final composited frame appears on screen.
+28. The final composited frame appears on screen.
 ```
 
 ---
