@@ -674,3 +674,100 @@ Implementation:
 
 - Updated the executive summary, camera-image route, camera acquisition files, webcam process notes, IMX415 boundary notes, camera class sections, copy/latency map, validation notes, and exact data-flow summary.
 - Preserved the model/UI architecture discussion while clarifying that full-app timing is still unvalidated.
+
+## 2026-06-26 - Fix Python V4L2 ABI For Orange Pi RKISP
+
+Decision:
+
+- Keep the IMX415 native backend in Python for this milestone, but make its V4L2 ioctl definitions match the Orange Pi aarch64 kernel ABI.
+- Add 4 bytes of padding after `v4l2_format.type` so `ctypes.sizeof(V4L2Format)` is 208 bytes and ioctl request numbers match the kernel.
+- Build `VIDIOC_STREAMON` and `VIDIOC_STREAMOFF` with `_IOW` instead of `_IOWR`.
+
+Reason:
+
+- `v4l2-ctl` could set and stream `/dev/video11` at `1280x720 NV12`, proving the sensor/RKISP pipeline was healthy.
+- Python initially sent `VIDIOC_S_FMT` as `0xc0cc5605` instead of the kernel's `0xc0d05605`, then sent `STREAMON` as read/write instead of write-only; both produced `EINVAL`.
+- After the ABI fixes, direct `python -m tools.webcam.camerad` selected `CameraV4L2NV12` and published continuous `roadCameraState` frames from `/dev/video11`.
+
+Implementation:
+
+- Updated `tools/webcam/imx415_camera.py` locally and mirrored the same fix into the copied checkout on `d@orangepi.local`.
+- Verified direct camera runtime with `ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1`.
+
+## 2026-06-26 - Make IMX415 Webcam Producer 30 Hz Configurable
+
+Decision:
+
+- Optimize the first segment `/dev/video11 -> VisionIPC VISION_STREAM_ROAD -> roadCameraState` before RKNN/model work.
+- Replace hard-coded `Ratekeeper(20)` in `tools/webcam/camerad.py` with configurable `IMX415_CAMERA_FPS`/`WEBCAM_FPS`, defaulting to `30`.
+- Increase VisionIPC buffers from hard-coded `20` to configurable `WEBCAM_VIPC_BUFFERS`, defaulting to `40`.
+- Replace synthetic `frame_id * 0.05s` camera timestamps with monotonic `timestampSof`/`timestampEof` matching the configured producer cadence.
+
+Reason:
+
+- `/dev/video11` already proved stable 30 FPS at the kernel/V4L2 level, but `tools/webcam/camerad.py` was throttling the producer to 20 Hz and stamping frames as if they were always 50 ms apart.
+- The user explicitly prioritized making the camera-to-VisionIPC/`roadCameraState` path fast before RKNN.
+
+Implementation:
+
+- Updated `tools/webcam/camerad.py` locally and mirrored the change into the Orange Pi copied checkout.
+- Verified `timeout 12s env ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1 IMX415_CAMERA_FPS=30 PYTHONPATH="$PWD" python -m tools.webcam.camerad`.
+- The direct Orange Pi run showed steady `33.33 ms` intervals, `30.00 FPS`, `bytesused=1382400`, and copy/validate/requeue about `0.33-0.35 ms` after warmup.
+
+## 2026-06-26 - Validate V4L2 DMA-BUF Export Before VisionIPC/EGLImage Import
+
+Decision:
+
+- Add an env-gated `VIDIOC_EXPBUF` probe to `CameraV4L2NV12` with `IMX415_CAMERA_DMABUF_EXPORT=1`.
+- Keep the working copy-first VisionIPC send path unchanged while validating DMA-BUF capability.
+
+Reason:
+
+- The user wants the target `V4L2 DMA-BUF -> VisionIPC/EGLImage` hardware path.
+- Current Python VisionIPC only accepts bytes and copies into VisionIPC-owned shared memory; jumping directly to fd-backed VisionIPC would be a larger C++/Cython/UI change.
+- Validating V4L2 export first proves whether `/dev/video11` can supply DMA-BUF fds before changing consumers.
+
+Implementation:
+
+- Added `V4L2ExportBuffer`, `VIDIOC_EXPBUF`, fd export/cleanup, and logging in `tools/webcam/imx415_camera.py`.
+- Orange Pi validation with `IMX415_CAMERA_DMABUF_EXPORT=1` exported fds `[11, 13, 15, 17]`.
+- A timing run with export enabled still streamed at about `30 FPS` with copy/validate/requeue about `0.15-0.17 ms` after warmup.
+
+Scope boundary:
+
+- This does not yet make VisionIPC, UI, EGLImage, modeld, or RKNN consume DMA-BUF fds.
+- The next implementation stage is a guarded external-fd VisionIPC/EGLImage path with copy-first fallback preserved.
+
+## 2026-06-27 - Add Guarded VisionIPC External-Fd Foundation
+
+Decision:
+
+- Add external-fd-backed `VisionBuf` support and Python VisionIPC APIs, but keep the path guarded behind `IMX415_VIPC_EXTERNAL_FDS=1`.
+- Treat `/dev/video11` DMA-BUFs as fd-only because they export successfully but fail CPU `mmap()` on the Orange Pi RKISP driver.
+- Keep copy-first NV12-to-VisionIPC as the stable runtime backup.
+
+Reason:
+
+- The existing VisionIPC design already passes fds during startup and sends per-frame buffer indexes, which matches the desired V4L2 buffer-ring model better than per-frame fd passing.
+- The current camera is one-plane NV12, so the correct metadata is one fd with stride/UV offset, not separate Y and UV fds.
+- The driver only returned 4 V4L2 buffers in testing, and delayed requeue without reader ACK can starve capture. Requeue delay 1 held about 29-30 FPS; delay 2 produced 30/15 FPS alternation.
+
+Implementation:
+
+- Added external fd import/wrap support in `msgq_repo/msgq/visionipc/visionbuf*`.
+- Added `VisionIpcServer::create_external_buffers_with_sizes(...)`.
+- Added Python `VisionIpcServer.create_external_buffers_with_sizes(...)` and `send_buffer_idx(...)`.
+- Added guarded external mode in `tools/webcam/camerad.py`.
+- Added `CameraV4L2NV12.read_external_frames()` with delayed QBUF.
+
+Validation:
+
+- Orange Pi build passed: `scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so`.
+- External fd VisionIPC unit test passed.
+- `/dev/video11` external-fd producer smoke test passed as a producer with exported fds `[11, 13, 15, 17]`.
+
+Remaining boundary:
+
+- UI EGLImage import is not implemented.
+- modeld/RKNN direct fd input is not implemented.
+- True safe V4L2 buffer lifetime needs consumer release/ACK or another proven ownership policy.

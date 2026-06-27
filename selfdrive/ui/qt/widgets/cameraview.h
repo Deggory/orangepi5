@@ -32,6 +32,13 @@
 
 const int FRAME_BUFFER_SIZE = 5;
 
+struct CameraFrameRecord {
+  uint32_t frame_id = 0;
+  uint64_t camera_ts_ns = 0;
+  uint64_t ui_receive_ns = 0;
+  VisionBuf *buf = nullptr;
+};
+
 class CameraWidget : public QOpenGLWidget, protected QOpenGLFunctions {
   Q_OBJECT
 
@@ -81,7 +88,7 @@ protected:
   std::set<VisionStreamType> available_streams;
   QThread *vipc_thread = nullptr;
   std::recursive_mutex frame_lock;
-  std::deque<std::pair<uint32_t, VisionBuf*>> frames;
+  std::deque<CameraFrameRecord> frames;
   uint32_t draw_frame_id = 0;
   uint32_t prev_frame_id = 0;
 

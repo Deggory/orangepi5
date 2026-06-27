@@ -25,6 +25,7 @@ CameraAuto
     |   - requests 1280x720 NV12
     |   - validated tight NV12 size: 1382400 bytes
     |   - kernel stream test: about 30 FPS
+    |   - optional DMA-BUF export probe: IMX415_CAMERA_DMABUF_EXPORT=1
     |
     `-- fallback only:
         CameraMJPG
@@ -33,6 +34,9 @@ CameraAuto
     |
     v
 tools/webcam/camerad.py
+    |-- fast producer mode:
+    |   IMX415_CAMERA_FPS=30
+    |   WEBCAM_VIPC_BUFFERS=40
     |
     |-- VisionIPC: VISION_STREAM_ROAD
     `-- cereal: roadCameraState
@@ -111,7 +115,9 @@ Important remaining distinction:
 
 ```text
 Kernel/V4L2 camera capture is validated at about 30 FPS.
-tools/webcam/camerad.py still uses Ratekeeper(20), so full-app publishing may remain 20 Hz until intentionally changed.
+tools/webcam/camerad.py now supports IMX415_CAMERA_FPS=30 and was verified publishing at about 30 FPS.
+Full UI/model/planner timing is still unmeasured.
+V4L2 DMA-BUF export is validated, but VisionIPC/EGLImage fd consumption is not implemented yet.
 ```
 
 ---
@@ -821,10 +827,10 @@ capture frame
   → publish VisionIPC frame
   → publish cereal camera-state message
   → increment frame ID
-  → Ratekeeper at 20 Hz
+  → Ratekeeper at configured CAMERA_FPS
 ```
 
-The ratekeeper is placed after capture and conversion. It can slow a fast source to 20 Hz, but it cannot make a slow capture pipeline reach 20 FPS.
+The ratekeeper is placed after capture and conversion. For IMX415 fast producer testing, use `IMX415_CAMERA_FPS=30`; use `IMX415_CAMERA_FPS=20` only if a downstream consumer drops frames during measurement.
 
 ---
 
@@ -2903,7 +2909,7 @@ Missing from this path:
 - end-to-end V4L2 timestamp propagation into `roadCameraState`,
 - full-app frame-sequence/drop validation.
 
-The kernel/V4L2 side of `/dev/video11` is now validated for `1280x720 NV12` at about 30 FPS, but full sunnypilot UI/model timing still needs validation.
+The `/dev/video11` producer side is now validated for `1280x720 NV12` at about 30 FPS through VisionIPC/`roadCameraState`, but full sunnypilot UI/model/planner timing still needs validation.
 
 ---
 
@@ -2919,7 +2925,26 @@ sizeimage/bytesused 1382400
 about 30 FPS
 ```
 
-The remaining validation gap is the full app path:
+The Orange Pi direct `webcamerad` fast-producer test also validated:
+
+```text
+IMX415_CAMERA_FPS=30
+WEBCAM_VIPC_BUFFERS=40
+steady interval about 33.33 ms
+computed producer FPS about 30.00
+copy/validate/requeue about 0.33-0.35 ms after warmup
+```
+
+The DMA-BUF export probe validated:
+
+```text
+IMX415_CAMERA_DMABUF_EXPORT=1
+VIDIOC_EXPBUF succeeded
+exported DMA-BUF fds: [11, 13, 15, 17]
+30 FPS streaming still worked with export enabled
+```
+
+The remaining validation gap is the consumer side of the full app path:
 
 ```text
 CameraV4L2NV12
@@ -2929,7 +2954,7 @@ CameraV4L2NV12
 → Qt UI
 ```
 
-`tools/webcam/camerad.py` still uses `Ratekeeper(20)`, so app-level publishing may remain 20 Hz.
+The producer is no longer intentionally limited to 20 Hz when `IMX415_CAMERA_FPS=30` is set. V4L2 DMA-BUF export is proven at the producer boundary, but the active VisionIPC path still copies bytes. Next measure VisionIPC receive age, then add a guarded fd-backed VisionIPC/EGLImage consumer path.
 
 ---
 
@@ -3457,7 +3482,7 @@ Check in this order:
 
 ## 128. Messaging
 
-- [ ] `roadCameraState` publishes near 20 Hz.
+- [ ] `roadCameraState` publishes near 30 Hz with `IMX415_CAMERA_FPS=30`.
 - [ ] `modelV2` publishes near 10 Hz on the stock managed path.
 - [ ] `frameId` follows VisionIPC.
 - [ ] `modelExecutionTime` is reasonable.

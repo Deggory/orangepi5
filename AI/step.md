@@ -34,7 +34,13 @@ DONE: /dev/video11 accepts 1280x720 NV12.
 DONE: 1280x720 NV12 is tight: 1382400 bytes.
 DONE: kernel/V4L2 mmap streaming is stable at about 30 FPS.
 DONE: CameraV4L2NV12 exists in tools/webcam/imx415_camera.py.
-NEXT: run full sunnypilot with IMX415_CAMERA_BACKEND=v4l2_nv12 and check UI/model path.
+DONE: CameraV4L2NV12 direct webcamerad run publishes roadCameraState frames.
+DONE: Full sunnypilot manager launches on Orange Pi HDMI display.
+DONE: UI window is visible on X display :0 and webcamerad runs beside it.
+DONE: Fast producer run reaches 30 Hz from /dev/video11 to VisionIPC/roadCameraState with IMX415_CAMERA_FPS=30.
+DONE: /dev/video11 V4L2 buffers export DMA-BUF fds with VIDIOC_EXPBUF.
+DONE BUT GUARDED: VisionIPC external-fd-backed buffer foundation exists behind IMX415_VIPC_EXTERNAL_FDS=1.
+NEXT: measure T1/T2/T3 latency and verify modelV2/UI overlays on the copy-first path before enabling UI EGLImage or RKNN direct-fd work.
 ```
 
 ## Verified `/dev/video11` Result
@@ -136,51 +142,369 @@ No stride repack is needed for this tested mode because bytesperline == width.
 
 The current sunnypilot webcam camerad still has a 20 Hz `Ratekeeper`, so the full app may publish/send at 20 FPS unless that cadence is intentionally changed later. The kernel camera path itself has now proven 30 FPS at 720p NV12.
 
-## Next Step: Full Sunnypilot Native-Camera Run
+## Full Sunnypilot HDMI Run
 
-Run this on the Orange Pi:
+This was run on the Orange Pi HDMI desktop:
 
 ```bash
+DISPLAY=:0 \
+XAUTHORITY=/run/user/1000/gdm/Xauthority \
+XDG_RUNTIME_DIR=/run/user/1000 \
 USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 \
 IMX415_CAMERA_BACKEND=v4l2_nv12 \
 IMX415_CAMERA_TIMING=1 \
+PYTHONPATH="$PWD" \
 system/manager/manager.py
 ```
 
-Expected startup line from the native backend:
+Before launch, onboarding was bypassed by setting:
+
+```text
+HasAcceptedTerms = current TermsVersion
+CompletedTrainingVersion = current TrainingVersion
+OpenpilotEnabledToggle = true
+IsDriverViewEnabled = true
+```
+
+Verified running processes:
+
+```text
+system/manager/manager.py
+./ui
+tools.webcam.camerad
+system.logmessaged
+selfdrive.pandad.pandad
+system.hardware.hardwared
+system.statsd
+```
+
+X11 confirmed a visible UI window:
+
+```text
+"ui" 800x420 on DISPLAY=:0
+```
+
+The UI is currently a desktop window, not fullscreen. `wmctrl`/`xdotool` were not installed on the Orange Pi, so fullscreen/window control was not forced from SSH.
+
+## Direct Camera-To-VisionIPC Timing Result
+
+Direct camera run:
+
+```bash
+timeout 15s env ROAD_CAM=11 NO_DM=1 \
+IMX415_CAMERA_BACKEND=v4l2_nv12 \
+IMX415_CAMERA_TIMING=1 \
+PYTHONPATH="$PWD" \
+python -m tools.webcam.camerad
+```
+
+Verified startup lines:
 
 ```text
 CameraV4L2NV12 configured 1280x720, stride=1280, sizeimage=1382400
 CameraAuto selected CameraV4L2NV12 for /dev/video11
+Starting listener for: camerad
 ```
 
-Expected timing pattern:
+Observed direct `webcamerad` timing before the fast-producer change:
 
 ```text
-interval around 33 ms if the backend reads every kernel frame
-interval around 50 ms if app-level Ratekeeper throttles effective publishing to 20 Hz
-bytesused 1382400
-copy/validate/requeue should stay small
+first frame wait: about 80 ms
+steady frame interval: about 50.0 ms
+computed app FPS: about 20.0
+bytesused: 1382400
+copy/validate/requeue: about 0.15-0.18 ms after warmup
 ```
 
-Check during the run:
-
-```text
-UI shows road image.
-Colors look correct.
-No repeated/stale frames.
-roadCameraState publishes.
-modeld consumes frames.
-modelV2 publishes.
-Frame drops are not climbing.
-```
-
-If the native backend fails, `IMX415_CAMERA_BACKEND=v4l2_nv12` should fail loudly. For temporary fallback only:
+Fast producer run:
 
 ```bash
-USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 \
-IMX415_CAMERA_BACKEND=mjpg \
-system/manager/manager.py
+timeout 12s env ROAD_CAM=11 NO_DM=1 \
+IMX415_CAMERA_BACKEND=v4l2_nv12 \
+IMX415_CAMERA_TIMING=1 \
+IMX415_CAMERA_FPS=30 \
+PYTHONPATH="$PWD" \
+python -m tools.webcam.camerad
+```
+
+Observed fast-producer timing:
+
+```text
+webcamerad configured fps=30, vipc_buffers=40
+steady frame interval: about 33.33 ms
+computed app FPS: about 30.00
+bytesused: 1382400
+copy/validate/requeue: about 0.33-0.35 ms after warmup
+```
+
+Meaning:
+
+```text
+/dev/video11 -> Python V4L2 mmap -> tight NV12 copy -> VisionIPC send works.
+The kernel can stream 30 FPS and webcamerad can now publish at 30 FPS with IMX415_CAMERA_FPS=30.
+The measured Python copy/validate/requeue cost is still small, roughly 0.33-0.35 ms at 30 FPS after warmup.
+```
+
+## Camera-To-UI Latency Status
+
+Do not claim a real camera-to-UI latency number yet.
+
+What is measured:
+
+```text
+Kernel V4L2 stream cadence: about 33.3 ms per frame at 30 FPS.
+Sunnypilot webcamerad publish cadence before fast mode: about 50.0 ms per frame at 20 FPS.
+Sunnypilot webcamerad publish cadence with IMX415_CAMERA_FPS=30: about 33.3 ms per frame at 30 FPS.
+Camera userspace copy/validate/requeue: about 0.33-0.35 ms after warmup at 30 FPS.
+UI process: running and visible on HDMI.
+webcamerad process: running beside UI.
+```
+
+What is not measured yet:
+
+```text
+capture timestamp -> VisionIPC receive in UI
+VisionIPC receive -> Qt paint
+capture timestamp -> visible HDMI pixel
+modeld frame consume time
+modelV2 publish time
+AI overlay paint time
+```
+
+Current honest answer:
+
+```text
+Camera-to-VisionIPC producer path is working at 30 Hz app cadence when IMX415_CAMERA_FPS=30 is set.
+True camera-to-UI latency is still unmeasured.
+The next step is instrumentation, not guessing.
+```
+
+## Next Latency Split To Measure
+
+Measure these three latencies separately using the real V4L2 kernel timestamp from `v4l2_buffer.timestamp` as the camera origin.
+
+```text
+T1: camera kernel timestamp
+    -> VisionIPC send returns in camerad
+
+T2: camera kernel timestamp
+    -> modeld receives the VisionIPC frame
+
+T3: camera kernel timestamp
+    -> UI receives the VisionIPC frame and completes Qt/OpenGL paint
+```
+
+How to read the results:
+
+```text
+If T1 is high:
+  camerad producer path is slower than expected.
+  This includes V4L2 dequeue/copy/requeue, Python overhead, and VisionIPC send cost.
+
+If T2 - T1 is high:
+  modeld reader side or process scheduling is late.
+  The producer may be fine, but modeld is not waking up or consuming fast enough.
+
+If T3 - T1 is high:
+  UI receive/render path is late.
+  This is where EGLImage/direct GPU import may help after correctness is proven.
+```
+
+Important current-code detail:
+
+```text
+tools/webcam/imx415_camera.py currently prints the V4L2 kernel timestamp only in timing logs.
+tools/webcam/camerad.py currently publishes synthetic monotonic timestampSof/timestampEof.
+For true T1/T2/T3 measurement, wire the V4L2 timestamp through the frame metadata or add matched frame-id timing logs in camerad, modeld, and UI.
+```
+
+## IMX415 ISP / Sensor Control Discovery
+
+Discovery was run on the Orange Pi and saved in `AI/imx415_controls_latest.md`.
+
+Result:
+
+```text
+/dev/video11 exposes only read-only volatile pixel_rate through simple V4L2 controls.
+/dev/video11 does not expose writable white_balance_auto_preset, noise_reduction_mode, or sharpness controls.
+Writable sensor controls are on /dev/v4l-subdev2.
+```
+
+Writable `/dev/v4l-subdev2` controls:
+
+```text
+exposure: min=4 max=2242 default=2242 current=2025
+analogue_gain: min=0 max=240 default=0 current=75
+vertical_blanking: min=58 max=30575 default=58 current=58
+horizontal_flip: bool default=0 current=0
+vertical_flip: bool default=0 current=0
+```
+
+Profile implication:
+
+```text
+Morning/day/evening/night profiles can be added safely for exposure/gain style tuning.
+AWB, noise reduction, and sharpness are not simple /dev/video11 --set-ctrl controls on this kernel.
+Those require deeper Rockchip ISP/IQ tuning work later, likely around rkisp input params/IQ tooling.
+```
+
+## DMA-BUF / EGLImage Status
+
+Target from `AI/BRAIN.md`:
+
+```text
+RKISP
+-> V4L2
+-> DMA-BUF NV12/NV12M
+-> VisionIPC / EGLImage
+```
+
+Current implementation status:
+
+```text
+DONE: V4L2 mmap copy-first path works.
+DONE: V4L2 buffers can be exported as DMA-BUF fds with VIDIOC_EXPBUF.
+NOT DONE: VisionIPC does not yet consume external V4L2 DMA-BUF fds.
+NOT DONE: UI does not yet import the IMX415 V4L2 DMA-BUF as EGLImage.
+NOT DONE: RKNN does not yet consume the V4L2 DMA-BUF directly.
+```
+
+Validation command on Orange Pi:
+
+```bash
+timeout 6s env ROAD_CAM=11 NO_DM=1 \
+IMX415_CAMERA_BACKEND=v4l2_nv12 \
+IMX415_CAMERA_FPS=30 \
+IMX415_CAMERA_TIMING=1 \
+IMX415_CAMERA_DMABUF_EXPORT=1 \
+PYTHONPATH="$PWD" \
+python -m tools.webcam.camerad
+```
+
+Observed:
+
+```text
+CameraV4L2NV12 exported DMA-BUF fds: [11, 13, 15, 17]
+steady frame interval: about 33.33 ms
+computed app FPS: about 30.00
+bytesused: 1382400
+copy/validate/requeue: about 0.15-0.17 ms after warmup in this run
+```
+
+Meaning:
+
+```text
+The kernel/RKISP side supports DMA-BUF export.
+The active frame transport is still copy-first because Python VisionIPC sends bytes.
+DMA-BUF/EGLImage can reduce future CPU/memory copies, but the current measured copy cost is already small.
+The bigger value is enabling UI/model/RKNN to share the same hardware buffer later.
+```
+
+Important implementation constraints:
+
+```text
+/dev/video11 currently reports NV12 with Number of planes: 1.
+So the current DMA-BUF shape is one fd per frame buffer:
+  fd + offset 0 for Y
+  same fd + offset 921600 for interleaved UV
+
+Do not use plane=1 unless we first switch to NM12/NV12M and validate two-plane capture.
+Do not close producer fds immediately after send; V4L2 owns the buffers and consumers need stable duplicated fds.
+Do not requeue a V4L2 buffer while UI/modeld/RKNN might still read it, or the kernel can overwrite the frame.
+```
+
+Why the pasted per-frame `SCM_RIGHTS` sketch is not the best fit for this repo:
+
+```text
+VisionIPC already passes fds to clients during buffer setup.
+Normal per-frame VisionIPC messages send only buffer index + timestamps.
+The cleaner path is to make VisionIPC buffers wrap/import external V4L2 DMA-BUF fds,
+then keep the existing per-frame packet/index flow.
+```
+
+Orange Pi check on 2026-06-27:
+
+```text
+v4l2-ctl -d /dev/video11 --get-fmt-video confirmed:
+  Pixel Format: NV12
+  Number of planes: 1
+  Size Image: 1382400
+
+Rerunning the export probe while the HDMI manager/UI was up failed with:
+  OSError: [Errno 16] Device or resource busy
+
+Do not kill the running manager/UI just for this probe unless explicitly requested.
+```
+
+Next guarded implementation stages:
+
+```text
+1. Add VisionBuf support for external fds with one-fd NV12 metadata.
+2. Add VisionIPC server setup for external V4L2 fd-backed buffers, env-gated and disabled by default.
+3. Add safe frame-id/timestamp handling for external buffers without relying on an appended frame-id word.
+4. Add a buffer lifetime/requeue policy so V4L2 does not overwrite frames still in use.
+5. Add a UI/EGLImage import proof for the one-fd NV12 buffer.
+6. Only after UI proof, connect model/RKNN memory import.
+7. Keep fallback: IMX415_CAMERA_BACKEND=v4l2_nv12 copy-first must keep working.
+```
+
+## Can We Reach The 30 ms Camera-To-Planner/UI Target?
+
+Short answer:
+
+```text
+Current measured stack: not proven, and probably not yet.
+Target architecture: possible, but only after timing instrumentation and RKNN/model/UI work.
+```
+
+Why the current stack is not enough yet:
+
+```text
+Kernel camera can supply frames every ~33.3 ms at 30 FPS.
+webcamerad can now publish at 30 Hz with IMX415_CAMERA_FPS=30, so the producer interval is ~33.3 ms.
+UI also runs at 20 Hz, so visible paint can add up to another frame interval if unsynchronized.
+Current Python copy cost is still small at ~0.33-0.35 ms in 30 Hz mode, but that is only one small part.
+modeld, modelV2 publish, planner consume, and UI paint latency are not measured yet.
+```
+
+Important distinction:
+
+```text
+Frame interval is not the same as processing latency.
+At 20 Hz, the system can process a frame quickly after it receives one, but the newest available frame may already be up to ~50 ms old.
+For a hard under-30 ms camera-to-planner/UI goal, the producer/UI/model cadence must move beyond the current 20 Hz bottleneck or be tightly synchronized.
+```
+
+Rough target budget for under 30 ms:
+
+```text
+camera dequeue + copy/send: 1-3 ms
+VisionIPC receive + image transform: 2-5 ms
+RKNN vision + policy inference: 10-17 ms
+model parse + modelV2 publish: 1-3 ms
+planner consume: 1-3 ms
+UI receive + paint: 4-8 ms
+total target: about 19-39 ms depending on model/UI cost
+```
+
+What must change or be proven:
+
+```text
+1. Measure capture timestamp -> modeld receive.
+2. Measure modeld receive -> modelV2 publish.
+3. Measure modelV2 publish -> planner consume.
+4. Measure camera frame -> UI VisionIPC receive -> Qt paint.
+5. Keep IMX415_CAMERA_FPS=30 for fast producer testing, unless a consumer drops frames.
+6. Move vision/policy inference to RKNN and prove it runs inside the budget.
+7. Only then optimize DMA-BUF/RGA/EGLImage if copies become measurable bottlenecks.
+```
+
+Current conclusion:
+
+```text
+The /dev/video11 -> VisionIPC -> roadCameraState producer path is no longer the big blocker.
+The main blockers for 30 ms are cadence, model inference, and UI/planner timing.
+Do not claim the 30 ms target until the timestamps above are logged on the Orange Pi.
 ```
 
 ## Re-run `/dev/video11` Verification
@@ -287,17 +611,21 @@ For 20 FPS, `interval` should be close to `50 ms`. For 30 FPS, it should be clos
 
 This is the active first path.
 
-Next steps:
+Status:
 
 ```text
 1. CameraV4L2NV12 exists.
 2. /dev/video11 accepts V4L2 NV12 at 1280x720.
 3. Kernel/V4L2 stream test shows about 30 FPS.
 4. Frame byte size is verified: 1382400 bytes.
-5. Next: run sunnypilot with IMX415_CAMERA_BACKEND=v4l2_nv12.
-6. Check UI colors, roadCameraState, modeld frame age, modelV2, and frame drops.
-7. Decide later whether app-level camera cadence should remain 20 Hz or move toward 30 Hz after model/RKNN timing is known.
+5. Direct webcamerad run publishes roadCameraState from CameraV4L2NV12.
+6. Fast webcamerad run publishes at 30 FPS with IMX415_CAMERA_FPS=30.
+7. Full manager launches UI on Orange Pi HDMI display.
+8. webcamerad runs beside UI when IsDriverViewEnabled is true.
+9. Next: measure UI/model latency and verify road image/colors/overlays.
 ```
+
+The producer cadence is now configurable. Use `IMX415_CAMERA_FPS=30` for fast IMX415 producer testing. If a consumer starts dropping frames, fall back to `IMX415_CAMERA_FPS=20` while measuring the slow stage.
 
 ## Other Format Paths Are Fallbacks Only
 
@@ -402,10 +730,12 @@ Do the work in this order:
 
 ```text
 1. Camera correctness:
-   run full sunnypilot with CameraV4L2NV12 and verify UI/model correctness.
+   DONE for producer startup: CameraV4L2NV12 runs and UI launches on HDMI.
+   STILL NEEDED: visually verify image colors/framing and no stale frames.
 
 2. Camera timing:
-   log capture wait, conversion/copy, VisionIPC send, and frame drops.
+   PARTIAL: copy/validate/requeue is about 0.15-0.18 ms at 20 Hz publish cadence.
+   STILL NEEDED: log VisionIPC send/receive age and UI paint latency.
 
 3. Model timing:
    remove unnecessary every-other-frame inference only after RKNN can sustain 20 Hz.
@@ -434,3 +764,54 @@ UI receive + paint overlay: 4-8 ms target
 ```
 
 Current checkout should not be claimed under 30 ms until measured on Orange Pi 5. The current OpenCV/PyAV MJPG path and 10 Hz model output are bring-up behavior, not the final performance path.
+
+## External-Fd VisionIPC Stage
+
+Done now:
+
+```text
+V4L2 DMA-BUF fd
+-> external-fd-backed VisionBuf
+-> VisionIPC startup handshake shares fd metadata
+-> per-frame VisionIPC packet sends buffer index + timestamps
+```
+
+Validation:
+
+```text
+Orange Pi build: PASS
+Target: scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so
+
+VisionIPC external fd test: PASS
+Target: .venv/bin/python -m pytest -q msgq_repo/msgq/visionipc/tests/test_visionipc.py::TestVisionIpc::test_send_external_buffer_index
+
+/dev/video11 external-fd producer smoke test: PASS
+Target command used IMX415_VIPC_EXTERNAL_FDS=1 and IMX415_CAMERA_TIMING=1.
+```
+
+Measured/observed:
+
+```text
+/dev/video11 exported fds: [11, 13, 15, 17]
+format: 1280x720 one-plane NV12
+bytesused: 1382400
+requeue delay 1: about 29-30 FPS
+requeue delay 2: bad with 4 buffers, alternates around 30 FPS / 15 FPS
+```
+
+Important correction:
+
+```text
+The V4L2 DMA-BUF fd is exportable but not CPU-mmapable on this RKISP driver.
+VisionBuf must allow fd-only external buffers.
+Do not build the future UI/model path assuming buf.addr is valid for this camera fd.
+```
+
+What remains next:
+
+```text
+1. Add UI EGLImage import for fd-only external VisionBuf.
+2. Add modeld/RKNN fd/direct-memory input.
+3. Add consumer release/ACK or another safe ownership policy before treating V4L2 QBUF lifetime as solved.
+4. Keep copy-first path as the stable fallback.
+```

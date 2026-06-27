@@ -321,3 +321,136 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked what about the IMX415 pipeline after `AI/step.md` was updated.
   - Answer: updated `AI/MX415_PIPELINE.md` so the main architecture now shows the validated native NV12-first path through `CameraAuto`/`CameraV4L2NV12`; older `CameraMJPG`/OpenCV/PyAV sections are labeled legacy fallback context, and exact data-flow/copy/latency summaries now reflect native NV12 copy-first.
   - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md`.
+
+- Asked what the next step is now that the camera side up to `/dev/video11` is understood.
+  - Answer: run the full sunnypilot app with `IMX415_CAMERA_BACKEND=v4l2_nv12` and timing enabled, then verify UI image, colors, `roadCameraState`, modeld frame consumption, `modelV2`, frame drops, and effective app-level cadence before changing FPS, DMA-BUF, RGA, or RKNN.
+  - Stored in: `AI/step.md` and `AI/MX415_PIPELINE.md`.
+
+- Reported full-manager launch failure: `ModuleNotFoundError: No module named 'msgq.ipc_pyx'`.
+  - Answer: this means the native msgq Cython extension is missing, not that `/dev/video11` or the IMX415 command is wrong. Build `msgq/ipc_pyx.so` and `msgq/visionipc/visionipc_pyx.so` with SCons after installing repo dependencies; top-level SCons also needs Qt `qmake`.
+  - Stored in: `AI/questions.md` and `AI/memory.md`.
+
+- Asked where the work stopped before continuing from `AI/MX415_PIPELINE.md`.
+  - Answer: camera kernel validation had succeeded for `/dev/video11` `1280x720 NV12` at about 30 FPS, `CameraV4L2NV12` was implemented as the preferred `CameraAuto` backend, and the next work item was full sunnypilot app validation; the immediate blocker reported afterward was missing native `msgq.ipc_pyx` build artifacts.
+  - Stored in: `AI/questions.md`, `AI/step.md`, and `AI/MX415_PIPELINE.md`.
+
+- Reported full-manager launch failure: `ModuleNotFoundError: No module named 'cereal'`.
+  - Answer: direct execution of `system/manager/manager.py` does not add the repository root to Python imports. The repo launcher exports `PYTHONPATH="$PWD"` before entering `system/manager`, so rerun with `PYTHONPATH="$PWD"` or through the launch wrapper; this is a launch environment issue, not a camera failure.
+  - Stored in: `AI/questions.md` and `AI/memory.md`.
+
+- After adding `PYTHONPATH="$PWD"`, reported the expected next failure: `ModuleNotFoundError: No module named 'msgq.ipc_pyx'`.
+  - Answer: `PYTHONPATH` is now correct; the missing piece is the compiled native messaging extension. `msgq_repo/SConscript` builds `msgq/ipc_pyx.so` and `msgq/visionipc/visionipc_pyx.so`; build those with SCons before rerunning the full IMX415 manager command.
+  - Stored in: `AI/questions.md` and `AI/memory.md`.
+
+- Asked to continue where the Orange Pi build/camera bring-up left off.
+  - Answer: completed `scons -u -j4 --minimal` on `d@orangepi.local`, added a copied-checkout `build.json` metadata shim, installed missing `opencv-python-headless`, fixed the Python V4L2 ioctl ABI for aarch64, and verified direct `tools.webcam.camerad` streaming from IMX415 `/dev/video11` through `CameraV4L2NV12` at 1280x720 tight NV12 with `roadCameraState` frames.
+  - Stored in: `tools/webcam/imx415_camera.py`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked what is finished, what changed, and what the outcome is after launching sunnypilot UI on Orange Pi.
+  - Answer: native IMX415 `/dev/video11` capture is working through `CameraV4L2NV12`; sunnypilot manager and UI launch on the Orange Pi HDMI display; onboarding params were set to bypass terms/training; `webcamerad` runs with the UI. Remaining work is fullscreen/window sizing and deeper UI/model/onroad validation.
+  - Stored in: `AI/questions.md`.
+
+- Asked to update `AI/step.md` with the next step and how fast camera-to-UI took.
+  - Answer: updated `AI/step.md` to show the full HDMI manager run is done and direct `CameraV4L2NV12` producer timing is about 20 Hz app cadence with `0.15-0.18 ms` copy/validate/requeue after warmup. True camera-to-UI paint latency has not been measured yet; next step is instrumenting VisionIPC receive, Qt paint, modeld consume, `modelV2`, and overlay timing.
+  - Stored in: `AI/step.md` and `AI/memory.md`.
+
+- Asked whether the project can reach the discussed 30 ms target from camera to pathplanner/UI given 30 FPS kernel capture, 20 FPS webcamerad publish, and ~0.15-0.18 ms Python copy cost.
+  - Answer: not with the current measured stack as-is, because 20 Hz producer/UI cadence alone creates ~50 ms frame intervals. The target remains possible only after measuring full timestamps, deciding whether to move producer/UI cadence toward 30 Hz or synchronize better, and moving model inference to an RKNN path that fits the budget.
+  - Stored in: `AI/step.md` and `AI/questions.md`.
+
+- Asked to forget RKNN/model speed temporarily and make `/dev/video11 -> VisionIPC: VISION_STREAM_ROAD -> roadCameraState` fast first.
+  - Answer: changed `tools/webcam/camerad.py` so producer FPS is configurable, defaults to 30 FPS for the IMX415 fast path, uses 40 VisionIPC buffers, and publishes real monotonic `timestampSof`/`timestampEof` instead of hard-coded 20 Hz timestamps. Orange Pi direct validation with `IMX415_CAMERA_FPS=30` showed stable `33.33 ms` intervals and `30.00 FPS`.
+  - Stored in: `tools/webcam/camerad.py`, `AI/step.md`, and `AI/memory.md`.
+
+- Asked whether `RKISP -> V4L2 NV12 mmap -> copy -> VisionIPC` is done, successful, whether it broke the system, and whether to make it a backup point.
+  - Answer: yes, the copy-first `/dev/video11 -> VisionIPC -> roadCameraState` milestone is successful and manager/UI still launched in the tested Orange Pi session. Saved a timestamped patch backup at `AI/backups/imx415-copy-first-visionipc-20260626-213456.patch` and recorded the checkpoint in `AI/commit.md`.
+  - Stored in: `AI/commit.md`, `AI/questions.md`, and `AI/backups/imx415-copy-first-visionipc-20260626-213456.patch`.
+
+- Asked to implement `V4L2 mmap copy-first -> V4L2 DMA-BUF export -> VisionIPC/EGLImage fd path` and whether DMA-BUF/EGLImage will make the Orange Pi 5 system faster.
+  - Answer: implemented the first safe DMA-BUF step: `IMX415_CAMERA_DMABUF_EXPORT=1` now exports V4L2 capture buffers with `VIDIOC_EXPBUF`; Orange Pi `/dev/video11` returned DMA-BUF fds `[11, 13, 15, 17]` and still streamed at about 30 FPS. This validates kernel/RKISP DMA-BUF export, but VisionIPC/EGLImage/RKNN fd consumption is still future work.
+  - Stored in: `tools/webcam/imx415_camera.py`, `AI/step.md`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked to create a status file showing only the current completed IMX415 path with done text in green.
+  - Answer: created `AI/status.md` with the current `/dev/video11 -> CameraV4L2NV12 -> webcamerad -> VisionIPC/roadCameraState -> modeld/UI -> overlays/HUD` path and green `DONE` marker.
+  - Stored in: `AI/status.md`.
+
+- Reported that `AI/status.md` text was still not showing green.
+  - Answer: changed `AI/status.md` from inline HTML styling to a `diff` fenced block with every completed line marked as added, which Markdown previews commonly render in green.
+  - Stored in: `AI/status.md`.
+
+- Asked to revert `AI/status.md` because the green/diff styling was confusing.
+  - Answer: restored `AI/status.md` to the clean plain current-path diagram without diff markers or HTML styling.
+  - Stored in: `AI/status.md`.
+
+- Asked whether two-buffer `NV12M` works with the IMX415 camera and Orange Pi 5.
+  - Answer: the Orange Pi probe listed `NM12`/NV12M-style support, so the hardware path likely can expose it, but the validated sunnypilot path today is one-payload `NV12` on `/dev/video11`, not two-buffer NV12M. Current `CameraV4L2NV12` requests `NV12`, expects `num_planes=1`, and would need a new guarded `CameraV4L2NV12M` path to request `NM12`, read Y plane 0 and UV plane 1, then copy or pass both DMA-BUF fds later.
+  - Stored in: `AI/questions.md`; implementation notes are in `AI/step.md` under "If NV12 later breaks and `/dev/video11` exposes `NV12M`".
+
+- Asked whether moving Python `webcamerad` to C++ would make the IMX415 hot path faster.
+  - Answer: yes, C++ would reduce jitter and overhead, especially for V4L2 ioctl/buffer handling and future DMA-BUF/EGLImage fd passing, but current Orange Pi measurements show the Python producer copy/validate/requeue path is already small, about `0.33-0.35 ms` at 30 Hz and sometimes `0.15-0.18 ms` after warmup. The next best step is end-to-end timestamp measurement; move to C++ when adding fd-backed VisionIPC/EGLImage or if logs show producer jitter/spikes.
+  - Stored in: `AI/questions.md`; timing evidence is in `AI/step.md`.
+
+- Asked whether splitting end-to-end latency into T1/T2/T3 makes sense: camera timestamp to VisionIPC publish, modeld receive, and UI render.
+  - Answer: yes. Use real `v4l2_buffer.timestamp` as the common origin and measure T1 as VisionIPC send return in camerad, T2 as modeld VisionIPC receive, and T3 as UI receive plus Qt/OpenGL paint. This separates producer cost, modeld reader/scheduling latency, and UI render latency. Current code must be adjusted because `imx415_camera.py` only logs the kernel timestamp and `camerad.py` currently publishes synthetic monotonic SOF/EOF.
+  - Stored in: `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
+
+- Asked whether the repo can have IMX415 ISP profiles for morning, daytime, evening, and night.
+  - Answer: yes, but first list the actual controls on the Orange Pi. Discovery showed `/dev/video11` exposes only read-only volatile `pixel_rate`; writable sensor controls are on `/dev/v4l-subdev2`: `exposure`, `analogue_gain`, `vertical_blanking`, `horizontal_flip`, and `vertical_flip`. AWB/noise-reduction/sharpness are not simple `/dev/video11 --set-ctrl` controls on this kernel.
+  - Stored in: `AI/imx415_controls_latest.md`, `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
+
+- Asked to audit what has been done so far.
+  - Answer: the working milestone is `/dev/video11 -> CameraV4L2NV12 -> webcamerad -> VisionIPC/roadCameraState` at 30 Hz with tight 1280x720 NV12, plus HDMI UI launch and DMA-BUF export proof. Not done yet: true T1/T2/T3 latency measurement, VisionIPC external-fd/EGLImage consumption, RKNN/direct-memory path, and actual ISP AWB/noise/sharpness controls.
+  - Stored in: `AI/questions.md`.
+
+- Asked what the speed would be at this stage compared with an old comma 3X.
+  - Answer: the repo's comma-style camera services expect `roadCameraState` at 20 Hz, about one frame every 50 ms, using native C++ `system/camerad` and Qualcomm/Spectra camera plumbing. The current Orange Pi IMX415 producer is verified at 30 Hz, about one frame every 33.3 ms, with Python copy/validate/requeue around `0.33-0.35 ms`. Orange Pi is faster in producer cadence at this stage, while comma 3X likely has lower producer overhead/jitter because it is native and hardware-integrated; true end-to-end latency still needs T1/T2/T3 measurement.
+  - Stored in: `AI/questions.md`.
+
+- Asked to make the current DMA-BUF-export-but-copy-first state a backup point.
+  - Answer: saved `AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch` and recorded it in `AI/commit.md` as a backup before VisionIPC external-fd/EGLImage work.
+  - Stored in: `AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch`, `AI/commit.md`, and `AI/questions.md`.
+
+- Clarified that DMA-BUF export proves the door exists but does not mean zero-copy is active.
+  - Answer: agreed and updated `AI/status.md`/`AI/memory.md`. The fds are exported and kept open during buffer setup, but no consumer uses them. The active path is still mmap payload to tight NV12 bytes to VisionIPC memcpy; VisionIPC external-fd, EGLImage import, and RKNN direct fd input remain not done.
+  - Stored in: `AI/status.md`, `AI/memory.md`, and `AI/questions.md`.
+
+- Proposed per-frame DMA-BUF fd passing code and asked to test/use it on Orange Pi.
+  - Answer: inspected VisionIPC and tested the current format. The pasted two-fd `NV12M` style is not correct for the current `/dev/video11`, which reports one-plane `NV12`; use one fd with UV offset, not `plane=1`. Existing VisionIPC already passes fds during buffer setup and per-frame packets carry index/timestamps, so the safer implementation is external-fd-backed `VisionBuf`s plus buffer lifetime/requeue handling. Orange Pi export rerun while HDMI manager/UI was active failed with `/dev/video11` busy, so do not kill the running stack without explicit request.
+  - Stored in: `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
+
+- Asked to retry the Orange Pi DMA-BUF export test and restore the UI.
+  - Answer: after reconnecting, the export probe succeeded again: `/dev/video11` opened as 1280x720 one-plane NV12, exported DMA-BUF fds `[11, 13, 15, 17]`, and streamed at about 30 FPS with copy/validate/requeue around `0.33-0.35 ms` after warmup. Manager kept clearing/ignoring `IsDriverViewEnabled` for child startup, so direct `tools.webcam.camerad` and `selfdrive/ui/ui` were launched; both processes are running and the IMX415 stream is active.
+  - Stored in: `AI/questions.md`.
+
+- Asked to update `AI/status.md`, keeping the old diagram and placing the new result below it.
+  - Answer: appended the latest Orange Pi retry result below the existing current-path diagram, including one-plane NV12, DMA-BUF export success, direct webcamerad/UI launch, copy-first active path, not-done zero-copy items, and the correct future one-fd NV12 zero-copy shape.
+  - Stored in: `AI/status.md` and `AI/questions.md`.
+
+- Asked to make the latest old-vs-new status as a new backup point.
+  - Answer: saved `AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch` and recorded the checkpoint in `AI/commit.md`.
+  - Stored in: `AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch`, `AI/commit.md`, and `AI/questions.md`.
+
+- Asked to build the future zero-copy foundation: external-fd-backed `VisionBuf`, VisionIPC fd handoff during startup, and V4L2 buffer lifetime/requeue handling.
+  - Answer: added guarded external-fd VisionIPC support in `msgq_repo/msgq/visionipc`, Python APIs to create external buffers and send buffer indexes, and `IMX415_VIPC_EXTERNAL_FDS=1` in `tools/webcam/camerad.py`. Orange Pi build and external-fd unit test passed. `/dev/video11` external-fd producer smoke test ran and held about 29-30 FPS with requeue delay 1.
+  - Important result: `/dev/video11` DMA-BUF fds export but fail CPU `mmap()`, so this must be fd-only for future EGLImage/RKNN import. UI EGLImage, RKNN direct fd input, and consumer ACK/release are still not done.
+  - Stored in: `AI/status.md`, `AI/step.md`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked to use repo debug code to verify the camera is really working, not only that the UI process is alive.
+  - Answer: used `VisionIpcClient` and the repo snapshot helper `extract_image()` to receive `VISION_STREAM_ROAD`, convert NV12 to RGB, and save `/tmp/road_debug.jpg`. The received frame was `1280x720`, stride `1280`, UV offset `921600`, frame id `24618`, with valid pixel stats and a visually valid image.
+  - Stored in: `AI/memory.md`.
+
+- Asked to create `AI/current.md` showing the current pipeline from `/dev/video11` to `Road image + AI overlays + HUD`.
+  - Answer: created `AI/current.md` with the active copy-first IMX415 path, modeld/UI split, confirmed Orange Pi runtime facts, and DMA-BUF status marked as validated but not active.
+  - Stored in: `AI/current.md` and `AI/memory.md`.
+
+- Asked what the next set is after the current `/dev/video11 -> Road image + AI overlays + HUD` pipeline.
+  - Answer: next set should be latency instrumentation first: T1 camera timestamp to VisionIPC send, T2 camera timestamp to modeld receive, T3 camera timestamp to UI receive/paint, then verify modelV2/overlay output. After that, choose between UI EGLImage, RKNN/direct fd input, or C++ camerad based on measured bottlenecks.
+  - Stored in: `AI/memory.md`.
+
+- Asked where the work stopped when the previous session ran out of tokens.
+  - Answer: stopped after creating `AI/current.md` for the active IMX415 `/dev/video11 -> CameraV4L2NV12 -> webcamerad -> VisionIPC -> modeld/UI -> overlays/HUD` path. The next intended set was latency instrumentation and overlay verification using `IMX415_LATENCY_LOG=1`, before RKNN or active zero-copy consumer work.
+  - Stored in: `AI/questions.md` and `AI/current.md`.
+
+- Asked to audit the entire repo for anything broken and update AI files as needed.
+  - Answer: local audit found no syntax or whitespace issue in the touched Python files and diffs; native build/tests are blocked in this local environment by missing `qmake`, `clang++`, pytest, and venv. The stable copy-first IMX415 path remains the active runtime; the external-fd VisionIPC foundation is implemented but must stay guarded until UI EGLImage/direct-fd consumers and buffer release policy exist. Main audit risk to verify on Orange Pi: `roadCameraState` is still declared 20 Hz in `cereal/services.py`, while the IMX415 producer now defaults to 30 Hz.
+  - Stored in: `AI/current.md`, `AI/status.md`, `AI/step.md`, and `AI/memory.md`.

@@ -17,6 +17,14 @@ Useful environment variables:
   prints dequeue wait, inter-frame FPS, copy cost, payload size and kernel timestamp.
 - IMX415_DUMP_FRAMES_DIR=/path
   dumps a few raw NV12 frames and luma PGM previews for layout inspection.
+- IMX415_CAMERA_DMABUF_EXPORT=1
+  exports each V4L2 capture buffer with VIDIOC_EXPBUF and logs the DMA-BUF fds.
+  This validates the next zero-copy milestone without changing the working
+  copy-first VisionIPC send path yet.
+- IMX415_VIPC_EXTERNAL_FDS=1
+  exports V4L2 DMA-BUF fds for a guarded VisionIPC external-fd path. This is
+  experimental because V4L2 requeue is delayed by frame count, not by UI/modeld
+  consumer acknowledgements yet.
 """
 
 import os
@@ -24,9 +32,13 @@ import ctypes
 import fcntl
 import mmap
 import time
+from collections import namedtuple
 from pathlib import Path
 
 from openpilot.tools.webcam.camera import CameraMJPG
+
+
+ExternalV4L2Frame = namedtuple("ExternalV4L2Frame", ["buffer_index", "bytesused", "kernel_timestamp_ns"])
 
 
 def expected_nv12_size(width, height):
@@ -108,6 +120,10 @@ def _ior(ioctl_type, nr, struct_type):
   return _ioc(2, ioctl_type, nr, ctypes.sizeof(struct_type))
 
 
+def _iow(ioctl_type, nr, struct_type):
+  return _ioc(1, ioctl_type, nr, ctypes.sizeof(struct_type))
+
+
 def _iowr(ioctl_type, nr, struct_type):
   return _ioc(3, ioctl_type, nr, ctypes.sizeof(struct_type))
 
@@ -165,6 +181,9 @@ class V4L2FormatUnion(ctypes.Union):
 class V4L2Format(ctypes.Structure):
   _fields_ = [
     ("type", ctypes.c_uint32),
+    # On aarch64, the kernel aligns the v4l2_format union to 8 bytes. Keep
+    # sizeof(struct v4l2_format) at 208 so ioctl request numbers match.
+    ("_padding", ctypes.c_uint32),
     ("fmt", V4L2FormatUnion),
   ]
 
@@ -177,6 +196,19 @@ class V4L2RequestBuffers(ctypes.Structure):
     ("capabilities", ctypes.c_uint32),
     ("flags", ctypes.c_uint8),
     ("reserved", ctypes.c_uint8 * 3),
+  ]
+
+
+class V4L2ExportBuffer(ctypes.Structure):
+  """Descriptor for VIDIOC_EXPBUF, exporting a queued V4L2 buffer as DMA-BUF."""
+
+  _fields_ = [
+    ("type", ctypes.c_uint32),
+    ("index", ctypes.c_uint32),
+    ("plane", ctypes.c_uint32),
+    ("flags", ctypes.c_uint32),
+    ("fd", ctypes.c_int32),
+    ("reserved", ctypes.c_uint32 * 11),
   ]
 
 
@@ -262,10 +294,11 @@ VIDIOC_QUERYCAP = _ior("V", 0, V4L2Capability)
 VIDIOC_S_FMT = _iowr("V", 5, V4L2Format)
 VIDIOC_REQBUFS = _iowr("V", 8, V4L2RequestBuffers)
 VIDIOC_QUERYBUF = _iowr("V", 9, V4L2Buffer)
+VIDIOC_EXPBUF = _iowr("V", 16, V4L2ExportBuffer)
 VIDIOC_QBUF = _iowr("V", 15, V4L2Buffer)
 VIDIOC_DQBUF = _iowr("V", 17, V4L2Buffer)
-VIDIOC_STREAMON = _iowr("V", 18, ctypes.c_int)
-VIDIOC_STREAMOFF = _iowr("V", 19, ctypes.c_int)
+VIDIOC_STREAMON = _iow("V", 18, ctypes.c_int)
+VIDIOC_STREAMOFF = _iow("V", 19, ctypes.c_int)
 
 
 class CameraV4L2NV12:
@@ -291,9 +324,17 @@ class CameraV4L2NV12:
     # an opaque kernel call.
     self.fd = os.open(str(camera_id), os.O_RDWR | os.O_NONBLOCK)
     self.buffers = []
+    self.dmabuf_fds = []
     self.streaming = False
     self.last_dequeue_t = None
+    self.last_capture_ns = 0
     self.frame_dumper = CameraFrameDumper(cam_type_state)
+    self.external_vipc = os.getenv("IMX415_VIPC_EXTERNAL_FDS") is not None
+    self.export_dmabuf = os.getenv("IMX415_CAMERA_DMABUF_EXPORT") is not None or self.external_vipc
+    self.buffer_count = int(os.getenv("IMX415_V4L2_BUFFERS", "4"))
+    if self.external_vipc:
+      requeue_delay = int(os.getenv("IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES", "1"))
+      self.buffer_count = max(self.buffer_count, requeue_delay + 2)
 
     try:
       self._configure_format()
@@ -355,7 +396,7 @@ class CameraV4L2NV12:
   def _request_buffers(self):
     """Allocate mmap capture buffers and queue them before streaming starts."""
     req = V4L2RequestBuffers()
-    req.count = 4
+    req.count = self.buffer_count
     req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
     req.memory = V4L2_MEMORY_MMAP
     self._xioctl(VIDIOC_REQBUFS, req)
@@ -367,10 +408,38 @@ class CameraV4L2NV12:
       self._xioctl(VIDIOC_QUERYBUF, buf)
       length = int(planes[0].length)
       offset = int(planes[0].m.mem_offset)
+      if self.export_dmabuf:
+        self.dmabuf_fds.append(self._export_buffer(index))
       # The mmap object exposes the kernel-filled frame payload to Python.
       mm = mmap.mmap(self.fd, length, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=offset)
       self.buffers.append((mm, length))
       self._xioctl(VIDIOC_QBUF, buf)
+
+    if self.dmabuf_fds:
+      print(f"CameraV4L2NV12 exported DMA-BUF fds: {self.dmabuf_fds}")
+
+  def external_buffer_specs(self):
+    """Return the single-plane NV12 DMA-BUF layout for VisionIPC external import."""
+    if not self.dmabuf_fds:
+      return None
+    return {
+      "fds": list(self.dmabuf_fds),
+      "width": self.W,
+      "height": self.H,
+      "size": self.sizeimage,
+      "stride": self.bytesperline,
+      "uv_offset": self.bytesperline * self.H,
+    }
+
+  def _export_buffer(self, index):
+    """Export one V4L2 capture buffer as DMA-BUF for future zero-copy paths."""
+    exp = V4L2ExportBuffer()
+    exp.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
+    exp.index = index
+    exp.plane = 0
+    exp.flags = os.O_CLOEXEC
+    self._xioctl(VIDIOC_EXPBUF, exp)
+    return int(exp.fd)
 
   def _stream_on(self):
     """Tell the driver to begin filling queued capture buffers."""
@@ -409,10 +478,13 @@ class CameraV4L2NV12:
       # DQBUF returns the next completed kernel capture buffer.
       self._xioctl(VIDIOC_DQBUF, buf)
       dequeue_t = time.monotonic()
+      dequeue_ns = time.monotonic_ns()
 
       copy_start_t = dequeue_t
       mm, _length = self.buffers[buf.index]
       bytesused = int(planes[0].bytesused) or self.sizeimage
+      kernel_timestamp_ns = (int(buf.timestamp.tv_sec) * 1_000_000_000) + (int(buf.timestamp.tv_usec) * 1000)
+      self.last_capture_ns = kernel_timestamp_ns if kernel_timestamp_ns > 0 else dequeue_ns
       nv12 = self._tight_nv12(memoryview(mm)[:bytesused])
       validate_tight_nv12(nv12, self.W, self.H, "CameraV4L2NV12")
       self.frame_dumper.dump(self.cur_frame_id, nv12, self.W, self.H)
@@ -437,6 +509,46 @@ class CameraV4L2NV12:
       self.last_dequeue_t = dequeue_t
       yield nv12
 
+  def read_external_frames(self):
+    """Yield V4L2 buffer indexes for the guarded external-fd VisionIPC path.
+
+    This keeps each captured buffer dequeued for a small number of frames before
+    QBUF. That prevents immediate overwrite, but it is still not a true reader
+    ACK system. Keep this behind IMX415_VIPC_EXTERNAL_FDS until UI/modeld
+    lifetime signalling exists.
+    """
+    requeue_delay = int(os.getenv("IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES", "1"))
+    pending_requeue = []
+    while True:
+      buf, planes = self._new_buffer()
+      wait_start_t = time.monotonic()
+      self._xioctl(VIDIOC_DQBUF, buf)
+      dequeue_t = time.monotonic()
+      dequeue_ns = time.monotonic_ns()
+
+      bytesused = int(planes[0].bytesused) or self.sizeimage
+      kernel_timestamp_ns = (int(buf.timestamp.tv_sec) * 1_000_000_000) + (int(buf.timestamp.tv_usec) * 1000)
+      self.last_capture_ns = kernel_timestamp_ns if kernel_timestamp_ns > 0 else dequeue_ns
+      pending_requeue.append((buf, planes))
+
+      if os.getenv("IMX415_CAMERA_TIMING") is not None:
+        wait_ms = (dequeue_t - wait_start_t) * 1000.0
+        interval_ms = None if self.last_dequeue_t is None else (dequeue_t - self.last_dequeue_t) * 1000.0
+        fps = None if interval_ms is None or interval_ms <= 0.0 else 1000.0 / interval_ms
+        interval_msg = "first frame" if interval_ms is None else f"interval={interval_ms:.2f} ms fps={fps:.2f}"
+        print(
+          f"{self.cam_type_state} frame {self.cur_frame_id}: "
+          f"wait={wait_ms:.2f} ms {interval_msg} external_idx={buf.index} "
+          f"bytesused={bytesused} delayed_requeue={requeue_delay}"
+        )
+      self.last_dequeue_t = dequeue_t
+
+      yield ExternalV4L2Frame(int(buf.index), bytesused, kernel_timestamp_ns)
+
+      while len(pending_requeue) > requeue_delay:
+        requeue_buf, _requeue_planes = pending_requeue.pop(0)
+        self._xioctl(VIDIOC_QBUF, requeue_buf)
+
   def close(self):
     """Stop streaming and release mmap buffers/file descriptor."""
     if getattr(self, "streaming", False):
@@ -449,6 +561,12 @@ class CameraV4L2NV12:
     for mm, _length in getattr(self, "buffers", []):
       mm.close()
     self.buffers = []
+    for fd in getattr(self, "dmabuf_fds", []):
+      try:
+        os.close(fd)
+      except OSError:
+        pass
+    self.dmabuf_fds = []
     if getattr(self, "fd", None) is not None:
       os.close(self.fd)
       self.fd = None

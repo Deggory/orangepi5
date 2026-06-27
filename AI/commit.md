@@ -708,3 +708,193 @@ Final one-line summary:
 ```text
 master-rk3588 makes sunnypilot run on Orange Pi 5-style Linux hardware; it is the bring-up base, not yet the final RKNN NPU production port.
 ```
+
+---
+
+# 11. Local Backup Checkpoint - 2026-06-26
+
+Checkpoint name:
+
+```text
+imx415-copy-first-visionipc-20260626-213456
+```
+
+Backup patch:
+
+```text
+AI/backups/imx415-copy-first-visionipc-20260626-213456.patch
+```
+
+Validated result:
+
+```text
+IMX415 /dev/video11
+-> RKISP/V4L2 native 1280x720 NV12
+-> Python V4L2 mmap CameraV4L2NV12
+-> tight NV12 bytes
+-> VisionIPC VISION_STREAM_ROAD
+-> roadCameraState
+```
+
+Orange Pi direct producer validation:
+
+```text
+IMX415_CAMERA_FPS=30
+steady interval about 33.33 ms
+producer FPS about 30.00
+bytesused 1382400
+copy/validate/requeue about 0.33-0.35 ms after warmup
+```
+
+Outcome:
+
+```text
+The copy-first /dev/video11 -> VisionIPC -> roadCameraState milestone is successful.
+It did not break manager startup or HDMI UI launch in the tested Orange Pi session.
+DMA-BUF/EGLImage/RKNN are still future work, not part of this checkpoint.
+Next validation target is consumer-side timing: VisionIPC receive, UI paint, modeld consume, modelV2 publish, and planner consume.
+```
+
+---
+
+# 12. Local Backup Checkpoint - 2026-06-27
+
+Checkpoint name:
+
+```text
+imx415-dmabuf-export-copyfirst-20260627-003021
+```
+
+Backup patch:
+
+```text
+AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch
+```
+
+Validated result:
+
+```text
+IMX415 /dev/video11
+-> RKISP/V4L2 native 1280x720 NV12
+-> Python V4L2 mmap CameraV4L2NV12
+-> tight NV12 bytes
+-> VisionIPC VISION_STREAM_ROAD
+-> roadCameraState
+```
+
+DMA-BUF status at this checkpoint:
+
+```text
+DONE: V4L2 capture buffers export DMA-BUF fds with VIDIOC_EXPBUF.
+DONE: Export probe logged fds [11, 13, 15, 17] on Orange Pi.
+NOT DONE: VisionIPC external-fd transport.
+NOT DONE: UI EGLImage import.
+NOT DONE: RKNN direct fd/direct-memory input.
+```
+
+Important boundary:
+
+```text
+The active runtime path is still copy-first.
+DMA-BUF is validated only at the producer/export boundary.
+This is the backup point before implementing external-fd VisionIPC/EGLImage work.
+```
+
+---
+
+# 13. Local Backup Checkpoint - 2026-06-27 Direct UI Retry
+
+Checkpoint name:
+
+```text
+imx415-current-status-dmabuf-retry-ui-direct-20260627-035345
+```
+
+Backup patch:
+
+```text
+AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch
+```
+
+Validated result:
+
+```text
+/dev/video11 is 1280x720 one-plane NV12.
+DMA-BUF export retry succeeded again.
+Exported fds observed: [11, 13, 15, 17].
+Camera stream stayed near 30 FPS.
+copy/validate/requeue after warmup was about 0.33-0.35 ms.
+```
+
+Runtime result:
+
+```text
+Direct webcamerad launch is running.
+Direct selfdrive/ui/ui launch is running.
+IMX415 stream is active.
+/tmp/visionipc_camerad exists.
+```
+
+Boundary:
+
+```text
+The working runtime is still copy-first.
+Zero-copy is not active.
+VisionIPC external-fd buffers, UI EGLImage import, and RKNN direct fd input remain future work.
+Manager automatic child startup for webcamerad/UI is still not fixed.
+```
+
+---
+
+# 14. Local Backup Checkpoint - 2026-06-27 VisionIPC External-Fd Foundation
+
+Checkpoint name:
+
+```text
+imx415-visionipc-external-fd-20260627
+```
+
+Backup patch:
+
+```text
+AI/backups/imx415-visionipc-external-fd-20260627.patch
+```
+
+Implemented result:
+
+```text
+V4L2 DMA-BUF fd
+-> external-fd-backed VisionBuf
+-> VisionIPC startup fd handoff
+-> per-frame buffer index + timestamps
+```
+
+Validation:
+
+```text
+Orange Pi build passed:
+scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so
+
+External fd VisionIPC unit test passed:
+.venv/bin/python -m pytest -q msgq_repo/msgq/visionipc/tests/test_visionipc.py::TestVisionIpc::test_send_external_buffer_index
+
+/dev/video11 external-fd producer smoke test passed:
+exported fds [11, 13, 15, 17], 1280x720 one-plane NV12, bytesused 1382400.
+```
+
+Important finding:
+
+```text
+The RKISP DMA-BUF fd exports, but CPU mmap() on that fd fails.
+This makes the future path fd-only: UI must use EGLImage and modeld/RKNN must use fd/direct-memory import.
+```
+
+Boundary:
+
+```text
+Copy-first VisionIPC is still the stable fallback.
+External fd mode is guarded by IMX415_VIPC_EXTERNAL_FDS=1.
+UI EGLImage import is not done.
+modeld/RKNN direct fd input is not done.
+Consumer ACK/release for safe V4L2 QBUF lifetime is not done.
+```

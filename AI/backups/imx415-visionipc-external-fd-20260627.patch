@@ -1,0 +1,1707 @@
+diff --git a/AI/MX415_PIPELINE.md b/AI/MX415_PIPELINE.md
+index ba929a07..e6b65d93 100644
+--- a/AI/MX415_PIPELINE.md
++++ b/AI/MX415_PIPELINE.md
+@@ -25,6 +25,7 @@ CameraAuto
+     |   - requests 1280x720 NV12
+     |   - validated tight NV12 size: 1382400 bytes
+     |   - kernel stream test: about 30 FPS
++    |   - optional DMA-BUF export probe: IMX415_CAMERA_DMABUF_EXPORT=1
+     |
+     `-- fallback only:
+         CameraMJPG
+@@ -33,6 +34,9 @@ CameraAuto
+     |
+     v
+ tools/webcam/camerad.py
++    |-- fast producer mode:
++    |   IMX415_CAMERA_FPS=30
++    |   WEBCAM_VIPC_BUFFERS=40
+     |
+     |-- VisionIPC: VISION_STREAM_ROAD
+     `-- cereal: roadCameraState
+@@ -111,7 +115,9 @@ Important remaining distinction:
+ 
+ ```text
+ Kernel/V4L2 camera capture is validated at about 30 FPS.
+-tools/webcam/camerad.py still uses Ratekeeper(20), so full-app publishing may remain 20 Hz until intentionally changed.
++tools/webcam/camerad.py now supports IMX415_CAMERA_FPS=30 and was verified publishing at about 30 FPS.
++Full UI/model/planner timing is still unmeasured.
++V4L2 DMA-BUF export is validated, but VisionIPC/EGLImage fd consumption is not implemented yet.
+ ```
+ 
+ ---
+@@ -821,10 +827,10 @@ capture frame
+   → publish VisionIPC frame
+   → publish cereal camera-state message
+   → increment frame ID
+-  → Ratekeeper at 20 Hz
++  → Ratekeeper at configured CAMERA_FPS
+ ```
+ 
+-The ratekeeper is placed after capture and conversion. It can slow a fast source to 20 Hz, but it cannot make a slow capture pipeline reach 20 FPS.
++The ratekeeper is placed after capture and conversion. For IMX415 fast producer testing, use `IMX415_CAMERA_FPS=30`; use `IMX415_CAMERA_FPS=20` only if a downstream consumer drops frames during measurement.
+ 
+ ---
+ 
+@@ -2903,7 +2909,7 @@ Missing from this path:
+ - end-to-end V4L2 timestamp propagation into `roadCameraState`,
+ - full-app frame-sequence/drop validation.
+ 
+-The kernel/V4L2 side of `/dev/video11` is now validated for `1280x720 NV12` at about 30 FPS, but full sunnypilot UI/model timing still needs validation.
++The `/dev/video11` producer side is now validated for `1280x720 NV12` at about 30 FPS through VisionIPC/`roadCameraState`, but full sunnypilot UI/model/planner timing still needs validation.
+ 
+ ---
+ 
+@@ -2919,7 +2925,26 @@ sizeimage/bytesused 1382400
+ about 30 FPS
+ ```
+ 
+-The remaining validation gap is the full app path:
++The Orange Pi direct `webcamerad` fast-producer test also validated:
++
++```text
++IMX415_CAMERA_FPS=30
++WEBCAM_VIPC_BUFFERS=40
++steady interval about 33.33 ms
++computed producer FPS about 30.00
++copy/validate/requeue about 0.33-0.35 ms after warmup
++```
++
++The DMA-BUF export probe validated:
++
++```text
++IMX415_CAMERA_DMABUF_EXPORT=1
++VIDIOC_EXPBUF succeeded
++exported DMA-BUF fds: [11, 13, 15, 17]
++30 FPS streaming still worked with export enabled
++```
++
++The remaining validation gap is the consumer side of the full app path:
+ 
+ ```text
+ CameraV4L2NV12
+@@ -2929,7 +2954,7 @@ CameraV4L2NV12
+ → Qt UI
+ ```
+ 
+-`tools/webcam/camerad.py` still uses `Ratekeeper(20)`, so app-level publishing may remain 20 Hz.
++The producer is no longer intentionally limited to 20 Hz when `IMX415_CAMERA_FPS=30` is set. V4L2 DMA-BUF export is proven at the producer boundary, but the active VisionIPC path still copies bytes. Next measure VisionIPC receive age, then add a guarded fd-backed VisionIPC/EGLImage consumer path.
+ 
+ ---
+ 
+@@ -3457,7 +3482,7 @@ Check in this order:
+ 
+ ## 128. Messaging
+ 
+-- [ ] `roadCameraState` publishes near 20 Hz.
++- [ ] `roadCameraState` publishes near 30 Hz with `IMX415_CAMERA_FPS=30`.
+ - [ ] `modelV2` publishes near 10 Hz on the stock managed path.
+ - [ ] `frameId` follows VisionIPC.
+ - [ ] `modelExecutionTime` is reasonable.
+diff --git a/AI/commit.md b/AI/commit.md
+index ec609f5f..713eecfa 100644
+--- a/AI/commit.md
++++ b/AI/commit.md
+@@ -708,3 +708,138 @@ Final one-line summary:
+ ```text
+ master-rk3588 makes sunnypilot run on Orange Pi 5-style Linux hardware; it is the bring-up base, not yet the final RKNN NPU production port.
+ ```
++
++---
++
++# 11. Local Backup Checkpoint - 2026-06-26
++
++Checkpoint name:
++
++```text
++imx415-copy-first-visionipc-20260626-213456
++```
++
++Backup patch:
++
++```text
++AI/backups/imx415-copy-first-visionipc-20260626-213456.patch
++```
++
++Validated result:
++
++```text
++IMX415 /dev/video11
++-> RKISP/V4L2 native 1280x720 NV12
++-> Python V4L2 mmap CameraV4L2NV12
++-> tight NV12 bytes
++-> VisionIPC VISION_STREAM_ROAD
++-> roadCameraState
++```
++
++Orange Pi direct producer validation:
++
++```text
++IMX415_CAMERA_FPS=30
++steady interval about 33.33 ms
++producer FPS about 30.00
++bytesused 1382400
++copy/validate/requeue about 0.33-0.35 ms after warmup
++```
++
++Outcome:
++
++```text
++The copy-first /dev/video11 -> VisionIPC -> roadCameraState milestone is successful.
++It did not break manager startup or HDMI UI launch in the tested Orange Pi session.
++DMA-BUF/EGLImage/RKNN are still future work, not part of this checkpoint.
++Next validation target is consumer-side timing: VisionIPC receive, UI paint, modeld consume, modelV2 publish, and planner consume.
++```
++
++---
++
++# 12. Local Backup Checkpoint - 2026-06-27
++
++Checkpoint name:
++
++```text
++imx415-dmabuf-export-copyfirst-20260627-003021
++```
++
++Backup patch:
++
++```text
++AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch
++```
++
++Validated result:
++
++```text
++IMX415 /dev/video11
++-> RKISP/V4L2 native 1280x720 NV12
++-> Python V4L2 mmap CameraV4L2NV12
++-> tight NV12 bytes
++-> VisionIPC VISION_STREAM_ROAD
++-> roadCameraState
++```
++
++DMA-BUF status at this checkpoint:
++
++```text
++DONE: V4L2 capture buffers export DMA-BUF fds with VIDIOC_EXPBUF.
++DONE: Export probe logged fds [11, 13, 15, 17] on Orange Pi.
++NOT DONE: VisionIPC external-fd transport.
++NOT DONE: UI EGLImage import.
++NOT DONE: RKNN direct fd/direct-memory input.
++```
++
++Important boundary:
++
++```text
++The active runtime path is still copy-first.
++DMA-BUF is validated only at the producer/export boundary.
++This is the backup point before implementing external-fd VisionIPC/EGLImage work.
++```
++
++---
++
++# 13. Local Backup Checkpoint - 2026-06-27 Direct UI Retry
++
++Checkpoint name:
++
++```text
++imx415-current-status-dmabuf-retry-ui-direct-20260627-035345
++```
++
++Backup patch:
++
++```text
++AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch
++```
++
++Validated result:
++
++```text
++/dev/video11 is 1280x720 one-plane NV12.
++DMA-BUF export retry succeeded again.
++Exported fds observed: [11, 13, 15, 17].
++Camera stream stayed near 30 FPS.
++copy/validate/requeue after warmup was about 0.33-0.35 ms.
++```
++
++Runtime result:
++
++```text
++Direct webcamerad launch is running.
++Direct selfdrive/ui/ui launch is running.
++IMX415 stream is active.
++/tmp/visionipc_camerad exists.
++```
++
++Boundary:
++
++```text
++The working runtime is still copy-first.
++Zero-copy is not active.
++VisionIPC external-fd buffers, UI EGLImage import, and RKNN direct fd input remain future work.
++Manager automatic child startup for webcamerad/UI is still not fixed.
++```
+diff --git a/AI/decisions.md b/AI/decisions.md
+index e5f66dc6..d0145a80 100644
+--- a/AI/decisions.md
++++ b/AI/decisions.md
+@@ -674,3 +674,100 @@ Implementation:
+ 
+ - Updated the executive summary, camera-image route, camera acquisition files, webcam process notes, IMX415 boundary notes, camera class sections, copy/latency map, validation notes, and exact data-flow summary.
+ - Preserved the model/UI architecture discussion while clarifying that full-app timing is still unvalidated.
++
++## 2026-06-26 - Fix Python V4L2 ABI For Orange Pi RKISP
++
++Decision:
++
++- Keep the IMX415 native backend in Python for this milestone, but make its V4L2 ioctl definitions match the Orange Pi aarch64 kernel ABI.
++- Add 4 bytes of padding after `v4l2_format.type` so `ctypes.sizeof(V4L2Format)` is 208 bytes and ioctl request numbers match the kernel.
++- Build `VIDIOC_STREAMON` and `VIDIOC_STREAMOFF` with `_IOW` instead of `_IOWR`.
++
++Reason:
++
++- `v4l2-ctl` could set and stream `/dev/video11` at `1280x720 NV12`, proving the sensor/RKISP pipeline was healthy.
++- Python initially sent `VIDIOC_S_FMT` as `0xc0cc5605` instead of the kernel's `0xc0d05605`, then sent `STREAMON` as read/write instead of write-only; both produced `EINVAL`.
++- After the ABI fixes, direct `python -m tools.webcam.camerad` selected `CameraV4L2NV12` and published continuous `roadCameraState` frames from `/dev/video11`.
++
++Implementation:
++
++- Updated `tools/webcam/imx415_camera.py` locally and mirrored the same fix into the copied checkout on `d@orangepi.local`.
++- Verified direct camera runtime with `ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1`.
++
++## 2026-06-26 - Make IMX415 Webcam Producer 30 Hz Configurable
++
++Decision:
++
++- Optimize the first segment `/dev/video11 -> VisionIPC VISION_STREAM_ROAD -> roadCameraState` before RKNN/model work.
++- Replace hard-coded `Ratekeeper(20)` in `tools/webcam/camerad.py` with configurable `IMX415_CAMERA_FPS`/`WEBCAM_FPS`, defaulting to `30`.
++- Increase VisionIPC buffers from hard-coded `20` to configurable `WEBCAM_VIPC_BUFFERS`, defaulting to `40`.
++- Replace synthetic `frame_id * 0.05s` camera timestamps with monotonic `timestampSof`/`timestampEof` matching the configured producer cadence.
++
++Reason:
++
++- `/dev/video11` already proved stable 30 FPS at the kernel/V4L2 level, but `tools/webcam/camerad.py` was throttling the producer to 20 Hz and stamping frames as if they were always 50 ms apart.
++- The user explicitly prioritized making the camera-to-VisionIPC/`roadCameraState` path fast before RKNN.
++
++Implementation:
++
++- Updated `tools/webcam/camerad.py` locally and mirrored the change into the Orange Pi copied checkout.
++- Verified `timeout 12s env ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1 IMX415_CAMERA_FPS=30 PYTHONPATH="$PWD" python -m tools.webcam.camerad`.
++- The direct Orange Pi run showed steady `33.33 ms` intervals, `30.00 FPS`, `bytesused=1382400`, and copy/validate/requeue about `0.33-0.35 ms` after warmup.
++
++## 2026-06-26 - Validate V4L2 DMA-BUF Export Before VisionIPC/EGLImage Import
++
++Decision:
++
++- Add an env-gated `VIDIOC_EXPBUF` probe to `CameraV4L2NV12` with `IMX415_CAMERA_DMABUF_EXPORT=1`.
++- Keep the working copy-first VisionIPC send path unchanged while validating DMA-BUF capability.
++
++Reason:
++
++- The user wants the target `V4L2 DMA-BUF -> VisionIPC/EGLImage` hardware path.
++- Current Python VisionIPC only accepts bytes and copies into VisionIPC-owned shared memory; jumping directly to fd-backed VisionIPC would be a larger C++/Cython/UI change.
++- Validating V4L2 export first proves whether `/dev/video11` can supply DMA-BUF fds before changing consumers.
++
++Implementation:
++
++- Added `V4L2ExportBuffer`, `VIDIOC_EXPBUF`, fd export/cleanup, and logging in `tools/webcam/imx415_camera.py`.
++- Orange Pi validation with `IMX415_CAMERA_DMABUF_EXPORT=1` exported fds `[11, 13, 15, 17]`.
++- A timing run with export enabled still streamed at about `30 FPS` with copy/validate/requeue about `0.15-0.17 ms` after warmup.
++
++Scope boundary:
++
++- This does not yet make VisionIPC, UI, EGLImage, modeld, or RKNN consume DMA-BUF fds.
++- The next implementation stage is a guarded external-fd VisionIPC/EGLImage path with copy-first fallback preserved.
++
++## 2026-06-27 - Add Guarded VisionIPC External-Fd Foundation
++
++Decision:
++
++- Add external-fd-backed `VisionBuf` support and Python VisionIPC APIs, but keep the path guarded behind `IMX415_VIPC_EXTERNAL_FDS=1`.
++- Treat `/dev/video11` DMA-BUFs as fd-only because they export successfully but fail CPU `mmap()` on the Orange Pi RKISP driver.
++- Keep copy-first NV12-to-VisionIPC as the stable runtime backup.
++
++Reason:
++
++- The existing VisionIPC design already passes fds during startup and sends per-frame buffer indexes, which matches the desired V4L2 buffer-ring model better than per-frame fd passing.
++- The current camera is one-plane NV12, so the correct metadata is one fd with stride/UV offset, not separate Y and UV fds.
++- The driver only returned 4 V4L2 buffers in testing, and delayed requeue without reader ACK can starve capture. Requeue delay 1 held about 29-30 FPS; delay 2 produced 30/15 FPS alternation.
++
++Implementation:
++
++- Added external fd import/wrap support in `msgq_repo/msgq/visionipc/visionbuf*`.
++- Added `VisionIpcServer::create_external_buffers_with_sizes(...)`.
++- Added Python `VisionIpcServer.create_external_buffers_with_sizes(...)` and `send_buffer_idx(...)`.
++- Added guarded external mode in `tools/webcam/camerad.py`.
++- Added `CameraV4L2NV12.read_external_frames()` with delayed QBUF.
++
++Validation:
++
++- Orange Pi build passed: `scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so`.
++- External fd VisionIPC unit test passed.
++- `/dev/video11` external-fd producer smoke test passed as a producer with exported fds `[11, 13, 15, 17]`.
++
++Remaining boundary:
++
++- UI EGLImage import is not implemented.
++- modeld/RKNN direct fd input is not implemented.
++- True safe V4L2 buffer lifetime needs consumer release/ACK or another proven ownership policy.
+diff --git a/AI/memory.md b/AI/memory.md
+index 28a12d89..5df63e50 100644
+--- a/AI/memory.md
++++ b/AI/memory.md
+@@ -290,3 +290,21 @@ Use this order for `/understand-chat` style answers:
+ - User requested comments/documentation for `imx415_camera.py` and `imx415_probe.py`, plus the same habit for future new Python/C/C++/Java files. The repo rule is now: new source files should include a concise purpose header/module docstring, runtime role, important env vars/args/hardware assumptions, and comments for non-obvious hardware, buffer-layout, safety, or pipeline logic.
+ - Orange Pi stream test on 2026-06-26 confirms `/dev/video11` accepts `1280x720` `NV12` via `VIDIOC_S_FMT`, single-plane multiplanar, bytesperline `1280`, sizeimage/bytesused `1382400`, exactly tight NV12. `v4l2-ctl --stream-mmap=4 --stream-count=200 --stream-poll --verbose` showed stable deltas around `33.3 ms` and `fps: 30.00`, with monotonic EOF timestamps. This proves the native copy-first `CameraV4L2NV12` target mode is valid at the kernel/V4L2 level. The full sunnypilot webcam path may still publish at 20 Hz because `tools/webcam/camerad.py` uses `Ratekeeper(20)`.
+ - `AI/MX415_PIPELINE.md` was updated after the 720p NV12 stream validation. Its executive summary now shows `/dev/video11 -> CameraAuto -> CameraV4L2NV12 -> tools/webcam/camerad.py -> VisionIPC -> modeld/UI`, keeps `CameraMJPG` as fallback-only, records the validated `1280x720 NV12` `1382400` byte 30 FPS kernel mode, and notes that full-app publishing may still be 20 Hz until `Ratekeeper(20)` is intentionally changed.
++- If launching `system/manager/manager.py` fails with `ModuleNotFoundError: No module named 'msgq.ipc_pyx'`, the camera command is not the problem; the native Cython messaging extension has not been built. `msgq_repo/SConscript` builds `msgq/ipc_pyx.so` and `msgq/visionipc/visionipc_pyx.so`. Run the repo setup/build first, for example `tools/op.sh setup` if dependencies/venv/submodules/LFS are not ready, then `source .venv/bin/activate` and `scons -u -j$(nproc) msgq/ipc_pyx.so msgq/visionipc/visionipc_pyx.so` or a full `scons -u -j$(nproc)`. Top-level SCons requires Qt `qmake` from `qttools5-dev-tools`.
++- Current handoff point for IMX415 bring-up: do not redesign the camera path yet. First build the missing native messaging extensions if needed, then run the full manager with `USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1`, and verify UI image/colors, `roadCameraState`, VisionIPC, modeld frame consumption, `modelV2`, frame drops, and app-level cadence.
++- If launching `system/manager/manager.py` directly fails with `ModuleNotFoundError: No module named 'cereal'`, rerun with the repository root on `PYTHONPATH`. `launch_chffrplus.sh` does `export PYTHONPATH="$PWD"` before `cd system/manager && ./manager.py`; direct root execution should use `PYTHONPATH="$PWD" system/manager/manager.py` or the launch wrapper.
++- Orange Pi build/bring-up on 2026-06-26: the copied `/home/d/sunnypilot-pc` tree on `d@orangepi.local` lacked `.git`, so manager needed a minimal `build.json` metadata shim. `tools/install_python_dependencies.sh`, `scons -u -j4 --minimal`, and direct `uv pip install opencv-python-headless==4.11.0.86` prepared the venv/build enough for camera testing.
++- Direct IMX415 road camera validation on 2026-06-26 succeeded with `timeout 15s env ROAD_CAM=11 NO_DM=1 IMX415_CAMERA_BACKEND=v4l2_nv12 IMX415_CAMERA_TIMING=1 PYTHONPATH="$PWD" python -m tools.webcam.camerad`. Output showed `CameraV4L2NV12 configured 1280x720, stride=1280, sizeimage=1382400`, `CameraAuto selected CameraV4L2NV12 for /dev/video11`, and continuous `roadCameraState` frames at the app's 20 Hz `Ratekeeper` cadence with copy/validate/requeue around `0.15-0.18 ms`.
++- The native Python V4L2 backend required two Linux ABI fixes on aarch64: `struct v4l2_format` must be 208 bytes with 4 bytes of padding after `type`, and `VIDIOC_STREAMON/STREAMOFF` must use `_IOW`, not `_IOWR`. Without these, Python sent wrong ioctl request numbers and RKISP rejected `G_FMT/S_FMT` or `STREAMON` with `EINVAL`.
++- After HDMI launch on 2026-06-26, `AI/step.md` records that full manager starts on `DISPLAY=:0`, `./ui` is visible as a desktop window, and `tools.webcam.camerad` runs beside it. Measured timing is camera producer-side only: kernel stream about 30 FPS, app publish about 20 FPS, copy/validate/requeue about `0.15-0.18 ms`. True camera-to-UI paint latency is not measured yet and is the next instrumentation step.
++- For the 30 ms camera-to-planner/UI target, current measured data does not prove the target and the present 20 Hz `webcamerad`/UI cadence is a likely bottleneck. The camera copy path is cheap; remaining target blockers are timestamped end-to-end measurement, modeld/RKNN inference time, modelV2/planner timing, UI paint timing, and a decision on 20 Hz vs 30 Hz producer/UI cadence.
++- Fast IMX415 producer update on 2026-06-26: `tools/webcam/camerad.py` now supports `IMX415_CAMERA_FPS`/`WEBCAM_FPS` and `WEBCAM_VIPC_BUFFERS`, defaults to 30 FPS and 40 VisionIPC buffers for this IMX415 path, uses monotonic `timestampSof`/`timestampEof`, and no longer hard-codes `Ratekeeper(20)` or fake `frame_id * 0.05s` timestamps. Orange Pi direct test with `IMX415_CAMERA_FPS=30` showed steady `33.33 ms` intervals, `fps=30.00`, `bytesused=1382400`, and copy/validate/requeue about `0.33-0.35 ms`.
++- DMA-BUF export probe on 2026-06-26: `tools/webcam/imx415_camera.py` gained `IMX415_CAMERA_DMABUF_EXPORT=1`, which calls `VIDIOC_EXPBUF` for each V4L2 capture buffer. Orange Pi `/dev/video11` exported fds `[11, 13, 15, 17]` and still streamed at about `30 FPS`. This validates kernel/RKISP DMA-BUF export only; VisionIPC/EGLImage/RKNN external-fd consumption is not implemented yet.
++- Next IMX415 latency measurement split: T1 is V4L2 kernel timestamp to VisionIPC send return in camerad; T2 is V4L2 kernel timestamp to modeld VisionIPC receive; T3 is V4L2 kernel timestamp to UI VisionIPC receive plus Qt/OpenGL paint. If T1 is high, optimize camerad/Python/VisionIPC send; if T2-T1 is high, inspect modeld reader scheduling; if T3-T1 is high, inspect UI render and consider EGLImage/direct import. Current code only logs the V4L2 timestamp in `imx415_camera.py`; `camerad.py` publishes synthetic monotonic SOF/EOF until real kernel timestamps are wired through.
++- IMX415 control discovery on 2026-06-26: `/dev/video11` (`rkisp_mainpath`) exposes only read-only volatile `pixel_rate` through simple V4L2 controls, so AWB/noise-reduction/sharpness profile controls are not available there. Writable controls are on `/dev/v4l-subdev2`: `exposure`, `analogue_gain`, `vertical_blanking`, `horizontal_flip`, and `vertical_flip`. Saved details in `AI/imx415_controls_latest.md`.
++- DMA-BUF terminology correction: the current IMX415 runtime is not zero-copy. `IMX415_CAMERA_DMABUF_EXPORT=1` exports V4L2 buffer fds once during buffer setup and keeps them open, but no VisionIPC/UI/modeld/RKNN consumer receives those fds yet. The active path still materializes tight NV12 bytes from the mmap payload and sends bytes into VisionIPC, so DMA-BUF is only a proven prerequisite/doorway, not the active transport.
++- External-fd implementation constraint: `/dev/video11` currently reports one-plane `NV12`, not two-plane `NV12M`; a correct EGL/VisionIPC external path should use one fd with Y offset 0 and UV offset 921600 for 1280x720. The existing VisionIPC architecture already passes fds to clients during buffer setup, then sends per-frame buffer indexes/timestamps, so the safer design is external-fd-backed `VisionBuf`s plus a V4L2 buffer lifetime/requeue policy, not per-frame fd passing with `plane=1`.
++- External-fd VisionIPC stage on 2026-06-27: `msgq_repo/msgq/visionipc` now has guarded external-fd-backed `VisionBuf` support, `VisionIpcServer::create_external_buffers_with_sizes`, Python `create_external_buffers_with_sizes(...)`, and Python `send_buffer_idx(...)`. `tools/webcam/camerad.py` can use this with `IMX415_VIPC_EXTERNAL_FDS=1`.
++- Orange Pi validation for the external-fd stage: `scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so` built successfully on the board; `.venv/bin/python -m pytest -q msgq_repo/msgq/visionipc/tests/test_visionipc.py::TestVisionIpc::test_send_external_buffer_index` passed; a short `/dev/video11` external-fd producer smoke test exported `[11, 13, 15, 17]` and published buffer indexes.
++- Important RKISP DMA-BUF finding: the `/dev/video11` DMA-BUF fds export successfully but fail CPU `mmap()` on this driver, so VisionBuf must support fd-only external buffers. Future UI should import with EGLImage and future modeld/RKNN should use fd/direct memory; do not assume `VisionBuf.addr` is valid for this camera fd.
++- V4L2 lifetime/requeue status: the current external-fd producer uses delayed QBUF only, not consumer ACKs. With the driver returning only 4 capture buffers, `IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES=1` held about 29-30 FPS, while delay 2 caused a 30/15 FPS alternation. True safe lifetime management still needs consumer release/ACK or another proven ownership policy.
+diff --git a/AI/questions.md b/AI/questions.md
+index ab361b7c..63bb741a 100644
+--- a/AI/questions.md
++++ b/AI/questions.md
+@@ -321,3 +321,116 @@ Questions asked about this repository, with short pointers to where the answer w
+ - Asked what about the IMX415 pipeline after `AI/step.md` was updated.
+   - Answer: updated `AI/MX415_PIPELINE.md` so the main architecture now shows the validated native NV12-first path through `CameraAuto`/`CameraV4L2NV12`; older `CameraMJPG`/OpenCV/PyAV sections are labeled legacy fallback context, and exact data-flow/copy/latency summaries now reflect native NV12 copy-first.
+   - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md`.
++
++- Asked what the next step is now that the camera side up to `/dev/video11` is understood.
++  - Answer: run the full sunnypilot app with `IMX415_CAMERA_BACKEND=v4l2_nv12` and timing enabled, then verify UI image, colors, `roadCameraState`, modeld frame consumption, `modelV2`, frame drops, and effective app-level cadence before changing FPS, DMA-BUF, RGA, or RKNN.
++  - Stored in: `AI/step.md` and `AI/MX415_PIPELINE.md`.
++
++- Reported full-manager launch failure: `ModuleNotFoundError: No module named 'msgq.ipc_pyx'`.
++  - Answer: this means the native msgq Cython extension is missing, not that `/dev/video11` or the IMX415 command is wrong. Build `msgq/ipc_pyx.so` and `msgq/visionipc/visionipc_pyx.so` with SCons after installing repo dependencies; top-level SCons also needs Qt `qmake`.
++  - Stored in: `AI/questions.md` and `AI/memory.md`.
++
++- Asked where the work stopped before continuing from `AI/MX415_PIPELINE.md`.
++  - Answer: camera kernel validation had succeeded for `/dev/video11` `1280x720 NV12` at about 30 FPS, `CameraV4L2NV12` was implemented as the preferred `CameraAuto` backend, and the next work item was full sunnypilot app validation; the immediate blocker reported afterward was missing native `msgq.ipc_pyx` build artifacts.
++  - Stored in: `AI/questions.md`, `AI/step.md`, and `AI/MX415_PIPELINE.md`.
++
++- Reported full-manager launch failure: `ModuleNotFoundError: No module named 'cereal'`.
++  - Answer: direct execution of `system/manager/manager.py` does not add the repository root to Python imports. The repo launcher exports `PYTHONPATH="$PWD"` before entering `system/manager`, so rerun with `PYTHONPATH="$PWD"` or through the launch wrapper; this is a launch environment issue, not a camera failure.
++  - Stored in: `AI/questions.md` and `AI/memory.md`.
++
++- After adding `PYTHONPATH="$PWD"`, reported the expected next failure: `ModuleNotFoundError: No module named 'msgq.ipc_pyx'`.
++  - Answer: `PYTHONPATH` is now correct; the missing piece is the compiled native messaging extension. `msgq_repo/SConscript` builds `msgq/ipc_pyx.so` and `msgq/visionipc/visionipc_pyx.so`; build those with SCons before rerunning the full IMX415 manager command.
++  - Stored in: `AI/questions.md` and `AI/memory.md`.
++
++- Asked to continue where the Orange Pi build/camera bring-up left off.
++  - Answer: completed `scons -u -j4 --minimal` on `d@orangepi.local`, added a copied-checkout `build.json` metadata shim, installed missing `opencv-python-headless`, fixed the Python V4L2 ioctl ABI for aarch64, and verified direct `tools.webcam.camerad` streaming from IMX415 `/dev/video11` through `CameraV4L2NV12` at 1280x720 tight NV12 with `roadCameraState` frames.
++  - Stored in: `tools/webcam/imx415_camera.py`, `AI/memory.md`, and `AI/decisions.md`.
++
++- Asked what is finished, what changed, and what the outcome is after launching sunnypilot UI on Orange Pi.
++  - Answer: native IMX415 `/dev/video11` capture is working through `CameraV4L2NV12`; sunnypilot manager and UI launch on the Orange Pi HDMI display; onboarding params were set to bypass terms/training; `webcamerad` runs with the UI. Remaining work is fullscreen/window sizing and deeper UI/model/onroad validation.
++  - Stored in: `AI/questions.md`.
++
++- Asked to update `AI/step.md` with the next step and how fast camera-to-UI took.
++  - Answer: updated `AI/step.md` to show the full HDMI manager run is done and direct `CameraV4L2NV12` producer timing is about 20 Hz app cadence with `0.15-0.18 ms` copy/validate/requeue after warmup. True camera-to-UI paint latency has not been measured yet; next step is instrumenting VisionIPC receive, Qt paint, modeld consume, `modelV2`, and overlay timing.
++  - Stored in: `AI/step.md` and `AI/memory.md`.
++
++- Asked whether the project can reach the discussed 30 ms target from camera to pathplanner/UI given 30 FPS kernel capture, 20 FPS webcamerad publish, and ~0.15-0.18 ms Python copy cost.
++  - Answer: not with the current measured stack as-is, because 20 Hz producer/UI cadence alone creates ~50 ms frame intervals. The target remains possible only after measuring full timestamps, deciding whether to move producer/UI cadence toward 30 Hz or synchronize better, and moving model inference to an RKNN path that fits the budget.
++  - Stored in: `AI/step.md` and `AI/questions.md`.
++
++- Asked to forget RKNN/model speed temporarily and make `/dev/video11 -> VisionIPC: VISION_STREAM_ROAD -> roadCameraState` fast first.
++  - Answer: changed `tools/webcam/camerad.py` so producer FPS is configurable, defaults to 30 FPS for the IMX415 fast path, uses 40 VisionIPC buffers, and publishes real monotonic `timestampSof`/`timestampEof` instead of hard-coded 20 Hz timestamps. Orange Pi direct validation with `IMX415_CAMERA_FPS=30` showed stable `33.33 ms` intervals and `30.00 FPS`.
++  - Stored in: `tools/webcam/camerad.py`, `AI/step.md`, and `AI/memory.md`.
++
++- Asked whether `RKISP -> V4L2 NV12 mmap -> copy -> VisionIPC` is done, successful, whether it broke the system, and whether to make it a backup point.
++  - Answer: yes, the copy-first `/dev/video11 -> VisionIPC -> roadCameraState` milestone is successful and manager/UI still launched in the tested Orange Pi session. Saved a timestamped patch backup at `AI/backups/imx415-copy-first-visionipc-20260626-213456.patch` and recorded the checkpoint in `AI/commit.md`.
++  - Stored in: `AI/commit.md`, `AI/questions.md`, and `AI/backups/imx415-copy-first-visionipc-20260626-213456.patch`.
++
++- Asked to implement `V4L2 mmap copy-first -> V4L2 DMA-BUF export -> VisionIPC/EGLImage fd path` and whether DMA-BUF/EGLImage will make the Orange Pi 5 system faster.
++  - Answer: implemented the first safe DMA-BUF step: `IMX415_CAMERA_DMABUF_EXPORT=1` now exports V4L2 capture buffers with `VIDIOC_EXPBUF`; Orange Pi `/dev/video11` returned DMA-BUF fds `[11, 13, 15, 17]` and still streamed at about 30 FPS. This validates kernel/RKISP DMA-BUF export, but VisionIPC/EGLImage/RKNN fd consumption is still future work.
++  - Stored in: `tools/webcam/imx415_camera.py`, `AI/step.md`, `AI/memory.md`, and `AI/decisions.md`.
++
++- Asked to create a status file showing only the current completed IMX415 path with done text in green.
++  - Answer: created `AI/status.md` with the current `/dev/video11 -> CameraV4L2NV12 -> webcamerad -> VisionIPC/roadCameraState -> modeld/UI -> overlays/HUD` path and green `DONE` marker.
++  - Stored in: `AI/status.md`.
++
++- Reported that `AI/status.md` text was still not showing green.
++  - Answer: changed `AI/status.md` from inline HTML styling to a `diff` fenced block with every completed line marked as added, which Markdown previews commonly render in green.
++  - Stored in: `AI/status.md`.
++
++- Asked to revert `AI/status.md` because the green/diff styling was confusing.
++  - Answer: restored `AI/status.md` to the clean plain current-path diagram without diff markers or HTML styling.
++  - Stored in: `AI/status.md`.
++
++- Asked whether two-buffer `NV12M` works with the IMX415 camera and Orange Pi 5.
++  - Answer: the Orange Pi probe listed `NM12`/NV12M-style support, so the hardware path likely can expose it, but the validated sunnypilot path today is one-payload `NV12` on `/dev/video11`, not two-buffer NV12M. Current `CameraV4L2NV12` requests `NV12`, expects `num_planes=1`, and would need a new guarded `CameraV4L2NV12M` path to request `NM12`, read Y plane 0 and UV plane 1, then copy or pass both DMA-BUF fds later.
++  - Stored in: `AI/questions.md`; implementation notes are in `AI/step.md` under "If NV12 later breaks and `/dev/video11` exposes `NV12M`".
++
++- Asked whether moving Python `webcamerad` to C++ would make the IMX415 hot path faster.
++  - Answer: yes, C++ would reduce jitter and overhead, especially for V4L2 ioctl/buffer handling and future DMA-BUF/EGLImage fd passing, but current Orange Pi measurements show the Python producer copy/validate/requeue path is already small, about `0.33-0.35 ms` at 30 Hz and sometimes `0.15-0.18 ms` after warmup. The next best step is end-to-end timestamp measurement; move to C++ when adding fd-backed VisionIPC/EGLImage or if logs show producer jitter/spikes.
++  - Stored in: `AI/questions.md`; timing evidence is in `AI/step.md`.
++
++- Asked whether splitting end-to-end latency into T1/T2/T3 makes sense: camera timestamp to VisionIPC publish, modeld receive, and UI render.
++  - Answer: yes. Use real `v4l2_buffer.timestamp` as the common origin and measure T1 as VisionIPC send return in camerad, T2 as modeld VisionIPC receive, and T3 as UI receive plus Qt/OpenGL paint. This separates producer cost, modeld reader/scheduling latency, and UI render latency. Current code must be adjusted because `imx415_camera.py` only logs the kernel timestamp and `camerad.py` currently publishes synthetic monotonic SOF/EOF.
++  - Stored in: `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
++
++- Asked whether the repo can have IMX415 ISP profiles for morning, daytime, evening, and night.
++  - Answer: yes, but first list the actual controls on the Orange Pi. Discovery showed `/dev/video11` exposes only read-only volatile `pixel_rate`; writable sensor controls are on `/dev/v4l-subdev2`: `exposure`, `analogue_gain`, `vertical_blanking`, `horizontal_flip`, and `vertical_flip`. AWB/noise-reduction/sharpness are not simple `/dev/video11 --set-ctrl` controls on this kernel.
++  - Stored in: `AI/imx415_controls_latest.md`, `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
++
++- Asked to audit what has been done so far.
++  - Answer: the working milestone is `/dev/video11 -> CameraV4L2NV12 -> webcamerad -> VisionIPC/roadCameraState` at 30 Hz with tight 1280x720 NV12, plus HDMI UI launch and DMA-BUF export proof. Not done yet: true T1/T2/T3 latency measurement, VisionIPC external-fd/EGLImage consumption, RKNN/direct-memory path, and actual ISP AWB/noise/sharpness controls.
++  - Stored in: `AI/questions.md`.
++
++- Asked what the speed would be at this stage compared with an old comma 3X.
++  - Answer: the repo's comma-style camera services expect `roadCameraState` at 20 Hz, about one frame every 50 ms, using native C++ `system/camerad` and Qualcomm/Spectra camera plumbing. The current Orange Pi IMX415 producer is verified at 30 Hz, about one frame every 33.3 ms, with Python copy/validate/requeue around `0.33-0.35 ms`. Orange Pi is faster in producer cadence at this stage, while comma 3X likely has lower producer overhead/jitter because it is native and hardware-integrated; true end-to-end latency still needs T1/T2/T3 measurement.
++  - Stored in: `AI/questions.md`.
++
++- Asked to make the current DMA-BUF-export-but-copy-first state a backup point.
++  - Answer: saved `AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch` and recorded it in `AI/commit.md` as a backup before VisionIPC external-fd/EGLImage work.
++  - Stored in: `AI/backups/imx415-dmabuf-export-copyfirst-20260627-003021.patch`, `AI/commit.md`, and `AI/questions.md`.
++
++- Clarified that DMA-BUF export proves the door exists but does not mean zero-copy is active.
++  - Answer: agreed and updated `AI/status.md`/`AI/memory.md`. The fds are exported and kept open during buffer setup, but no consumer uses them. The active path is still mmap payload to tight NV12 bytes to VisionIPC memcpy; VisionIPC external-fd, EGLImage import, and RKNN direct fd input remain not done.
++  - Stored in: `AI/status.md`, `AI/memory.md`, and `AI/questions.md`.
++
++- Proposed per-frame DMA-BUF fd passing code and asked to test/use it on Orange Pi.
++  - Answer: inspected VisionIPC and tested the current format. The pasted two-fd `NV12M` style is not correct for the current `/dev/video11`, which reports one-plane `NV12`; use one fd with UV offset, not `plane=1`. Existing VisionIPC already passes fds during buffer setup and per-frame packets carry index/timestamps, so the safer implementation is external-fd-backed `VisionBuf`s plus buffer lifetime/requeue handling. Orange Pi export rerun while HDMI manager/UI was active failed with `/dev/video11` busy, so do not kill the running stack without explicit request.
++  - Stored in: `AI/step.md`, `AI/memory.md`, and `AI/questions.md`.
++
++- Asked to retry the Orange Pi DMA-BUF export test and restore the UI.
++  - Answer: after reconnecting, the export probe succeeded again: `/dev/video11` opened as 1280x720 one-plane NV12, exported DMA-BUF fds `[11, 13, 15, 17]`, and streamed at about 30 FPS with copy/validate/requeue around `0.33-0.35 ms` after warmup. Manager kept clearing/ignoring `IsDriverViewEnabled` for child startup, so direct `tools.webcam.camerad` and `selfdrive/ui/ui` were launched; both processes are running and the IMX415 stream is active.
++  - Stored in: `AI/questions.md`.
++
++- Asked to update `AI/status.md`, keeping the old diagram and placing the new result below it.
++  - Answer: appended the latest Orange Pi retry result below the existing current-path diagram, including one-plane NV12, DMA-BUF export success, direct webcamerad/UI launch, copy-first active path, not-done zero-copy items, and the correct future one-fd NV12 zero-copy shape.
++  - Stored in: `AI/status.md` and `AI/questions.md`.
++
++- Asked to make the latest old-vs-new status as a new backup point.
++  - Answer: saved `AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch` and recorded the checkpoint in `AI/commit.md`.
++  - Stored in: `AI/backups/imx415-current-status-dmabuf-retry-ui-direct-20260627-035345.patch`, `AI/commit.md`, and `AI/questions.md`.
++
++- Asked to build the future zero-copy foundation: external-fd-backed `VisionBuf`, VisionIPC fd handoff during startup, and V4L2 buffer lifetime/requeue handling.
++  - Answer: added guarded external-fd VisionIPC support in `msgq_repo/msgq/visionipc`, Python APIs to create external buffers and send buffer indexes, and `IMX415_VIPC_EXTERNAL_FDS=1` in `tools/webcam/camerad.py`. Orange Pi build and external-fd unit test passed. `/dev/video11` external-fd producer smoke test ran and held about 29-30 FPS with requeue delay 1.
++  - Important result: `/dev/video11` DMA-BUF fds export but fail CPU `mmap()`, so this must be fd-only for future EGLImage/RKNN import. UI EGLImage, RKNN direct fd input, and consumer ACK/release are still not done.
++  - Stored in: `AI/status.md`, `AI/step.md`, `AI/memory.md`, and `AI/decisions.md`.
+diff --git a/AI/step.md b/AI/step.md
+index 444b0feb..74ef2876 100644
+--- a/AI/step.md
++++ b/AI/step.md
+@@ -34,7 +34,12 @@ DONE: /dev/video11 accepts 1280x720 NV12.
+ DONE: 1280x720 NV12 is tight: 1382400 bytes.
+ DONE: kernel/V4L2 mmap streaming is stable at about 30 FPS.
+ DONE: CameraV4L2NV12 exists in tools/webcam/imx415_camera.py.
+-NEXT: run full sunnypilot with IMX415_CAMERA_BACKEND=v4l2_nv12 and check UI/model path.
++DONE: CameraV4L2NV12 direct webcamerad run publishes roadCameraState frames.
++DONE: Full sunnypilot manager launches on Orange Pi HDMI display.
++DONE: UI window is visible on X display :0 and webcamerad runs beside it.
++DONE: Fast producer run reaches 30 Hz from /dev/video11 to VisionIPC/roadCameraState with IMX415_CAMERA_FPS=30.
++DONE: /dev/video11 V4L2 buffers export DMA-BUF fds with VIDIOC_EXPBUF.
++NEXT: add a guarded VisionIPC/EGLImage fd-consumer path; keep copy-first as fallback.
+ ```
+ 
+ ## Verified `/dev/video11` Result
+@@ -136,51 +141,369 @@ No stride repack is needed for this tested mode because bytesperline == width.
+ 
+ The current sunnypilot webcam camerad still has a 20 Hz `Ratekeeper`, so the full app may publish/send at 20 FPS unless that cadence is intentionally changed later. The kernel camera path itself has now proven 30 FPS at 720p NV12.
+ 
+-## Next Step: Full Sunnypilot Native-Camera Run
++## Full Sunnypilot HDMI Run
+ 
+-Run this on the Orange Pi:
++This was run on the Orange Pi HDMI desktop:
+ 
+ ```bash
++DISPLAY=:0 \
++XAUTHORITY=/run/user/1000/gdm/Xauthority \
++XDG_RUNTIME_DIR=/run/user/1000 \
+ USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 \
+ IMX415_CAMERA_BACKEND=v4l2_nv12 \
+ IMX415_CAMERA_TIMING=1 \
++PYTHONPATH="$PWD" \
+ system/manager/manager.py
+ ```
+ 
+-Expected startup line from the native backend:
++Before launch, onboarding was bypassed by setting:
++
++```text
++HasAcceptedTerms = current TermsVersion
++CompletedTrainingVersion = current TrainingVersion
++OpenpilotEnabledToggle = true
++IsDriverViewEnabled = true
++```
++
++Verified running processes:
++
++```text
++system/manager/manager.py
++./ui
++tools.webcam.camerad
++system.logmessaged
++selfdrive.pandad.pandad
++system.hardware.hardwared
++system.statsd
++```
++
++X11 confirmed a visible UI window:
++
++```text
++"ui" 800x420 on DISPLAY=:0
++```
++
++The UI is currently a desktop window, not fullscreen. `wmctrl`/`xdotool` were not installed on the Orange Pi, so fullscreen/window control was not forced from SSH.
++
++## Direct Camera-To-VisionIPC Timing Result
++
++Direct camera run:
++
++```bash
++timeout 15s env ROAD_CAM=11 NO_DM=1 \
++IMX415_CAMERA_BACKEND=v4l2_nv12 \
++IMX415_CAMERA_TIMING=1 \
++PYTHONPATH="$PWD" \
++python -m tools.webcam.camerad
++```
++
++Verified startup lines:
+ 
+ ```text
+ CameraV4L2NV12 configured 1280x720, stride=1280, sizeimage=1382400
+ CameraAuto selected CameraV4L2NV12 for /dev/video11
++Starting listener for: camerad
++```
++
++Observed direct `webcamerad` timing before the fast-producer change:
++
++```text
++first frame wait: about 80 ms
++steady frame interval: about 50.0 ms
++computed app FPS: about 20.0
++bytesused: 1382400
++copy/validate/requeue: about 0.15-0.18 ms after warmup
++```
++
++Fast producer run:
++
++```bash
++timeout 12s env ROAD_CAM=11 NO_DM=1 \
++IMX415_CAMERA_BACKEND=v4l2_nv12 \
++IMX415_CAMERA_TIMING=1 \
++IMX415_CAMERA_FPS=30 \
++PYTHONPATH="$PWD" \
++python -m tools.webcam.camerad
++```
++
++Observed fast-producer timing:
++
++```text
++webcamerad configured fps=30, vipc_buffers=40
++steady frame interval: about 33.33 ms
++computed app FPS: about 30.00
++bytesused: 1382400
++copy/validate/requeue: about 0.33-0.35 ms after warmup
+ ```
+ 
+-Expected timing pattern:
++Meaning:
++
++```text
++/dev/video11 -> Python V4L2 mmap -> tight NV12 copy -> VisionIPC send works.
++The kernel can stream 30 FPS and webcamerad can now publish at 30 FPS with IMX415_CAMERA_FPS=30.
++The measured Python copy/validate/requeue cost is still small, roughly 0.33-0.35 ms at 30 FPS after warmup.
++```
++
++## Camera-To-UI Latency Status
++
++Do not claim a real camera-to-UI latency number yet.
++
++What is measured:
+ 
+ ```text
+-interval around 33 ms if the backend reads every kernel frame
+-interval around 50 ms if app-level Ratekeeper throttles effective publishing to 20 Hz
+-bytesused 1382400
+-copy/validate/requeue should stay small
++Kernel V4L2 stream cadence: about 33.3 ms per frame at 30 FPS.
++Sunnypilot webcamerad publish cadence before fast mode: about 50.0 ms per frame at 20 FPS.
++Sunnypilot webcamerad publish cadence with IMX415_CAMERA_FPS=30: about 33.3 ms per frame at 30 FPS.
++Camera userspace copy/validate/requeue: about 0.33-0.35 ms after warmup at 30 FPS.
++UI process: running and visible on HDMI.
++webcamerad process: running beside UI.
+ ```
+ 
+-Check during the run:
++What is not measured yet:
+ 
+ ```text
+-UI shows road image.
+-Colors look correct.
+-No repeated/stale frames.
+-roadCameraState publishes.
+-modeld consumes frames.
+-modelV2 publishes.
+-Frame drops are not climbing.
++capture timestamp -> VisionIPC receive in UI
++VisionIPC receive -> Qt paint
++capture timestamp -> visible HDMI pixel
++modeld frame consume time
++modelV2 publish time
++AI overlay paint time
+ ```
+ 
+-If the native backend fails, `IMX415_CAMERA_BACKEND=v4l2_nv12` should fail loudly. For temporary fallback only:
++Current honest answer:
++
++```text
++Camera-to-VisionIPC producer path is working at 30 Hz app cadence when IMX415_CAMERA_FPS=30 is set.
++True camera-to-UI latency is still unmeasured.
++The next step is instrumentation, not guessing.
++```
++
++## Next Latency Split To Measure
++
++Measure these three latencies separately using the real V4L2 kernel timestamp from `v4l2_buffer.timestamp` as the camera origin.
++
++```text
++T1: camera kernel timestamp
++    -> VisionIPC send returns in camerad
++
++T2: camera kernel timestamp
++    -> modeld receives the VisionIPC frame
++
++T3: camera kernel timestamp
++    -> UI receives the VisionIPC frame and completes Qt/OpenGL paint
++```
++
++How to read the results:
++
++```text
++If T1 is high:
++  camerad producer path is slower than expected.
++  This includes V4L2 dequeue/copy/requeue, Python overhead, and VisionIPC send cost.
++
++If T2 - T1 is high:
++  modeld reader side or process scheduling is late.
++  The producer may be fine, but modeld is not waking up or consuming fast enough.
++
++If T3 - T1 is high:
++  UI receive/render path is late.
++  This is where EGLImage/direct GPU import may help after correctness is proven.
++```
++
++Important current-code detail:
++
++```text
++tools/webcam/imx415_camera.py currently prints the V4L2 kernel timestamp only in timing logs.
++tools/webcam/camerad.py currently publishes synthetic monotonic timestampSof/timestampEof.
++For true T1/T2/T3 measurement, wire the V4L2 timestamp through the frame metadata or add matched frame-id timing logs in camerad, modeld, and UI.
++```
++
++## IMX415 ISP / Sensor Control Discovery
++
++Discovery was run on the Orange Pi and saved in `AI/imx415_controls_latest.md`.
++
++Result:
++
++```text
++/dev/video11 exposes only read-only volatile pixel_rate through simple V4L2 controls.
++/dev/video11 does not expose writable white_balance_auto_preset, noise_reduction_mode, or sharpness controls.
++Writable sensor controls are on /dev/v4l-subdev2.
++```
++
++Writable `/dev/v4l-subdev2` controls:
++
++```text
++exposure: min=4 max=2242 default=2242 current=2025
++analogue_gain: min=0 max=240 default=0 current=75
++vertical_blanking: min=58 max=30575 default=58 current=58
++horizontal_flip: bool default=0 current=0
++vertical_flip: bool default=0 current=0
++```
++
++Profile implication:
++
++```text
++Morning/day/evening/night profiles can be added safely for exposure/gain style tuning.
++AWB, noise reduction, and sharpness are not simple /dev/video11 --set-ctrl controls on this kernel.
++Those require deeper Rockchip ISP/IQ tuning work later, likely around rkisp input params/IQ tooling.
++```
++
++## DMA-BUF / EGLImage Status
++
++Target from `AI/BRAIN.md`:
++
++```text
++RKISP
++-> V4L2
++-> DMA-BUF NV12/NV12M
++-> VisionIPC / EGLImage
++```
++
++Current implementation status:
++
++```text
++DONE: V4L2 mmap copy-first path works.
++DONE: V4L2 buffers can be exported as DMA-BUF fds with VIDIOC_EXPBUF.
++NOT DONE: VisionIPC does not yet consume external V4L2 DMA-BUF fds.
++NOT DONE: UI does not yet import the IMX415 V4L2 DMA-BUF as EGLImage.
++NOT DONE: RKNN does not yet consume the V4L2 DMA-BUF directly.
++```
++
++Validation command on Orange Pi:
+ 
+ ```bash
+-USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 \
+-IMX415_CAMERA_BACKEND=mjpg \
+-system/manager/manager.py
++timeout 6s env ROAD_CAM=11 NO_DM=1 \
++IMX415_CAMERA_BACKEND=v4l2_nv12 \
++IMX415_CAMERA_FPS=30 \
++IMX415_CAMERA_TIMING=1 \
++IMX415_CAMERA_DMABUF_EXPORT=1 \
++PYTHONPATH="$PWD" \
++python -m tools.webcam.camerad
++```
++
++Observed:
++
++```text
++CameraV4L2NV12 exported DMA-BUF fds: [11, 13, 15, 17]
++steady frame interval: about 33.33 ms
++computed app FPS: about 30.00
++bytesused: 1382400
++copy/validate/requeue: about 0.15-0.17 ms after warmup in this run
++```
++
++Meaning:
++
++```text
++The kernel/RKISP side supports DMA-BUF export.
++The active frame transport is still copy-first because Python VisionIPC sends bytes.
++DMA-BUF/EGLImage can reduce future CPU/memory copies, but the current measured copy cost is already small.
++The bigger value is enabling UI/model/RKNN to share the same hardware buffer later.
++```
++
++Important implementation constraints:
++
++```text
++/dev/video11 currently reports NV12 with Number of planes: 1.
++So the current DMA-BUF shape is one fd per frame buffer:
++  fd + offset 0 for Y
++  same fd + offset 921600 for interleaved UV
++
++Do not use plane=1 unless we first switch to NM12/NV12M and validate two-plane capture.
++Do not close producer fds immediately after send; V4L2 owns the buffers and consumers need stable duplicated fds.
++Do not requeue a V4L2 buffer while UI/modeld/RKNN might still read it, or the kernel can overwrite the frame.
++```
++
++Why the pasted per-frame `SCM_RIGHTS` sketch is not the best fit for this repo:
++
++```text
++VisionIPC already passes fds to clients during buffer setup.
++Normal per-frame VisionIPC messages send only buffer index + timestamps.
++The cleaner path is to make VisionIPC buffers wrap/import external V4L2 DMA-BUF fds,
++then keep the existing per-frame packet/index flow.
++```
++
++Orange Pi check on 2026-06-27:
++
++```text
++v4l2-ctl -d /dev/video11 --get-fmt-video confirmed:
++  Pixel Format: NV12
++  Number of planes: 1
++  Size Image: 1382400
++
++Rerunning the export probe while the HDMI manager/UI was up failed with:
++  OSError: [Errno 16] Device or resource busy
++
++Do not kill the running manager/UI just for this probe unless explicitly requested.
++```
++
++Next guarded implementation stages:
++
++```text
++1. Add VisionBuf support for external fds with one-fd NV12 metadata.
++2. Add VisionIPC server setup for external V4L2 fd-backed buffers, env-gated and disabled by default.
++3. Add safe frame-id/timestamp handling for external buffers without relying on an appended frame-id word.
++4. Add a buffer lifetime/requeue policy so V4L2 does not overwrite frames still in use.
++5. Add a UI/EGLImage import proof for the one-fd NV12 buffer.
++6. Only after UI proof, connect model/RKNN memory import.
++7. Keep fallback: IMX415_CAMERA_BACKEND=v4l2_nv12 copy-first must keep working.
++```
++
++## Can We Reach The 30 ms Camera-To-Planner/UI Target?
++
++Short answer:
++
++```text
++Current measured stack: not proven, and probably not yet.
++Target architecture: possible, but only after timing instrumentation and RKNN/model/UI work.
++```
++
++Why the current stack is not enough yet:
++
++```text
++Kernel camera can supply frames every ~33.3 ms at 30 FPS.
++webcamerad can now publish at 30 Hz with IMX415_CAMERA_FPS=30, so the producer interval is ~33.3 ms.
++UI also runs at 20 Hz, so visible paint can add up to another frame interval if unsynchronized.
++Current Python copy cost is still small at ~0.33-0.35 ms in 30 Hz mode, but that is only one small part.
++modeld, modelV2 publish, planner consume, and UI paint latency are not measured yet.
++```
++
++Important distinction:
++
++```text
++Frame interval is not the same as processing latency.
++At 20 Hz, the system can process a frame quickly after it receives one, but the newest available frame may already be up to ~50 ms old.
++For a hard under-30 ms camera-to-planner/UI goal, the producer/UI/model cadence must move beyond the current 20 Hz bottleneck or be tightly synchronized.
++```
++
++Rough target budget for under 30 ms:
++
++```text
++camera dequeue + copy/send: 1-3 ms
++VisionIPC receive + image transform: 2-5 ms
++RKNN vision + policy inference: 10-17 ms
++model parse + modelV2 publish: 1-3 ms
++planner consume: 1-3 ms
++UI receive + paint: 4-8 ms
++total target: about 19-39 ms depending on model/UI cost
++```
++
++What must change or be proven:
++
++```text
++1. Measure capture timestamp -> modeld receive.
++2. Measure modeld receive -> modelV2 publish.
++3. Measure modelV2 publish -> planner consume.
++4. Measure camera frame -> UI VisionIPC receive -> Qt paint.
++5. Keep IMX415_CAMERA_FPS=30 for fast producer testing, unless a consumer drops frames.
++6. Move vision/policy inference to RKNN and prove it runs inside the budget.
++7. Only then optimize DMA-BUF/RGA/EGLImage if copies become measurable bottlenecks.
++```
++
++Current conclusion:
++
++```text
++The /dev/video11 -> VisionIPC -> roadCameraState producer path is no longer the big blocker.
++The main blockers for 30 ms are cadence, model inference, and UI/planner timing.
++Do not claim the 30 ms target until the timestamps above are logged on the Orange Pi.
+ ```
+ 
+ ## Re-run `/dev/video11` Verification
+@@ -287,18 +610,22 @@ For 20 FPS, `interval` should be close to `50 ms`. For 30 FPS, it should be clos
+ 
+ This is the active first path.
+ 
+-Next steps:
++Status:
+ 
+ ```text
+ 1. CameraV4L2NV12 exists.
+ 2. /dev/video11 accepts V4L2 NV12 at 1280x720.
+ 3. Kernel/V4L2 stream test shows about 30 FPS.
+ 4. Frame byte size is verified: 1382400 bytes.
+-5. Next: run sunnypilot with IMX415_CAMERA_BACKEND=v4l2_nv12.
+-6. Check UI colors, roadCameraState, modeld frame age, modelV2, and frame drops.
+-7. Decide later whether app-level camera cadence should remain 20 Hz or move toward 30 Hz after model/RKNN timing is known.
++5. Direct webcamerad run publishes roadCameraState from CameraV4L2NV12.
++6. Fast webcamerad run publishes at 30 FPS with IMX415_CAMERA_FPS=30.
++7. Full manager launches UI on Orange Pi HDMI display.
++8. webcamerad runs beside UI when IsDriverViewEnabled is true.
++9. Next: measure UI/model latency and verify road image/colors/overlays.
+ ```
+ 
++The producer cadence is now configurable. Use `IMX415_CAMERA_FPS=30` for fast IMX415 producer testing. If a consumer starts dropping frames, fall back to `IMX415_CAMERA_FPS=20` while measuring the slow stage.
++
+ ## Other Format Paths Are Fallbacks Only
+ 
+ `NV12M`, packed YUV, and MJPG are not the first path now because `1280x720 NV12` is validated.
+@@ -402,10 +729,12 @@ Do the work in this order:
+ 
+ ```text
+ 1. Camera correctness:
+-   run full sunnypilot with CameraV4L2NV12 and verify UI/model correctness.
++   DONE for producer startup: CameraV4L2NV12 runs and UI launches on HDMI.
++   STILL NEEDED: visually verify image colors/framing and no stale frames.
+ 
+ 2. Camera timing:
+-   log capture wait, conversion/copy, VisionIPC send, and frame drops.
++   PARTIAL: copy/validate/requeue is about 0.15-0.18 ms at 20 Hz publish cadence.
++   STILL NEEDED: log VisionIPC send/receive age and UI paint latency.
+ 
+ 3. Model timing:
+    remove unnecessary every-other-frame inference only after RKNN can sustain 20 Hz.
+@@ -434,3 +763,54 @@ UI receive + paint overlay: 4-8 ms target
+ ```
+ 
+ Current checkout should not be claimed under 30 ms until measured on Orange Pi 5. The current OpenCV/PyAV MJPG path and 10 Hz model output are bring-up behavior, not the final performance path.
++
++## External-Fd VisionIPC Stage
++
++Done now:
++
++```text
++V4L2 DMA-BUF fd
++-> external-fd-backed VisionBuf
++-> VisionIPC startup handshake shares fd metadata
++-> per-frame VisionIPC packet sends buffer index + timestamps
++```
++
++Validation:
++
++```text
++Orange Pi build: PASS
++Target: scons -u msgq_repo/msgq/visionipc/visionipc_pyx.so
++
++VisionIPC external fd test: PASS
++Target: .venv/bin/python -m pytest -q msgq_repo/msgq/visionipc/tests/test_visionipc.py::TestVisionIpc::test_send_external_buffer_index
++
++/dev/video11 external-fd producer smoke test: PASS
++Target command used IMX415_VIPC_EXTERNAL_FDS=1 and IMX415_CAMERA_TIMING=1.
++```
++
++Measured/observed:
++
++```text
++/dev/video11 exported fds: [11, 13, 15, 17]
++format: 1280x720 one-plane NV12
++bytesused: 1382400
++requeue delay 1: about 29-30 FPS
++requeue delay 2: bad with 4 buffers, alternates around 30 FPS / 15 FPS
++```
++
++Important correction:
++
++```text
++The V4L2 DMA-BUF fd is exportable but not CPU-mmapable on this RKISP driver.
++VisionBuf must allow fd-only external buffers.
++Do not build the future UI/model path assuming buf.addr is valid for this camera fd.
++```
++
++What remains next:
++
++```text
++1. Add UI EGLImage import for fd-only external VisionBuf.
++2. Add modeld/RKNN fd/direct-memory input.
++3. Add consumer release/ACK or another safe ownership policy before treating V4L2 QBUF lifetime as solved.
++4. Keep copy-first path as the stable fallback.
++```
+diff --git a/msgq_repo b/msgq_repo
+--- a/msgq_repo
++++ b/msgq_repo
+@@ -1 +1 @@
+-Subproject commit e40720fb5d325bccf358c647630eda619a01a948
++Subproject commit e40720fb5d325bccf358c647630eda619a01a948-dirty
+diff --git a/tools/webcam/camerad.py b/tools/webcam/camerad.py
+index 26a27386..b4cf1da4 100755
+--- a/tools/webcam/camerad.py
++++ b/tools/webcam/camerad.py
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env python3
+ import threading
+ import os
++import time
+ from collections import namedtuple
+ 
+ from msgq.visionipc import VisionIpcServer, VisionStreamType
+@@ -11,6 +12,9 @@ from openpilot.common.realtime import Ratekeeper
+ 
+ WIDE_CAM = os.getenv("WIDE_CAM")
+ NO_DM = os.getenv("NO_DM") is not None
++CAMERA_FPS = float(os.getenv("IMX415_CAMERA_FPS", os.getenv("WEBCAM_FPS", "30")))
++VIPC_BUFFER_COUNT = int(os.getenv("WEBCAM_VIPC_BUFFERS", "40"))
++USE_EXTERNAL_FDS = os.getenv("IMX415_VIPC_EXTERNAL_FDS") is not None
+ CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "cam_id"])
+ CAMERAS = [
+   CameraType("roadCameraState", VisionStreamType.VISION_STREAM_ROAD, os.getenv("ROAD_CAM", "11")),
+@@ -32,8 +36,11 @@ class Camerad:
+   def __init__(self):
+     self.pm = messaging.PubMaster([c.msg_name for c in CAMERAS])
+     self.vipc_server = VisionIpcServer("camerad")
++    self.frame_period_ns = int(1e9 / CAMERA_FPS)
++    print(f"webcamerad configured fps={CAMERA_FPS:g}, vipc_buffers={VIPC_BUFFER_COUNT}")
+ 
+     self.cameras = []
++    self.external_streams = {}
+     for c in CAMERAS:
+       cam_device = camera_device(c.cam_id)
+       print(f"opening {c.msg_name} at {cam_device}")
+@@ -41,16 +48,50 @@ class Camerad:
+         print(f"warning: road camera is {cam_device}; project IMX415 target is /dev/video11")
+       cam = CameraAuto(c.msg_name, c.stream_type, cam_device)
+       self.cameras.append(cam)
+-      self.vipc_server.create_buffers(c.stream_type, 20, cam.W, cam.H)
++
++      external_spec = cam.external_buffer_specs() if USE_EXTERNAL_FDS and hasattr(cam, "external_buffer_specs") else None
++      if external_spec is not None:
++        self.external_streams[c.stream_type] = external_spec
++        self.vipc_server.create_external_buffers_with_sizes(
++          c.stream_type,
++          external_spec["fds"],
++          external_spec["width"],
++          external_spec["height"],
++          external_spec["size"],
++          external_spec["stride"],
++          external_spec["uv_offset"],
++        )
++        print(f"{c.msg_name}: using guarded VisionIPC external DMA-BUF path with {len(external_spec['fds'])} buffers")
++      else:
++        self.vipc_server.create_buffers(c.stream_type, VIPC_BUFFER_COUNT, cam.W, cam.H)
+ 
+     self.vipc_server.start_listener()
+ 
+   def _send_yuv(self, yuv, frame_id, pub_type, yuv_type):
+-    eof = int(frame_id * 0.05 * 1e9)
+-    self.vipc_server.send(yuv_type, yuv, frame_id, eof, eof)
++    eof = time.monotonic_ns()
++    sof = max(0, eof - self.frame_period_ns)
++    self.vipc_server.send(yuv_type, yuv, frame_id, sof, eof)
++    dat = messaging.new_message(pub_type, valid=True)
++    msg = {
++      "frameId": frame_id,
++      "timestampSof": sof,
++      "timestampEof": eof,
++      "transform": [1.0, 0.0, 0.0,
++                    0.0, 1.0, 0.0,
++                    0.0, 0.0, 1.0]
++    }
++    setattr(dat, pub_type, msg)
++    self.pm.send(pub_type, dat)
++
++  def _send_external_idx(self, buffer_index, frame_id, pub_type, yuv_type):
++    eof = time.monotonic_ns()
++    sof = max(0, eof - self.frame_period_ns)
++    self.vipc_server.send_buffer_idx(yuv_type, buffer_index, frame_id, sof, eof)
+     dat = messaging.new_message(pub_type, valid=True)
+     msg = {
+       "frameId": frame_id,
++      "timestampSof": sof,
++      "timestampEof": eof,
+       "transform": [1.0, 0.0, 0.0,
+                     0.0, 1.0, 0.0,
+                     0.0, 0.0, 1.0]
+@@ -59,7 +100,14 @@ class Camerad:
+     self.pm.send(pub_type, dat)
+ 
+   def camera_runner(self, cam):
+-    rk = Ratekeeper(20, None)
++    rk = Ratekeeper(CAMERA_FPS, None)
++    if cam.stream_type in self.external_streams and hasattr(cam, "read_external_frames"):
++      for frame in cam.read_external_frames():
++        self._send_external_idx(frame.buffer_index, cam.cur_frame_id, cam.cam_type_state, cam.stream_type)
++        cam.cur_frame_id += 1
++        rk.keep_time()
++      return
++
+     for yuv in cam.read_frames():
+       validate_tight_nv12(yuv, cam.W, cam.H, cam.cam_type_state)
+       self._send_yuv(yuv, cam.cur_frame_id, cam.cam_type_state, cam.stream_type)
+diff --git a/tools/webcam/imx415_camera.py b/tools/webcam/imx415_camera.py
+index 348e5622..49310f2e 100644
+--- a/tools/webcam/imx415_camera.py
++++ b/tools/webcam/imx415_camera.py
+@@ -17,6 +17,14 @@ Useful environment variables:
+   prints dequeue wait, inter-frame FPS, copy cost, payload size and kernel timestamp.
+ - IMX415_DUMP_FRAMES_DIR=/path
+   dumps a few raw NV12 frames and luma PGM previews for layout inspection.
++- IMX415_CAMERA_DMABUF_EXPORT=1
++  exports each V4L2 capture buffer with VIDIOC_EXPBUF and logs the DMA-BUF fds.
++  This validates the next zero-copy milestone without changing the working
++  copy-first VisionIPC send path yet.
++- IMX415_VIPC_EXTERNAL_FDS=1
++  exports V4L2 DMA-BUF fds for a guarded VisionIPC external-fd path. This is
++  experimental because V4L2 requeue is delayed by frame count, not by UI/modeld
++  consumer acknowledgements yet.
+ """
+ 
+ import os
+@@ -24,11 +32,15 @@ import ctypes
+ import fcntl
+ import mmap
+ import time
++from collections import namedtuple
+ from pathlib import Path
+ 
+ from openpilot.tools.webcam.camera import CameraMJPG
+ 
+ 
++ExternalV4L2Frame = namedtuple("ExternalV4L2Frame", ["buffer_index", "bytesused", "kernel_timestamp_ns"])
++
++
+ def expected_nv12_size(width, height):
+   """Return the byte count for tight NV12: full Y plane plus half-size UV plane."""
+   return width * height * 3 // 2
+@@ -108,6 +120,10 @@ def _ior(ioctl_type, nr, struct_type):
+   return _ioc(2, ioctl_type, nr, ctypes.sizeof(struct_type))
+ 
+ 
++def _iow(ioctl_type, nr, struct_type):
++  return _ioc(1, ioctl_type, nr, ctypes.sizeof(struct_type))
++
++
+ def _iowr(ioctl_type, nr, struct_type):
+   return _ioc(3, ioctl_type, nr, ctypes.sizeof(struct_type))
+ 
+@@ -165,6 +181,9 @@ class V4L2FormatUnion(ctypes.Union):
+ class V4L2Format(ctypes.Structure):
+   _fields_ = [
+     ("type", ctypes.c_uint32),
++    # On aarch64, the kernel aligns the v4l2_format union to 8 bytes. Keep
++    # sizeof(struct v4l2_format) at 208 so ioctl request numbers match.
++    ("_padding", ctypes.c_uint32),
+     ("fmt", V4L2FormatUnion),
+   ]
+ 
+@@ -180,6 +199,19 @@ class V4L2RequestBuffers(ctypes.Structure):
+   ]
+ 
+ 
++class V4L2ExportBuffer(ctypes.Structure):
++  """Descriptor for VIDIOC_EXPBUF, exporting a queued V4L2 buffer as DMA-BUF."""
++
++  _fields_ = [
++    ("type", ctypes.c_uint32),
++    ("index", ctypes.c_uint32),
++    ("plane", ctypes.c_uint32),
++    ("flags", ctypes.c_uint32),
++    ("fd", ctypes.c_int32),
++    ("reserved", ctypes.c_uint32 * 11),
++  ]
++
++
+ class Timeval(ctypes.Structure):
+   _fields_ = [
+     ("tv_sec", ctypes.c_long),
+@@ -262,10 +294,11 @@ VIDIOC_QUERYCAP = _ior("V", 0, V4L2Capability)
+ VIDIOC_S_FMT = _iowr("V", 5, V4L2Format)
+ VIDIOC_REQBUFS = _iowr("V", 8, V4L2RequestBuffers)
+ VIDIOC_QUERYBUF = _iowr("V", 9, V4L2Buffer)
++VIDIOC_EXPBUF = _iowr("V", 16, V4L2ExportBuffer)
+ VIDIOC_QBUF = _iowr("V", 15, V4L2Buffer)
+ VIDIOC_DQBUF = _iowr("V", 17, V4L2Buffer)
+-VIDIOC_STREAMON = _iowr("V", 18, ctypes.c_int)
+-VIDIOC_STREAMOFF = _iowr("V", 19, ctypes.c_int)
++VIDIOC_STREAMON = _iow("V", 18, ctypes.c_int)
++VIDIOC_STREAMOFF = _iow("V", 19, ctypes.c_int)
+ 
+ 
+ class CameraV4L2NV12:
+@@ -291,9 +324,16 @@ class CameraV4L2NV12:
+     # an opaque kernel call.
+     self.fd = os.open(str(camera_id), os.O_RDWR | os.O_NONBLOCK)
+     self.buffers = []
++    self.dmabuf_fds = []
+     self.streaming = False
+     self.last_dequeue_t = None
+     self.frame_dumper = CameraFrameDumper(cam_type_state)
++    self.external_vipc = os.getenv("IMX415_VIPC_EXTERNAL_FDS") is not None
++    self.export_dmabuf = os.getenv("IMX415_CAMERA_DMABUF_EXPORT") is not None or self.external_vipc
++    self.buffer_count = int(os.getenv("IMX415_V4L2_BUFFERS", "4"))
++    if self.external_vipc:
++      requeue_delay = int(os.getenv("IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES", "1"))
++      self.buffer_count = max(self.buffer_count, requeue_delay + 2)
+ 
+     try:
+       self._configure_format()
+@@ -355,7 +395,7 @@ class CameraV4L2NV12:
+   def _request_buffers(self):
+     """Allocate mmap capture buffers and queue them before streaming starts."""
+     req = V4L2RequestBuffers()
+-    req.count = 4
++    req.count = self.buffer_count
+     req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
+     req.memory = V4L2_MEMORY_MMAP
+     self._xioctl(VIDIOC_REQBUFS, req)
+@@ -367,11 +407,39 @@ class CameraV4L2NV12:
+       self._xioctl(VIDIOC_QUERYBUF, buf)
+       length = int(planes[0].length)
+       offset = int(planes[0].m.mem_offset)
++      if self.export_dmabuf:
++        self.dmabuf_fds.append(self._export_buffer(index))
+       # The mmap object exposes the kernel-filled frame payload to Python.
+       mm = mmap.mmap(self.fd, length, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=offset)
+       self.buffers.append((mm, length))
+       self._xioctl(VIDIOC_QBUF, buf)
+ 
++    if self.dmabuf_fds:
++      print(f"CameraV4L2NV12 exported DMA-BUF fds: {self.dmabuf_fds}")
++
++  def external_buffer_specs(self):
++    """Return the single-plane NV12 DMA-BUF layout for VisionIPC external import."""
++    if not self.dmabuf_fds:
++      return None
++    return {
++      "fds": list(self.dmabuf_fds),
++      "width": self.W,
++      "height": self.H,
++      "size": self.sizeimage,
++      "stride": self.bytesperline,
++      "uv_offset": self.bytesperline * self.H,
++    }
++
++  def _export_buffer(self, index):
++    """Export one V4L2 capture buffer as DMA-BUF for future zero-copy paths."""
++    exp = V4L2ExportBuffer()
++    exp.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
++    exp.index = index
++    exp.plane = 0
++    exp.flags = os.O_CLOEXEC
++    self._xioctl(VIDIOC_EXPBUF, exp)
++    return int(exp.fd)
++
+   def _stream_on(self):
+     """Tell the driver to begin filling queued capture buffers."""
+     buf_type = ctypes.c_int(V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE)
+@@ -437,6 +505,44 @@ class CameraV4L2NV12:
+       self.last_dequeue_t = dequeue_t
+       yield nv12
+ 
++  def read_external_frames(self):
++    """Yield V4L2 buffer indexes for the guarded external-fd VisionIPC path.
++
++    This keeps each captured buffer dequeued for a small number of frames before
++    QBUF. That prevents immediate overwrite, but it is still not a true reader
++    ACK system. Keep this behind IMX415_VIPC_EXTERNAL_FDS until UI/modeld
++    lifetime signalling exists.
++    """
++    requeue_delay = int(os.getenv("IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES", "1"))
++    pending_requeue = []
++    while True:
++      buf, planes = self._new_buffer()
++      wait_start_t = time.monotonic()
++      self._xioctl(VIDIOC_DQBUF, buf)
++      dequeue_t = time.monotonic()
++
++      bytesused = int(planes[0].bytesused) or self.sizeimage
++      kernel_timestamp_ns = (int(buf.timestamp.tv_sec) * 1_000_000_000) + (int(buf.timestamp.tv_usec) * 1000)
++      pending_requeue.append((buf, planes))
++
++      if os.getenv("IMX415_CAMERA_TIMING") is not None:
++        wait_ms = (dequeue_t - wait_start_t) * 1000.0
++        interval_ms = None if self.last_dequeue_t is None else (dequeue_t - self.last_dequeue_t) * 1000.0
++        fps = None if interval_ms is None or interval_ms <= 0.0 else 1000.0 / interval_ms
++        interval_msg = "first frame" if interval_ms is None else f"interval={interval_ms:.2f} ms fps={fps:.2f}"
++        print(
++          f"{self.cam_type_state} frame {self.cur_frame_id}: "
++          f"wait={wait_ms:.2f} ms {interval_msg} external_idx={buf.index} "
++          f"bytesused={bytesused} delayed_requeue={requeue_delay}"
++        )
++      self.last_dequeue_t = dequeue_t
++
++      yield ExternalV4L2Frame(int(buf.index), bytesused, kernel_timestamp_ns)
++
++      while len(pending_requeue) > requeue_delay:
++        requeue_buf, _requeue_planes = pending_requeue.pop(0)
++        self._xioctl(VIDIOC_QBUF, requeue_buf)
++
+   def close(self):
+     """Stop streaming and release mmap buffers/file descriptor."""
+     if getattr(self, "streaming", False):
+@@ -449,6 +555,12 @@ class CameraV4L2NV12:
+     for mm, _length in getattr(self, "buffers", []):
+       mm.close()
+     self.buffers = []
++    for fd in getattr(self, "dmabuf_fds", []):
++      try:
++        os.close(fd)
++      except OSError:
++        pass
++    self.dmabuf_fds = []
+     if getattr(self, "fd", None) is not None:
+       os.close(self.fd)
+       self.fd = None
+diff --git a/msgq/visionipc/tests/test_visionipc.py b/msgq/visionipc/tests/test_visionipc.py
+index 077a9ae..1fc0e4a 100644
+--- a/msgq/visionipc/tests/test_visionipc.py
++++ b/msgq/visionipc/tests/test_visionipc.py
+@@ -1,6 +1,8 @@
+ import os
+ import time
+ import random
++import mmap
++import tempfile
+ import numpy as np
+ from msgq.visionipc import VisionIpcServer, VisionIpcClient, VisionStreamType
+ 
+@@ -65,6 +67,33 @@ class TestVisionIpc:
+     del self.client
+     del self.server
+ 
++  def test_send_external_buffer_index(self):
++    size = 100 * 100 * 3 // 2
++    with tempfile.TemporaryFile() as backing:
++      backing.truncate(size)
++      mm = mmap.mmap(backing.fileno(), size, mmap.MAP_SHARED, mmap.PROT_WRITE | mmap.PROT_READ)
++      mm[:4] = (1234).to_bytes(4, "little")
++
++      name = "camerad_external_test"
++      self.server = VisionIpcServer(name)
++      self.server.create_external_buffers_with_sizes(
++        VisionStreamType.VISION_STREAM_ROAD, [backing.fileno()], 100, 100, size, 100, 100 * 100
++      )
++      self.server.start_listener()
++      self.client = VisionIpcClient(name, VisionStreamType.VISION_STREAM_ROAD, False)
++      assert self.client.connect(True)
++      zmq_sleep()
++
++      self.server.send_buffer_idx(VisionStreamType.VISION_STREAM_ROAD, 0, frame_id=4242)
++      recv_buf = self.client.recv()
++      assert recv_buf is not None
++      assert recv_buf.data.view('<i4')[0] == 1234
++      assert self.client.frame_id == 4242
++
++      del self.client
++      del self.server
++      mm.close()
++
+   def test_no_conflate(self):
+     self.setup_vipc("camerad", VisionStreamType.VISION_STREAM_ROAD)
+ 
+diff --git a/msgq/visionipc/visionbuf.cc b/msgq/visionipc/visionbuf.cc
+index 80c2785..2a42b85 100644
+--- a/msgq/visionipc/visionbuf.cc
++++ b/msgq/visionipc/visionbuf.cc
+@@ -7,7 +7,7 @@ void VisionBuf::init_yuv(size_t init_width, size_t init_height, size_t init_stri
+   this->uv_offset = init_uv_offset;
+ 
+   this->y = (uint8_t *)this->addr;
+-  this->uv = this->y + this->uv_offset;
++  this->uv = this->y ? this->y + this->uv_offset : nullptr;
+ }
+ 
+ 
+diff --git a/msgq/visionipc/visionbuf.h b/msgq/visionipc/visionbuf.h
+index 52345ba..d382fe2 100644
+--- a/msgq/visionipc/visionbuf.h
++++ b/msgq/visionipc/visionbuf.h
+@@ -27,7 +27,9 @@ class VisionBuf {
+   size_t mmap_len = 0;
+   void * addr = nullptr;
+   uint64_t *frame_id;
++  uint64_t frame_id_storage = 0;
+   int fd = 0;
++  bool external_fd = false;
+ 
+   size_t width = 0;
+   size_t height = 0;
+@@ -51,6 +53,7 @@ class VisionBuf {
+   int handle = 0;
+ 
+   void allocate(size_t len);
++  void import_external_fd(int external_fd, size_t len);
+   void import();
+   void init_cl(cl_device_id device_id, cl_context ctx);
+   void init_yuv(size_t width, size_t height, size_t stride, size_t uv_offset);
+diff --git a/msgq/visionipc/visionbuf_cl.cc b/msgq/visionipc/visionbuf_cl.cc
+index db1ca03..3813f75 100644
+--- a/msgq/visionipc/visionbuf_cl.cc
++++ b/msgq/visionipc/visionbuf_cl.cc
+@@ -39,6 +39,23 @@ void VisionBuf::allocate(size_t length) {
+   this->frame_id = (uint64_t*)((uint8_t*)this->addr + this->len);
+ }
+ 
++void VisionBuf::import_external_fd(int import_fd, size_t length) {
++  this->external_fd = true;
++  this->len = length;
++  this->mmap_len = length;
++  this->fd = dup(import_fd);
++  assert(this->fd >= 0);
++
++  this->addr = mmap(NULL, this->mmap_len, PROT_READ | PROT_WRITE, MAP_SHARED, this->fd, 0);
++  if (this->addr == MAP_FAILED) {
++    this->addr = nullptr;
++  }
++
++  // V4L2 DMA-BUFs are exactly the image payload, so frame id must live outside
++  // the mapped buffer instead of in the old shared-memory trailer.
++  this->frame_id = &this->frame_id_storage;
++}
++
+ void VisionBuf::init_cl(cl_device_id device_id, cl_context ctx){
+   int err;
+ 
+@@ -53,9 +70,15 @@ void VisionBuf::init_cl(cl_device_id device_id, cl_context ctx){
+ void VisionBuf::import(){
+   assert(this->fd >= 0);
+   this->addr = mmap(NULL, this->mmap_len, PROT_READ | PROT_WRITE, MAP_SHARED, this->fd, 0);
+-  assert(this->addr != MAP_FAILED);
++  if (this->addr == MAP_FAILED) {
++    this->addr = nullptr;
++  }
+ 
+-  this->frame_id = (uint64_t*)((uint8_t*)this->addr + this->len);
++  if (this->external_fd) {
++    this->frame_id = &this->frame_id_storage;
++  } else {
++    this->frame_id = (uint64_t*)((uint8_t*)this->addr + this->len);
++  }
+ }
+ 
+ 
+@@ -86,9 +109,13 @@ int VisionBuf::free() {
+     if (err != 0) return err;
+   }
+ 
+-  err = munmap(this->addr, this->mmap_len);
+-  if (err != 0) return err;
++  if (this->addr != nullptr) {
++    err = munmap(this->addr, this->mmap_len);
++    if (err != 0) return err;
++  }
+ 
+-  err = close(this->fd);
++  err = this->fd >= 0 ? close(this->fd) : 0;
++  this->addr = nullptr;
++  this->fd = -1;
+   return err;
+ }
+diff --git a/msgq/visionipc/visionbuf_ion.cc b/msgq/visionipc/visionbuf_ion.cc
+index 13be154..960ac41 100644
+--- a/msgq/visionipc/visionbuf_ion.cc
++++ b/msgq/visionipc/visionbuf_ion.cc
+@@ -86,10 +86,36 @@ void VisionBuf::allocate(size_t length) {
+   this->frame_id = (uint64_t*)((uint8_t*)this->addr + this->len + PADDING_CL);
+ }
+ 
++void VisionBuf::import_external_fd(int import_fd, size_t length) {
++  this->external_fd = true;
++  this->len = length;
++  this->mmap_len = length;
++  this->handle = 0;
++  this->fd = dup(import_fd);
++  assert(this->fd >= 0);
++
++  this->addr = mmap(NULL, this->mmap_len, PROT_READ | PROT_WRITE, MAP_SHARED, this->fd, 0);
++  if (this->addr == MAP_FAILED) {
++    this->addr = nullptr;
++  }
++
++  // External camera DMA-BUFs do not include the internal VisionBuf trailer.
++  this->frame_id = &this->frame_id_storage;
++}
++
+ void VisionBuf::import(){
+   int err;
+   assert(this->fd >= 0);
+ 
++  if (this->external_fd) {
++    this->addr = mmap(NULL, this->mmap_len, PROT_READ | PROT_WRITE, MAP_SHARED, this->fd, 0);
++    if (this->addr == MAP_FAILED) {
++      this->addr = nullptr;
++    }
++    this->frame_id = &this->frame_id_storage;
++    return;
++  }
++
+   // Get handle
+   struct ion_fd_data fd_data = {0};
+   fd_data.fd = this->fd;
+@@ -122,6 +148,8 @@ void VisionBuf::init_cl(cl_device_id device_id, cl_context ctx) {
+ 
+ 
+ int VisionBuf::sync(int dir) {
++  if (this->external_fd) return 0;
++
+   struct ion_flush_data flush_data = {0};
+   flush_data.handle = this->handle;
+   flush_data.vaddr = this->addr;
+@@ -150,11 +178,17 @@ int VisionBuf::free() {
+     if (err != 0) return err;
+   }
+ 
+-  err = munmap(this->addr, this->mmap_len);
+-  if (err != 0) return err;
++  if (this->addr != nullptr) {
++    err = munmap(this->addr, this->mmap_len);
++    if (err != 0) return err;
++  }
+ 
+-  err = close(this->fd);
++  err = this->fd >= 0 ? close(this->fd) : 0;
+   if (err != 0) return err;
++  this->addr = nullptr;
++  this->fd = -1;
++
++  if (this->external_fd) return 0;
+ 
+   struct ion_handle_data handle_data = {.handle = this->handle};
+   return HANDLE_EINTR(ioctl(ion_fd(), ION_IOC_FREE, &handle_data));
+diff --git a/msgq/visionipc/visionipc.pxd b/msgq/visionipc/visionipc.pxd
+index 3716546..47003d5 100644
+--- a/msgq/visionipc/visionipc.pxd
++++ b/msgq/visionipc/visionipc.pxd
+@@ -22,6 +22,8 @@ cdef extern from "msgq/visionipc/visionbuf.h":
+   cdef cppclass VisionBuf:
+     void * addr
+     size_t len
++    int fd
++    bool external_fd
+     size_t width
+     size_t height
+     size_t stride
+@@ -43,7 +45,8 @@ cdef extern from "msgq/visionipc/visionipc_server.h":
+     VisionIpcServer(string, void*, void*)
+     void create_buffers(VisionStreamType, size_t, size_t, size_t)
+     void create_buffers_with_sizes(VisionStreamType, size_t, size_t, size_t, size_t, size_t, size_t)
+-    VisionBuf * get_buffer(VisionStreamType)
++    void create_external_buffers_with_sizes(VisionStreamType, const vector[int] &, size_t, size_t, size_t, size_t, size_t)
++    VisionBuf * get_buffer(VisionStreamType, int)
+     void send(VisionBuf *, VisionIpcBufExtra *, bool)
+     void start_listener()
+ 
+diff --git a/msgq/visionipc/visionipc_client.cc b/msgq/visionipc/visionipc_client.cc
+index 19f130e..72043dc 100644
+--- a/msgq/visionipc/visionipc_client.cc
++++ b/msgq/visionipc/visionipc_client.cc
+@@ -70,7 +70,7 @@ bool VisionIpcClient::connect(bool blocking){
+     buffers[i].import();
+     buffers[i].init_yuv(buffers[i].width, buffers[i].height, buffers[i].stride, buffers[i].uv_offset);
+ 
+-    if (device_id) buffers[i].init_cl(device_id, ctx);
++    if (device_id && buffers[i].addr) buffers[i].init_cl(device_id, ctx);
+   }
+ 
+   close(socket_fd);
+@@ -106,6 +106,7 @@ VisionBuf * VisionIpcClient::recv(VisionIpcBufExtra * extra, const int timeout_m
+   if (extra) {
+     *extra = packet->extra;
+   }
++  buf->set_frame_id(packet->extra.frame_id);
+ 
+   if (buf->sync(VISIONBUF_SYNC_TO_DEVICE) != 0) {
+     LOGE("Failed to sync buffer");
+diff --git a/msgq/visionipc/visionipc_pyx.pyx b/msgq/visionipc/visionipc_pyx.pyx
+index 7f8eadb..594d9e0 100644
+--- a/msgq/visionipc/visionipc_pyx.pyx
++++ b/msgq/visionipc/visionipc_pyx.pyx
+@@ -9,6 +9,7 @@ from libc.string cimport memcpy
+ from libc.stdint cimport uint32_t, uint64_t
+ from libcpp cimport bool
+ from libcpp.string cimport string
++from libcpp.vector cimport vector
+ 
+ from .visionipc cimport VisionIpcServer as cppVisionIpcServer
+ from .visionipc cimport VisionIpcClient as cppVisionIpcClient
+@@ -37,8 +38,18 @@ cdef class VisionBuf:
+ 
+   @property
+   def data(self):
++    if self.buf.addr == <void *>0:
++      raise BufferError("VisionBuf has no CPU mapping; use its external fd path")
+     return np.asarray(<cnp.uint8_t[:self.buf.len]> self.buf.addr)
+ 
++  @property
++  def fd(self):
++    return self.buf.fd
++
++  @property
++  def external_fd(self):
++    return self.buf.external_fd
++
+   @property
+   def width(self):
+     return self.buf.width
+@@ -68,18 +79,37 @@ cdef class VisionIpcServer:
+   def create_buffers_with_sizes(self, VisionStreamType tp, size_t num_buffers, size_t width, size_t height, size_t size, size_t stride, size_t uv_offset):
+     self.server.create_buffers_with_sizes(tp, num_buffers, width, height, size, stride, uv_offset)
+ 
++  def create_external_buffers_with_sizes(self, VisionStreamType tp, fds, size_t width, size_t height, size_t size, size_t stride, size_t uv_offset):
++    cdef vector[int] c_fds
++    for fd in fds:
++      c_fds.push_back(<int>fd)
++    self.server.create_external_buffers_with_sizes(tp, c_fds, width, height, size, stride, uv_offset)
++
+   def send(self, VisionStreamType tp, const unsigned char[:] data, uint32_t frame_id=0, uint64_t timestamp_sof=0, uint64_t timestamp_eof=0):
+-    cdef cppVisionBuf * buf = self.server.get_buffer(tp)
++    cdef cppVisionBuf * buf = self.server.get_buffer(tp, -1)
++    cdef VisionIpcBufExtra extra
+ 
+     # Populate buffer
+     assert buf.len == len(data)
+     memcpy(buf.addr, &data[0], len(data))
+     buf.set_frame_id(frame_id)
+ 
++    extra.frame_id = frame_id
++    extra.timestamp_sof = timestamp_sof
++    extra.timestamp_eof = timestamp_eof
++    extra.valid = True
++
++    self.server.send(buf, &extra, False)
++
++  def send_buffer_idx(self, VisionStreamType tp, int idx, uint32_t frame_id=0, uint64_t timestamp_sof=0, uint64_t timestamp_eof=0):
++    cdef cppVisionBuf * buf = self.server.get_buffer(tp, idx)
+     cdef VisionIpcBufExtra extra
++    buf.set_frame_id(frame_id)
++
+     extra.frame_id = frame_id
+     extra.timestamp_sof = timestamp_sof
+     extra.timestamp_eof = timestamp_eof
++    extra.valid = True
+ 
+     self.server.send(buf, &extra, False)
+ 
+diff --git a/msgq/visionipc/visionipc_server.cc b/msgq/visionipc/visionipc_server.cc
+index e4fe89f..686df5a 100644
+--- a/msgq/visionipc/visionipc_server.cc
++++ b/msgq/visionipc/visionipc_server.cc
+@@ -61,7 +61,7 @@ void VisionIpcServer::create_buffers_with_sizes(VisionStreamType type, size_t nu
+     buf->idx = i;
+     buf->type = type;
+ 
+-    if (device_id) buf->init_cl(device_id, ctx);
++    if (device_id && buf->addr) buf->init_cl(device_id, ctx);
+ 
+     buf->init_yuv(width, height, stride, uv_offset);
+ 
+@@ -75,6 +75,26 @@ void VisionIpcServer::create_buffers_with_sizes(VisionStreamType type, size_t nu
+   sockets[type] = PubSocket::create(msg_ctx, get_endpoint_name(name, type), false);
+ }
+ 
++void VisionIpcServer::create_external_buffers_with_sizes(VisionStreamType type, const std::vector<int> &fds, size_t width, size_t height, size_t size, size_t stride, size_t uv_offset) {
++  assert(fds.size() < VISIONIPC_MAX_FDS);
++
++  for (size_t i = 0; i < fds.size(); i++){
++    VisionBuf* buf = new VisionBuf();
++    buf->import_external_fd(fds[i], size);
++    buf->idx = i;
++    buf->type = type;
++
++    if (device_id && buf->addr) buf->init_cl(device_id, ctx);
++
++    buf->init_yuv(width, height, stride, uv_offset);
++
++    buffers[type].push_back(buf);
++  }
++
++  cur_idx[type] = 0;
++  sockets[type] = PubSocket::create(msg_ctx, get_endpoint_name(name, type), false);
++}
++
+ 
+ void VisionIpcServer::start_listener(){
+   listener_thread = std::thread(&VisionIpcServer::listener, this);
+diff --git a/msgq/visionipc/visionipc_server.h b/msgq/visionipc/visionipc_server.h
+index b96f498..83bbb28 100644
+--- a/msgq/visionipc/visionipc_server.h
++++ b/msgq/visionipc/visionipc_server.h
+@@ -37,6 +37,7 @@ class VisionIpcServer {
+ 
+   void create_buffers(VisionStreamType type, size_t num_buffers, size_t width, size_t height);
+   void create_buffers_with_sizes(VisionStreamType type, size_t num_buffers, size_t width, size_t height, size_t size, size_t stride, size_t uv_offset);
++  void create_external_buffers_with_sizes(VisionStreamType type, const std::vector<int> &fds, size_t width, size_t height, size_t size, size_t stride, size_t uv_offset);
+   void send(VisionBuf * buf, VisionIpcBufExtra * extra, bool sync=true);
+   void start_listener();
+ };

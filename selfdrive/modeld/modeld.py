@@ -34,6 +34,8 @@ from openpilot.selfdrive.modeld.models.commonmodel_pyx import DrivingModelFrame,
 
 PROCESS_NAME = "selfdrive.modeld.modeld"
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
+IMX415_LATENCY_LOG = os.getenv("IMX415_LATENCY_LOG") is not None
+IMX415_LATENCY_LOG_EVERY = int(os.getenv("IMX415_LATENCY_LOG_EVERY", "30"))
 
 VISION_PKL_PATH = Path(__file__).parent / 'models/driving_vision_tinygrad.pkl'
 POLICY_PKL_PATH = Path(__file__).parent / 'models/driving_policy_tinygrad.pkl'
@@ -48,6 +50,19 @@ class FrameMeta:
   def __init__(self, vipc=None):
     if vipc is not None:
       self.frame_id, self.timestamp_sof, self.timestamp_eof = vipc.frame_id, vipc.timestamp_sof, vipc.timestamp_eof
+
+
+def log_imx415_latency(stage: str, frame_id: int, camera_ts_ns: int, event_ts_ns: int, **fields):
+  if not IMX415_LATENCY_LOG or frame_id % IMX415_LATENCY_LOG_EVERY != 0:
+    return
+  age_ms = (event_ts_ns - camera_ts_ns) / 1e6 if camera_ts_ns else -1.0
+  extra = " ".join(f"{k}={v}" for k, v in fields.items())
+  print(
+    f"IMX415_LATENCY {stage} frame={frame_id} "
+    f"camera_ts_ns={camera_ts_ns} event_ns={event_ts_ns} age_ms={age_ms:.3f}"
+    + (f" {extra}" if extra else ""),
+    flush=True,
+  )
 
 class ModelState:
   frames: dict[str, DrivingModelFrame]
@@ -227,8 +242,10 @@ def main(demo=False):
 
   while True:
     # Keep receiving frames until we are at least 1 frame ahead of previous extra frame
+    modeld_receive_ns = time.monotonic_ns()
     while meta_main.timestamp_sof < meta_extra.timestamp_sof + 25000000:
       buf_main = vipc_client_main.recv()
+      modeld_receive_ns = time.monotonic_ns()
       meta_main = FrameMeta(vipc_client_main)
       if buf_main is None:
         break
@@ -236,6 +253,7 @@ def main(demo=False):
     if buf_main is None:
       cloudlog.debug("vipc_client_main no frame")
       continue
+    log_imx415_latency("modeld_receive", meta_main.frame_id, meta_main.timestamp_eof, modeld_receive_ns)
 
     if use_extra_client:
       # Keep receiving extra frames until frame id matches main camera
@@ -323,8 +341,17 @@ def main(demo=False):
 
       fill_pose_msg(posenet_send, model_output, meta_main.frame_id, vipc_dropped_frames, meta_main.timestamp_eof, live_calib_seen)
       pm.send('modelV2', modelv2_send)
+      modelv2_publish_ns = time.monotonic_ns()
       pm.send('drivingModelData', drivingdata_send)
       pm.send('cameraOdometry', posenet_send)
+      log_imx415_latency(
+        "modelV2_publish",
+        meta_main.frame_id,
+        meta_main.timestamp_eof,
+        modelv2_publish_ns,
+        model_execution_ms=f"{model_execution_time * 1000.0:.3f}",
+        prepare_only=prepare_only,
+      )
     last_vipc_frame_id = meta_main.frame_id
 
 

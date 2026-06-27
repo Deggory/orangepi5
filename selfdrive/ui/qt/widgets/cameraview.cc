@@ -6,10 +6,43 @@
 #include <GLES3/gl3.h>
 #endif
 
+#include <chrono>
 #include <cmath>
 #include <QApplication>
+#include <QDebug>
+#include <QString>
 
 namespace {
+
+bool imx415_latency_log_enabled() {
+  static bool enabled = qEnvironmentVariableIsSet("IMX415_LATENCY_LOG");
+  return enabled;
+}
+
+int imx415_latency_log_every() {
+  static int every = qEnvironmentVariableIntValue("IMX415_LATENCY_LOG_EVERY");
+  return every > 0 ? every : 30;
+}
+
+uint64_t monotonic_ns() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void log_imx415_latency(const char *stage, uint32_t frame_id, uint64_t camera_ts_ns, uint64_t event_ns,
+                        uint64_t ui_receive_ns = 0) {
+  if (!imx415_latency_log_enabled() || frame_id % imx415_latency_log_every() != 0) return;
+
+  const double age_ms = camera_ts_ns > 0 ? (static_cast<double>(event_ns) - static_cast<double>(camera_ts_ns)) / 1e6 : -1.0;
+  const double receive_to_paint_ms = ui_receive_ns > 0 ? (static_cast<double>(event_ns) - static_cast<double>(ui_receive_ns)) / 1e6 : -1.0;
+  qInfo().nospace()
+    << "IMX415_LATENCY " << stage
+    << " frame=" << frame_id
+    << " camera_ts_ns=" << camera_ts_ns
+    << " event_ns=" << event_ns
+    << " age_ms=" << QString::number(age_ms, 'f', 3)
+    << " ui_receive_to_paint_ms=" << QString::number(receive_to_paint_ms, 'f', 3);
+}
 
 const char frame_vertex_shader[] =
 #ifdef __APPLE__
@@ -203,6 +236,7 @@ void CameraWidget::paintGL() {
   if (frames.empty()) return;
 
   int frame_idx = frames.size() - 1;
+  const CameraFrameRecord &record = frames[frame_idx];
 
   // Always draw latest frame until sync logic is more stable
   // for (frame_idx = 0; frame_idx < frames.size() - 1; frame_idx++) {
@@ -210,14 +244,15 @@ void CameraWidget::paintGL() {
   // }
 
   // Log duplicate/dropped frames
-  if (frames[frame_idx].first == prev_frame_id) {
-    qDebug() << "Drawing same frame twice" << frames[frame_idx].first;
-  } else if (frames[frame_idx].first != prev_frame_id + 1) {
-    qDebug() << "Skipped frame" << frames[frame_idx].first;
+  if (record.frame_id == prev_frame_id) {
+    qDebug() << "Drawing same frame twice" << record.frame_id;
+  } else if (record.frame_id != prev_frame_id + 1) {
+    qDebug() << "Skipped frame" << record.frame_id;
   }
-  prev_frame_id = frames[frame_idx].first;
-  VisionBuf *frame = frames[frame_idx].second;
+  prev_frame_id = record.frame_id;
+  VisionBuf *frame = record.buf;
   assert(frame != nullptr);
+  log_imx415_latency("ui_paint", record.frame_id, record.camera_ts_ns, monotonic_ns(), record.ui_receive_ns);
 
   auto frame_mat = calcFrameMatrix();
 
@@ -342,13 +377,20 @@ void CameraWidget::vipcThread() {
     }
 
     if (VisionBuf *buf = vipc_client->recv(&meta_main, 1000)) {
+      const uint64_t ui_receive_ns = monotonic_ns();
       {
         std::lock_guard lk(frame_lock);
-        frames.push_back(std::make_pair(meta_main.frame_id, buf));
+        CameraFrameRecord record;
+        record.frame_id = meta_main.frame_id;
+        record.camera_ts_ns = meta_main.timestamp_eof;
+        record.ui_receive_ns = ui_receive_ns;
+        record.buf = buf;
+        frames.push_back(record);
         while (frames.size() > FRAME_BUFFER_SIZE) {
           frames.pop_front();
         }
       }
+      log_imx415_latency("ui_receive", meta_main.frame_id, meta_main.timestamp_eof, ui_receive_ns);
       emit vipcThreadFrameReceived();
     } else {
       if (!isVisible()) {
