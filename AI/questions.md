@@ -642,3 +642,7 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to update Markdown notes, commit the work, audit the repo, and only copy the repo to Orange Pi 5 if the audit is successful.
   - Answer: recorded the audit in `AI/status.md` and `AI/commit.md`. Static/syntax/source-contract audit passed: `git diff --check`, Python compile checks, shell syntax checks, and downstream model/planning/control/Panda source-chain audit. Local SCons dry-run is blocked by missing `qmake` on this PC, so Orange Pi build validation remains the next board-side check after sync.
   - Stored in: `AI/status.md`, `AI/commit.md`, and `AI/memory.md`.
+
+- Asked whether the local repo and the Orange Pi repo are the same and whether every file copied there.
+  - Answer: yes for the project working tree. Both sides report commit `3baabb59`, and an `rsync --dry-run --checksum --delete --exclude='.git/'` comparison from local to `d@192.168.1.44:/home/d/sunnypilot-pc/` printed no differences. A full comparison including `.git` only showed expected git metadata/index/Codex-ref differences, not project file differences.
+  - Stored in: `AI/memory.md`.
