@@ -662,3 +662,9 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to make `cpp_remap` the default RKNN path and run visual proof.
   - Answer: changed RKNN modeld's default preprocess backend to `cpp_remap`, synced to the Orange Pi, and verified a live smoke without `RKNN_PREPROCESS_BACKEND` logs `preprocess=cpp_remap`. Rebuilt the missing Orange Pi `selfdrive/ui/ui` binary and ran the live UI stack; screenshot `/tmp/openpilot_cpp_remap_visible.png` shows Qt onroad UI with live camera image, HUD, and predicted-path overlay. This proves UI/model plumbing with `cpp_remap`; because the camera is pointed indoors on the bench, it does not prove real-road lane-line correctness.
   - Stored in: `AI/memory.md` and `AI/decisions.md`.
+
+## 2026-06-28
+
+- Asked to audit the pasted `/dev/video11 -> RKNN -> Qt overlays -> planner/control/Panda` pipeline for breakage.
+  - Answer: source pipeline is intact after fixing one stale `AI/pipeline.md` line from OpenCL to `cpp_remap`; local checks passed. Orange Pi has RKNN files/metadata/UI/commonmodel/RKNNLite, but its `.venv` still lacks `sounddevice` and `opendbc.can.parser_pyx`, and its Git state is dirty/behind local.
+  - Stored in: `AI/pipeline.md` under "2026-06-28 Pipeline Audit Result" and `AI/memory.md`.

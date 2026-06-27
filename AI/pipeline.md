@@ -213,7 +213,7 @@ Road image + AI overlays + HUD                       |
     -> CameraV4L2NV12 mmap
     -> tight NV12 bytes
     -> VisionIPC copy-first VISION_STREAM_ROAD
-    -> modeld OpenCL preprocessing
+    -> modeld cpp_remap calibrated C++ preprocessing
     -> RKNN vision/policy on NPU core0/core0
     -> modelV2 / drivingModelData / cameraOdometry
     -> Qt CameraWidget + ModelRenderer overlays
@@ -357,4 +357,51 @@ Recorded replay model timing:
 
 ```text
 modelV2.modelExecutionTime avg about 24.5 ms on demo segments 1-3
+```
+
+## 2026-06-28 Pipeline Audit Result
+
+```text
+SOURCE PIPELINE AUDIT: pass with one documentation fix
+BOARD RUNTIME AUDIT: model/UI path present, full control stack blocked by board deps
+```
+
+Findings:
+
+```text
+FIXED IN THIS DOC:
+- Active Safe Runtime still said OpenCL preprocessing.
+- Current RKNN default is cpp_remap calibrated C++ preprocessing.
+
+CONFIRMED NOT BROKEN IN SOURCE:
+- /dev/video11 -> CameraV4L2NV12 -> VisionIPC copy-first -> roadCameraState.
+- modeld RKNN path defaults to cpp_remap when RKNN_PREPROCESS_BACKEND is unset.
+- modeld publishes modelV2, drivingModelData, and cameraOdometry.
+- fill_model_msg still fills lane lines, road edges, predicted path, leads, and desiredCurvature.
+- Qt ModelRenderer still receives model/radar/calibration data for overlays.
+- plannerd, radard, calibrationd/locationd, selfdrived, controlsd, card, pandad, Panda/CAN source handoffs are still wired.
+
+CONFIRMED PRESENT LOCALLY:
+- driving_vision.rknn
+- driving_policy.rknn
+- driving_vision_metadata.pkl
+- driving_policy_metadata.pkl
+
+CONFIRMED PRESENT ON ORANGE PI:
+- driving_vision.rknn
+- driving_policy.rknn
+- driving_vision_metadata.pkl
+- driving_policy_metadata.pkl
+- selfdrive/ui/ui
+- rknnlite.api
+- selfdrive.modeld.models.commonmodel_pyx
+
+ORANGE PI ISSUES STILL OPEN:
+- sounddevice is missing, so soundd cannot run in the recreated .venv.
+- opendbc.can.parser_pyx is missing, so plannerd cannot run in the recreated .venv.
+- Orange Pi Git state is not clean/same as local: board HEAD is e40347d0 with copied latest files modified; local HEAD is b26b89c1 and clean.
+
+VALIDATION RUN LOCALLY:
+- python3 -m py_compile tools/webcam/imx415_camera.py tools/webcam/camerad.py selfdrive/modeld/modeld.py
+- git diff --check
 ```
