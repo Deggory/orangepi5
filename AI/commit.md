@@ -18,6 +18,8 @@ It consolidates the earlier `AI/commit.md` notes and the pasted `RK3588 Port Ana
 Checkpoint:
 
 - RK3588 RKNN/OpenCL/UI pipeline backup before full Orange Pi repo sync.
+- Verified sync backup tag: `backup/rk3588-orange-pi-sync-20260628`.
+- Tag target after final note commit: current `master-rk3588` HEAD.
 
 Audit before commit:
 
@@ -48,6 +50,13 @@ Operational caveat:
 This backup point proves source wiring and local syntax/static checks.
 It does not prove physical Panda/CAN actuation.
 Run Orange Pi build/live validation after sync.
+```
+
+Follow-up:
+
+```text
+After checksum verification confirmed the Orange Pi working tree matched the local repo,
+the backup tag `backup/rk3588-orange-pi-sync-20260628` was created to mark this stable restore point.
 ```
 
 ---

@@ -646,3 +646,7 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked whether the local repo and the Orange Pi repo are the same and whether every file copied there.
   - Answer: yes for the project working tree. Both sides report commit `3baabb59`, and an `rsync --dry-run --checksum --delete --exclude='.git/'` comparison from local to `d@192.168.1.44:/home/d/sunnypilot-pc/` printed no differences. A full comparison including `.git` only showed expected git metadata/index/Codex-ref differences, not project file differences.
   - Stored in: `AI/memory.md`.
+
+- Asked to make the verified synced repo state a backup point.
+  - Answer: created the git backup tag `backup/rk3588-orange-pi-sync-20260628` and recorded it in `AI/commit.md` and `AI/memory.md`.
+  - Stored in: `AI/commit.md` and `AI/memory.md`.
