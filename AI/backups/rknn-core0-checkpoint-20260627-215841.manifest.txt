@@ -1,0 +1,45 @@
+RKNN core0/core0 checkpoint backup
+created: 20260627-215841
+updated_after_final_memory: 2026-06-27T22:05:06+0530
+repo: /home/d/sunnypilot-pc
+
+HEAD:
+d63d41f712be4a865f8a91bd6fc5dea0bd68c989
+d63d41f7 Checkpoint IMX415 VisionIPC latency path
+
+git status --short:
+ M AI/BRAIN.md
+ M AI/Omniscient_Orange_Pi_5.md
+ M AI/README.md
+ M AI/commit.md
+ M AI/current.md
+ M AI/decisions.md
+ M AI/memory.md
+ M AI/questions.md
+ M AI/roadmap.md
+ M AI/status.md
+ M selfdrive/modeld/modeld.py
+ D selfdrive/modeld/models/dmonitoring_model.onnx
+ D selfdrive/modeld/models/driving_policy.onnx
+ D selfdrive/modeld/models/driving_vision.onnx
+ M selfdrive/ui/SConscript
+ M selfdrive/ui/qt/widgets/cameraview.cc
+ M selfdrive/ui/qt/widgets/cameraview.h
+?? AI/backups/rknn-core0-checkpoint-20260627-215841.manifest.txt
+?? AI/backups/rknn-core0-checkpoint-20260627-215841.patch
+?? AI/backups/rknn-core0-checkpoint-untracked-text-20260627-215841.tar.gz
+?? AI/rk3588.md
+?? process_batches.py
+?? run_extract_structure.py
+?? selfdrive/modeld/models/driving_policy.rknn
+?? selfdrive/modeld/models/driving_vision.rknn
+?? system/hardware/rk3588/
+?? tools/rk3588/
+
+RKNN artifact hashes:
+7062cf1a88b053ab0baa5fbe84423e73aaef6469454def79dc50fb2401cbe631  selfdrive/modeld/models/driving_vision.rknn
+21b6284125d778a4ff200d68b4a0e566f61035623858307501cbe71207ae1281  selfdrive/modeld/models/driving_policy.rknn
+
+backup files:
+-rw-rw-r-- 1 d d 90K Jun 27 22:05 AI/backups/rknn-core0-checkpoint-20260627-215841.patch
+-rw-rw-r-- 1 d d 17K Jun 27 22:05 AI/backups/rknn-core0-checkpoint-untracked-text-20260627-215841.tar.gz

@@ -64,6 +64,15 @@ cdef class DrivingModelFrame(ModelFrame):
     self.frame = <cppModelFrame*>(self._frame)
     self.buf_size = self._frame.buf_size
 
+  def prepare_cpu(self, VisionBuf buf, float[:] projection):
+    if buf.buf.addr == <void *>0:
+      raise BufferError("VisionBuf has no CPU mapping; use copy-first camerad for RKNN_PREPROCESS_BACKEND=cpp")
+    cdef mat3 cprojection
+    memcpy(cprojection.v, &projection[0], 9*sizeof(float))
+    cdef unsigned char * data
+    data = self._frame.prepare_cpu(<const unsigned char*>buf.buf.addr, buf.width, buf.height, buf.stride, buf.uv_offset, cprojection)
+    return np.asarray(<cnp.uint8_t[:self.buf_size]> data)
+
 cdef class MonitoringModelFrame(ModelFrame):
   cdef cppMonitoringModelFrame * _frame
 
@@ -71,4 +80,3 @@ cdef class MonitoringModelFrame(ModelFrame):
     self._frame = new cppMonitoringModelFrame(context.device_id, context.context)
     self.frame = <cppModelFrame*>(self._frame)
     self.buf_size = self._frame.buf_size
-

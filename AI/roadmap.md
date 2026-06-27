@@ -668,6 +668,9 @@ Pattern:
   - `RKNN_CORE_MASK`
   - `RKNN_VISION_CORE_MASK`
   - `RKNN_POLICY_CORE_MASK`
+- Current measured default for first Orange Pi 5 implementation:
+  - `RKNN_VISION_CORE_MASK=NPU_CORE_0`
+  - `RKNN_POLICY_CORE_MASK=NPU_CORE_0`
 - Support vision layout env:
   - `MODELD_VISION_RKNN_INPUT_LAYOUT`
   - `MODELD_WARP_OUTPUT_LAYOUT`
@@ -974,11 +977,19 @@ Pattern:
 - `RKNN_DRIVING_CORE_MASK` can override the driving core mask.
 - Driver version `0.9.6` or newer is recommended in the docs.
 
+Measured local correction for this project:
+
+- On 2026-06-27, our Orange Pi 5/RK3588 with `driving_vision.rknn` and `driving_policy.rknn` showed that the split driving path is sequential, not parallel.
+- The fastest random-input combination tested was `vision=NPU_CORE_0`, `policy=NPU_CORE_0`, about `22.7 ms + 1.6 ms = 24.3 ms`.
+- `vision=NPU_CORE_0`, `policy=NPU_CORE_1` was slightly slower at about `24.7 ms`.
+- Combined/all-core masks were slower than single-core masks.
+
 Why this matters for us:
 
 - For first target with only roadcam driving models, we can simplify.
 - Still record core masks in logs so later dmonitoring or extra RKNN workloads do not fight modeld.
 - Do not assume "all NPU cores" is always the most stable choice.
+- Use core0/core0 as the fastest first implementation default, with env overrides for future split-core isolation tests.
 
 #### Idea 5: Capture And Parity Workflow
 
@@ -1073,7 +1084,7 @@ Phase 4: add production validation gates.
 
 Phase 5: decide NPU core policy.
 
-- Start with a simple documented core mask.
+- Start with the measured simple default: vision core0 and policy core0.
 - Log active NPU core mask and driver/runtime version.
 - Revisit core partition only if latency, dmonitoring, or IRQ/load evidence requires it.
 

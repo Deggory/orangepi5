@@ -8,11 +8,36 @@
 
 #include <chrono>
 #include <cmath>
+#include <unistd.h>
 #include <QApplication>
 #include <QDebug>
 #include <QString>
 
 namespace {
+
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+EGLImageKHR create_egl_image(EGLDisplay display, EGLContext context, EGLenum target,
+                             EGLClientBuffer buffer, const EGLint *attrs) {
+  using CreateImageKHR = EGLImageKHR (*)(EGLDisplay, EGLContext, EGLenum, EGLClientBuffer, const EGLint *);
+  static CreateImageKHR fn = reinterpret_cast<CreateImageKHR>(eglGetProcAddress("eglCreateImageKHR"));
+  assert(fn != nullptr);
+  return fn(display, context, target, buffer, attrs);
+}
+
+EGLBoolean destroy_egl_image(EGLDisplay display, EGLImageKHR image) {
+  using DestroyImageKHR = EGLBoolean (*)(EGLDisplay, EGLImageKHR);
+  static DestroyImageKHR fn = reinterpret_cast<DestroyImageKHR>(eglGetProcAddress("eglDestroyImageKHR"));
+  assert(fn != nullptr);
+  return fn(display, image);
+}
+
+void target_texture_egl_image(GLenum target, EGLImageKHR image) {
+  using TargetTexture2DOES = void (*)(GLenum, void *);
+  static TargetTexture2DOES fn = reinterpret_cast<TargetTexture2DOES>(eglGetProcAddress("glEGLImageTargetTexture2DOES"));
+  assert(fn != nullptr);
+  fn(target, image);
+}
+#endif
 
 bool imx415_latency_log_enabled() {
   static bool enabled = qEnvironmentVariableIsSet("IMX415_LATENCY_LOG");
@@ -60,19 +85,6 @@ const char frame_vertex_shader[] =
   "}\n";
 
 const char frame_fragment_shader[] =
-#ifdef QCOM2
-  "#version 300 es\n"
-  "#extension GL_OES_EGL_image_external_essl3 : enable\n"
-  "precision mediump float;\n"
-  "uniform samplerExternalOES uTexture;\n"
-  "in vec2 vTexCoord;\n"
-  "out vec4 colorOut;\n"
-  "void main() {\n"
-  "  colorOut = texture(uTexture, vTexCoord);\n"
-  // gamma to improve worst case visibility when dark
-  "  colorOut.rgb = pow(colorOut.rgb, vec3(1.0/1.28));\n"
-  "}\n";
-#else
 #ifdef __APPLE__
   "#version 330 core\n"
 #else
@@ -90,6 +102,20 @@ const char frame_fragment_shader[] =
   "  float g = y - 0.344 * uv.x - 0.714 * uv.y;\n"
   "  float b = y + 1.772 * uv.x;\n"
   "  colorOut = vec4(r, g, b, 1.0);\n"
+  "}\n";
+
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+const char frame_external_fragment_shader[] =
+  "#version 300 es\n"
+  "#extension GL_OES_EGL_image_external_essl3 : enable\n"
+  "precision mediump float;\n"
+  "uniform samplerExternalOES uTexture;\n"
+  "in vec2 vTexCoord;\n"
+  "out vec4 colorOut;\n"
+  "void main() {\n"
+  "  colorOut = texture(uTexture, vTexCoord);\n"
+  // gamma to improve worst case visibility when dark
+  "  colorOut.rgb = pow(colorOut.rgb, vec3(1.0/1.28));\n"
   "}\n";
 #endif
 
@@ -112,8 +138,11 @@ CameraWidget::~CameraWidget() {
     glDeleteVertexArrays(1, &frame_vao);
     glDeleteBuffers(1, &frame_vbo);
     glDeleteBuffers(1, &frame_ibo);
-#ifndef QCOM2
     glDeleteTextures(2, textures);
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+    if (external_texture != 0) {
+      glDeleteTextures(1, &external_texture);
+    }
 #endif
   }
   doneCurrent();
@@ -170,13 +199,28 @@ void CameraWidget::initializeGL() {
 
   glUseProgram(program->programId());
 
-#ifdef QCOM2
-  glUniform1i(program->uniformLocation("uTexture"), 0);
-#else
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+  external_program = std::make_unique<QOpenGLShaderProgram>(context());
+  ret = external_program->addShaderFromSourceCode(QOpenGLShader::Vertex, frame_vertex_shader);
+  assert(ret);
+  ret = external_program->addShaderFromSourceCode(QOpenGLShader::Fragment, frame_external_fragment_shader);
+  assert(ret);
+  external_program->link();
+  glGenTextures(1, &external_texture);
+  glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
+  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+  glUseProgram(external_program->programId());
+  glUniform1i(external_program->uniformLocation("uTexture"), 0);
+#endif
+
   glGenTextures(2, textures);
+  glUseProgram(program->programId());
   glUniform1i(program->uniformLocation("uTextureY"), 0);
   glUniform1i(program->uniformLocation("uTextureUV"), 1);
-#endif
 }
 
 void CameraWidget::showEvent(QShowEvent *event) {
@@ -198,12 +242,15 @@ void CameraWidget::stopVipcThread() {
     vipc_thread = nullptr;
   }
 
-#ifdef QCOM2
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
   EGLDisplay egl_display = eglGetCurrentDisplay();
-  assert(egl_display != EGL_NO_DISPLAY);
-  for (auto &pair : egl_images) {
-    eglDestroyImageKHR(egl_display, pair.second);
-    assert(eglGetError() == EGL_SUCCESS);
+  if (egl_display != EGL_NO_DISPLAY) {
+    for (auto &pair : egl_images) {
+      destroy_egl_image(egl_display, pair.second);
+      assert(eglGetError() == EGL_SUCCESS);
+    }
+  } else if (!egl_images.empty()) {
+    qWarning() << "Skipping EGLImage cleanup because there is no current EGL display";
   }
   egl_images.clear();
 #endif
@@ -261,32 +308,65 @@ void CameraWidget::paintGL() {
   glUseProgram(program->programId());
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
 #ifdef QCOM2
-  // no frame copy
-  glActiveTexture(GL_TEXTURE0);
-  glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, egl_images[frame->idx]);
-  assert(glGetError() == GL_NO_ERROR);
+  const bool use_external_texture = egl_images.find(frame->idx) != egl_images.end();
 #else
-  // fallback to copy
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride);
-  glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, textures[0]);
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width, stream_height, GL_RED, GL_UNSIGNED_BYTE, frame->y);
-  assert(glGetError() == GL_NO_ERROR);
+  const bool use_external_texture = frame->external_fd && egl_images.find(frame->idx) != egl_images.end();
+#endif
+  if (use_external_texture) {
+    // fd-backed path: the GL driver samples the DMA-BUF directly.
+    glUseProgram(external_program->programId());
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
+    target_texture_egl_image(GL_TEXTURE_EXTERNAL_OES, egl_images[frame->idx]);
+    assert(glGetError() == GL_NO_ERROR);
+  } else
+#endif
+  {
+    if (frame->y == nullptr || frame->uv == nullptr) {
+      qWarning() << "Skipping camera frame without CPU mapping or EGLImage" << record.frame_id;
+      glBindVertexArray(0);
+      return;
+    }
 
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride/2);
-  glActiveTexture(GL_TEXTURE0 + 1);
-  glBindTexture(GL_TEXTURE_2D, textures[1]);
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width/2, stream_height/2, GL_RG, GL_UNSIGNED_BYTE, frame->uv);
-  assert(glGetError() == GL_NO_ERROR);
+    // copy fallback: upload CPU-mapped NV12 planes into GL textures.
+    glUseProgram(program->programId());
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width, stream_height, GL_RED, GL_UNSIGNED_BYTE, frame->y);
+    assert(glGetError() == GL_NO_ERROR);
+
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride/2);
+    glActiveTexture(GL_TEXTURE0 + 1);
+    glBindTexture(GL_TEXTURE_2D, textures[1]);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width/2, stream_height/2, GL_RG, GL_UNSIGNED_BYTE, frame->uv);
+    assert(glGetError() == GL_NO_ERROR);
+  }
+
+  QOpenGLShaderProgram *draw_program =
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+    use_external_texture ? external_program.get() :
+#endif
+    program.get();
+  glUseProgram(draw_program->programId());
+  glUniformMatrix4fv(draw_program->uniformLocation("uTransform"), 1, GL_TRUE, frame_mat.v);
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+  if (use_external_texture) {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
+  }
 #endif
 
-  glUniformMatrix4fv(program->uniformLocation("uTransform"), 1, GL_TRUE, frame_mat.v);
   glEnableVertexAttribArray(0);
   glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_BYTE, (const void *)0);
   glDisableVertexAttribArray(0);
   glBindVertexArray(0);
   glBindTexture(GL_TEXTURE_2D, 0);
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+  glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+#endif
   glActiveTexture(GL_TEXTURE0);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -298,15 +378,35 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
   stream_height = vipc_client->buffers[0].height;
   stream_stride = vipc_client->buffers[0].stride;
 
-#ifdef QCOM2
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
   EGLDisplay egl_display = eglGetCurrentDisplay();
-  assert(egl_display != EGL_NO_DISPLAY);
-  for (auto &pair : egl_images) {
-    eglDestroyImageKHR(egl_display, pair.second);
+  qInfo() << "CameraWidget VisionIPC connect"
+          << "stream" << active_stream_type.load()
+          << "buffers" << vipc_client->num_buffers
+          << "egl_display" << (egl_display != EGL_NO_DISPLAY);
+  if (egl_display == EGL_NO_DISPLAY) {
+    qWarning() << "No current EGL display; external DMA-BUF camera frames cannot be imported";
+    egl_images.clear();
+  } else {
+    for (auto &pair : egl_images) {
+      destroy_egl_image(egl_display, pair.second);
+    }
+    egl_images.clear();
   }
-  egl_images.clear();
 
   for (int i = 0; i < vipc_client->num_buffers; i++) {  // import buffers into OpenGL
+    if (egl_display == EGL_NO_DISPLAY) break;
+    qInfo() << "CameraWidget VisionIPC buffer"
+            << i
+            << "external_fd" << vipc_client->buffers[i].external_fd
+            << "fd" << vipc_client->buffers[i].fd
+            << "size" << vipc_client->buffers[i].len
+            << "stride" << vipc_client->buffers[i].stride
+            << "uv_offset" << vipc_client->buffers[i].uv_offset
+            << "cpu_mapped" << (vipc_client->buffers[i].addr != nullptr);
+#ifndef QCOM2
+    if (!vipc_client->buffers[i].external_fd) continue;
+#endif
     int fd = dup(vipc_client->buffers[i].fd);  // eglDestroyImageKHR will close, so duplicate
     EGLint img_attrs[] = {
       EGL_WIDTH, (int)vipc_client->buffers[i].width,
@@ -320,10 +420,18 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
       EGL_DMA_BUF_PLANE1_PITCH_EXT, (int)vipc_client->buffers[i].stride,
       EGL_NONE
     };
-    egl_images[i] = eglCreateImageKHR(egl_display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, 0, img_attrs);
-    assert(eglGetError() == EGL_SUCCESS);
+    egl_images[i] = create_egl_image(egl_display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, 0, img_attrs);
+    EGLint egl_error = eglGetError();
+    if (egl_error != EGL_SUCCESS || egl_images[i] == EGL_NO_IMAGE_KHR) {
+      qWarning() << "Failed to import VisionIPC DMA-BUF into EGLImage" << i << "egl_error" << Qt::hex << egl_error;
+      egl_images.erase(i);
+      ::close(fd);
+    }
   }
-#else
+  if (!egl_images.empty()) {
+    qInfo() << "Imported" << egl_images.size() << "VisionIPC DMA-BUF buffers into EGLImage";
+  }
+#endif
   glBindTexture(GL_TEXTURE_2D, textures[0]);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -339,7 +447,6 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
   glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, stream_width/2, stream_height/2, 0, GL_RG, GL_UNSIGNED_BYTE, nullptr);
   assert(glGetError() == GL_NO_ERROR);
-#endif
 }
 
 void CameraWidget::vipcFrameReceived() {

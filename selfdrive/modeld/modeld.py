@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+from typing import Any
 from openpilot.system.hardware import TICI
 from tinygrad.tensor import Tensor
 from tinygrad.dtype import dtypes
@@ -36,11 +37,127 @@ PROCESS_NAME = "selfdrive.modeld.modeld"
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 IMX415_LATENCY_LOG = os.getenv("IMX415_LATENCY_LOG") is not None
 IMX415_LATENCY_LOG_EVERY = int(os.getenv("IMX415_LATENCY_LOG_EVERY", "30"))
+MODELD_BACKEND = os.getenv("OPENPILOT_MODELD_BACKEND", os.getenv("MODELD_BACKEND", "tinygrad")).lower()
+USE_RKNN = MODELD_BACKEND == "rknn" or os.getenv("USE_RKNN") == "1"
+RKNN_TINYGRAD_FALLBACK = os.getenv("RKNN_TINYGRAD_FALLBACK", "1") != "0"
+RKNN_VISION_CORE = os.getenv("RKNN_VISION_CORE", "NPU_CORE_0")
+RKNN_POLICY_CORE = os.getenv("RKNN_POLICY_CORE", "NPU_CORE_0")
+RKNN_VISION_LAYOUT = os.getenv("RKNN_VISION_LAYOUT", "nhwc").lower()
+RKNN_INPUT_DTYPE = os.getenv("RKNN_INPUT_DTYPE", "float16").lower()
+RKNN_CPU_PREPROCESS_ENV = os.getenv("RKNN_CPU_PREPROCESS")
+RKNN_PREPROCESS_BACKEND = os.getenv("RKNN_PREPROCESS_BACKEND", "python_cpu" if RKNN_CPU_PREPROCESS_ENV == "1" else "opencl").lower()
+RKNN_TIMING_LOG_EVERY = int(os.getenv("RKNN_TIMING_LOG_EVERY", "20"))
+RKNN_VISION_OUTPUT_ABS_LIMIT = float(os.getenv("RKNN_VISION_OUTPUT_ABS_LIMIT", "1000000"))
+RKNN_POLICY_OUTPUT_ABS_LIMIT = float(os.getenv("RKNN_POLICY_OUTPUT_ABS_LIMIT", "1000000"))
+RKNN_DUPLICATE_CURRENT_FRAME = os.getenv("RKNN_DUPLICATE_CURRENT_FRAME", "1") != "0"
 
 VISION_PKL_PATH = Path(__file__).parent / 'models/driving_vision_tinygrad.pkl'
 POLICY_PKL_PATH = Path(__file__).parent / 'models/driving_policy_tinygrad.pkl'
 VISION_METADATA_PATH = Path(__file__).parent / 'models/driving_vision_metadata.pkl'
 POLICY_METADATA_PATH = Path(__file__).parent / 'models/driving_policy_metadata.pkl'
+VISION_RKNN_PATH = Path(__file__).parent / 'models/driving_vision.rknn'
+POLICY_RKNN_PATH = Path(__file__).parent / 'models/driving_policy.rknn'
+
+
+class RKNNModelRuntime:
+  def __init__(self):
+    if TICI:
+      raise RuntimeError("RKNN backend is only expected on RK3588, not TICI")
+    if RKNN_VISION_LAYOUT not in ("nchw", "nhwc"):
+      raise RuntimeError(f"unsupported RKNN_VISION_LAYOUT={RKNN_VISION_LAYOUT}")
+    if RKNN_INPUT_DTYPE not in ("float16", "float32", "uint8"):
+      raise RuntimeError(f"unsupported RKNN_INPUT_DTYPE={RKNN_INPUT_DTYPE}")
+    if RKNN_PREPROCESS_BACKEND not in ("opencl", "cpp", "python_cpu"):
+      raise RuntimeError(f"unsupported RKNN_PREPROCESS_BACKEND={RKNN_PREPROCESS_BACKEND}")
+
+    from rknnlite.api import RKNNLite
+
+    self.RKNNLite = RKNNLite
+    self.vision = self._load_model("vision", VISION_RKNN_PATH, RKNN_VISION_CORE)
+    self.policy = self._load_model("policy", POLICY_RKNN_PATH, RKNN_POLICY_CORE)
+    cloudlog.warning(
+      "RKNN modeld backend ready: vision=%s core=%s layout=%s policy=%s core=%s dtype=%s preprocess=%s",
+      VISION_RKNN_PATH, RKNN_VISION_CORE, RKNN_VISION_LAYOUT,
+      POLICY_RKNN_PATH, RKNN_POLICY_CORE, RKNN_INPUT_DTYPE, RKNN_PREPROCESS_BACKEND,
+    )
+
+  def _core_mask(self, name: str) -> int:
+    if not hasattr(self.RKNNLite, name):
+      raise RuntimeError(f"RKNNLite has no core mask {name}")
+    return getattr(self.RKNNLite, name)
+
+  def _load_model(self, name: str, path: Path, core: str) -> Any:
+    if not path.exists():
+      raise RuntimeError(f"{name} RKNN model missing: {path}")
+
+    rknn = self.RKNNLite()
+    ret = rknn.load_rknn(str(path.resolve()))
+    if ret != 0:
+      raise RuntimeError(f"{name} load_rknn failed ret={ret}: {path}")
+    ret = rknn.init_runtime(core_mask=self._core_mask(core))
+    if ret != 0:
+      rknn.release()
+      raise RuntimeError(f"{name} init_runtime failed ret={ret} core={core}: {path}")
+    return rknn
+
+  def _cast_input(self, arr: np.ndarray) -> np.ndarray:
+    if RKNN_INPUT_DTYPE == "float16":
+      return arr.astype(np.float16)
+    if RKNN_INPUT_DTYPE == "float32":
+      return arr.astype(np.float32)
+    return arr.astype(np.uint8)
+
+  def run_vision(self, vision_inputs: dict[str, np.ndarray]) -> tuple[np.ndarray, float]:
+    input_imgs = self._cast_input(vision_inputs["input_imgs"])
+    big_input_imgs = self._cast_input(vision_inputs["big_input_imgs"])
+    kwargs = {}
+    if RKNN_VISION_LAYOUT == "nhwc":
+      input_imgs = np.ascontiguousarray(np.transpose(input_imgs, (0, 2, 3, 1)))
+      big_input_imgs = np.ascontiguousarray(np.transpose(big_input_imgs, (0, 2, 3, 1)))
+      kwargs["data_format"] = "nhwc"
+
+    t0 = time.perf_counter()
+    outputs = self.vision.inference(inputs=[input_imgs, big_input_imgs], **kwargs)
+    elapsed = time.perf_counter() - t0
+    return np.asarray(outputs[0], dtype=np.float32).reshape(-1), elapsed
+
+  def run_policy(self, numpy_inputs: dict[str, np.ndarray]) -> tuple[np.ndarray, float]:
+    inputs = [
+      numpy_inputs["desire"].astype(np.float16),
+      numpy_inputs["traffic_convention"].astype(np.float16),
+      numpy_inputs["features_buffer"].astype(np.float16),
+    ]
+    t0 = time.perf_counter()
+    outputs = self.policy.inference(inputs=inputs, inputs_pass_through=[0, 0, 0])
+    elapsed = time.perf_counter() - t0
+    return np.asarray(outputs[0], dtype=np.float32).reshape(-1), elapsed
+
+  def release(self) -> None:
+    self.vision.release()
+    self.policy.release()
+
+
+def vipc_nv12_to_6ch(buf: VisionBuf) -> np.ndarray:
+  import cv2
+
+  raw = np.asarray(buf.data, dtype=np.uint8)
+  nv12 = raw.reshape((raw.size // buf.stride, buf.stride))[:buf.height * 3 // 2, :buf.width]
+  bgr = cv2.cvtColor(nv12, cv2.COLOR_YUV2BGR_NV12)
+  resized = cv2.resize(bgr, (512, 256), interpolation=cv2.INTER_AREA)
+  i420 = cv2.cvtColor(resized, cv2.COLOR_BGR2YUV_I420)
+  return np.concatenate([
+    i420[0:256:2, 0::2],
+    i420[1:256:2, 0::2],
+    i420[0:256:2, 1::2],
+    i420[1:256:2, 1::2],
+    i420[256:320].reshape((128, 256)),
+    i420[320:384].reshape((128, 256)),
+  ], axis=0).reshape((6, 128, 256))
+
+
+def vipc_to_rknn_vision_input(buf: VisionBuf) -> np.ndarray:
+  current = vipc_nv12_to_6ch(buf)
+  return np.concatenate([current, current], axis=0).reshape((1, 12, 128, 256))
 
 class FrameMeta:
   frame_id: int = 0
@@ -71,10 +188,17 @@ class ModelState:
   prev_desire: np.ndarray  # for tracking the rising edge of the pulse
 
   def __init__(self, context: CLContext):
+    self.use_rknn = USE_RKNN
+    self.tinygrad_available = False
+    self.rknn: RKNNModelRuntime | None = None
+    self.rknn_run_count = 0
+    frame_temporal_skip = 0 if self.use_rknn and RKNN_DUPLICATE_CURRENT_FRAME else ModelConstants.TEMPORAL_SKIP
     self.frames = {
-      'input_imgs': DrivingModelFrame(context, ModelConstants.TEMPORAL_SKIP),
-      'big_input_imgs': DrivingModelFrame(context, ModelConstants.TEMPORAL_SKIP)
+      'input_imgs': DrivingModelFrame(context, frame_temporal_skip),
+      'big_input_imgs': DrivingModelFrame(context, frame_temporal_skip)
     }
+    if self.use_rknn and RKNN_DUPLICATE_CURRENT_FRAME:
+      cloudlog.warning("RKNN smoke mode: duplicating current frame for both vision inputs to bypass RK OpenCL history shift")
     self.prev_desire = np.zeros(ModelConstants.DESIRE_LEN, dtype=np.float32)
 
     self.full_features_buffer = np.zeros((1, ModelConstants.FULL_HISTORY_BUFFER_LEN,  ModelConstants.FEATURE_LEN), dtype=np.float32)
@@ -104,50 +228,54 @@ class ModelState:
       policy_output_size = policy_metadata['output_shapes']['outputs'][1]
 
     # img buffers are managed in openCL transform code
+    self.vision_numpy_inputs: dict[str, np.ndarray] = {}
     self.vision_inputs: dict[str, Tensor] = {}
     self.vision_output = np.zeros(vision_output_size, dtype=np.float32)
-    self.policy_inputs = {k: Tensor(v, device='NPY').realize() for k,v in self.numpy_inputs.items()}
+    self.policy_inputs: dict[str, Tensor] = {}
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
+    self.rknn_split_parser = Parser(ignore_missing=True)
 
-    with open(VISION_PKL_PATH, "rb") as f:
-      self.vision_run = pickle.load(f)
+    need_tinygrad = not self.use_rknn or RKNN_TINYGRAD_FALLBACK
+    if need_tinygrad:
+      try:
+        self.policy_inputs = {k: Tensor(v, device='NPY').realize() for k,v in self.numpy_inputs.items()}
+        with open(VISION_PKL_PATH, "rb") as f:
+          self.vision_run = pickle.load(f)
+        with open(POLICY_PKL_PATH, "rb") as f:
+          self.policy_run = pickle.load(f)
+        self.tinygrad_available = True
+      except FileNotFoundError:
+        if not self.use_rknn:
+          raise
+        cloudlog.exception("tinygrad model files missing; RKNN backend will run without tinygrad fallback")
 
-    with open(POLICY_PKL_PATH, "rb") as f:
-      self.policy_run = pickle.load(f)
+    if self.use_rknn:
+      try:
+        self.rknn = RKNNModelRuntime()
+      except Exception:
+        if not self.tinygrad_available:
+          raise
+        cloudlog.exception("RKNN backend init failed; falling back to tinygrad")
+        self.use_rknn = False
 
   def slice_outputs(self, model_outputs: np.ndarray, output_slices: dict[str, slice]) -> dict[str, np.ndarray]:
     parsed_model_outputs = {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
     return parsed_model_outputs
 
-  def run(self, buf: VisionBuf, wbuf: VisionBuf, transform: np.ndarray, transform_wide: np.ndarray,
-                inputs: dict[str, np.ndarray], prepare_only: bool) -> dict[str, np.ndarray] | None:
-    # Model decides when action is completed, so desire input is just a pulse triggered on rising edge
-    inputs['desire'][0] = 0
-    new_desire = np.where(inputs['desire'] - self.prev_desire > .99, inputs['desire'], 0)
-    self.prev_desire[:] = inputs['desire']
+  def check_model_output(self, name: str, output: np.ndarray, abs_limit: float) -> None:
+    if output.size == 0:
+      raise RuntimeError(f"{name} RKNN output is empty")
+    finite = np.isfinite(output)
+    if not finite.all():
+      raise RuntimeError(f"{name} RKNN output has non-finite values finite_ratio={float(finite.mean()):.6f}")
+    max_abs = float(np.max(np.abs(output)))
+    if max_abs > abs_limit:
+      raise RuntimeError(f"{name} RKNN output max_abs={max_abs:.6g} exceeds limit={abs_limit:.6g}")
 
-    self.full_desire[0,:-1] = self.full_desire[0,1:]
-    self.full_desire[0,-1] = new_desire
-    self.numpy_inputs['desire'][:] = self.full_desire.reshape((1,ModelConstants.INPUT_HISTORY_BUFFER_LEN,ModelConstants.TEMPORAL_SKIP,-1)).max(axis=2)
-
-    self.numpy_inputs['traffic_convention'][:] = inputs['traffic_convention']
-    self.numpy_inputs['lateral_control_params'][:] = inputs['lateral_control_params']
-    imgs_cl = {'input_imgs': self.frames['input_imgs'].prepare(buf, transform.flatten()),
-               'big_input_imgs': self.frames['big_input_imgs'].prepare(wbuf, transform_wide.flatten())}
-
-    if TICI:
-      # The imgs tensors are backed by opencl memory, only need init once
-      for key in imgs_cl:
-        if key not in self.vision_inputs:
-          self.vision_inputs[key] = qcom_tensor_from_opencl_address(imgs_cl[key].mem_address, self.vision_input_shapes[key], dtype=dtypes.uint8)
-    else:
-      for key in imgs_cl:
-        frame_input = self.frames[key].buffer_from_cl(imgs_cl[key]).reshape(self.vision_input_shapes[key])
-        self.vision_inputs[key] = Tensor(frame_input, dtype=dtypes.uint8).realize()
-
-    if prepare_only:
-      return None
+  def run_tinygrad(self) -> dict[str, np.ndarray]:
+    if not self.tinygrad_available:
+      raise RuntimeError("tinygrad fallback is unavailable")
 
     self.vision_output = self.vision_run(**self.vision_inputs).numpy().flatten()
     vision_outputs_dict = self.parser.parse_vision_outputs(self.slice_outputs(self.vision_output, self.vision_output_slices))
@@ -164,7 +292,135 @@ class ModelState:
     self.full_prev_desired_curv[0,-1,:] = policy_outputs_dict['desired_curvature'][0, :]
     self.numpy_inputs['prev_desired_curv'][:] = self.full_prev_desired_curv[0, self.temporal_idxs]
 
-    combined_outputs_dict = {**vision_outputs_dict, **policy_outputs_dict}
+    return {**vision_outputs_dict, **policy_outputs_dict}
+
+  def run_rknn(self) -> dict[str, np.ndarray]:
+    if self.rknn is None:
+      raise RuntimeError("RKNN backend is not initialized")
+
+    vision_output, vision_time = self.rknn.run_vision(self.vision_numpy_inputs)
+    self.check_model_output("vision", vision_output, RKNN_VISION_OUTPUT_ABS_LIMIT)
+    self.vision_output = vision_output
+    vision_outputs_dict = self.parser.parse_vision_outputs(self.slice_outputs(self.vision_output, self.vision_output_slices))
+    vision_outputs_dict = self.rknn_split_parser.parse_policy_outputs(vision_outputs_dict)
+
+    self.full_features_buffer[0,:-1] = self.full_features_buffer[0,1:]
+    self.full_features_buffer[0,-1] = vision_outputs_dict['hidden_state'][0, :]
+    self.numpy_inputs['features_buffer'][:] = self.full_features_buffer[0, self.temporal_idxs]
+
+    policy_output, policy_time = self.rknn.run_policy(self.numpy_inputs)
+    self.check_model_output("policy", policy_output, RKNN_POLICY_OUTPUT_ABS_LIMIT)
+    self.policy_output = policy_output
+    policy_outputs_dict = self.parse_rknn_policy_outputs(self.slice_outputs(self.policy_output, self.policy_output_slices))
+
+    # TODO model only uses last value now
+    self.full_prev_desired_curv[0,:-1] = self.full_prev_desired_curv[0,1:]
+    self.full_prev_desired_curv[0,-1,:] = policy_outputs_dict['desired_curvature'][0, :]
+    self.numpy_inputs['prev_desired_curv'][:] = self.full_prev_desired_curv[0, self.temporal_idxs]
+
+    self.rknn_run_count += 1
+    if self.rknn_run_count == 1 or (RKNN_TIMING_LOG_EVERY > 0 and self.rknn_run_count % RKNN_TIMING_LOG_EVERY == 0):
+      cloudlog.warning(
+        "RKNN modeld timing run=%d vision_ms=%.3f policy_ms=%.3f layout=%s vision_core=%s policy_core=%s",
+        self.rknn_run_count, vision_time * 1000.0, policy_time * 1000.0,
+        RKNN_VISION_LAYOUT, RKNN_VISION_CORE, RKNN_POLICY_CORE,
+      )
+
+    return {**vision_outputs_dict, **policy_outputs_dict}
+
+  def parse_rknn_policy_outputs(self, raw_outputs: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    self.rknn_split_parser.parse_mdn('plan', raw_outputs, in_N=0, out_N=0,
+                                     out_shape=(ModelConstants.IDX_N, ModelConstants.PLAN_WIDTH))
+    self.rknn_split_parser.parse_categorical_crossentropy('desire_state', raw_outputs,
+                                                          out_shape=(ModelConstants.DESIRE_PRED_WIDTH,))
+    self.rknn_split_parser.parse_mdn('desired_curvature', raw_outputs, in_N=0, out_N=0,
+                                     out_shape=(ModelConstants.DESIRED_CURV_WIDTH,))
+    return raw_outputs
+
+  def run(self, buf: VisionBuf, wbuf: VisionBuf, transform: np.ndarray, transform_wide: np.ndarray,
+                inputs: dict[str, np.ndarray], prepare_only: bool) -> dict[str, np.ndarray] | None:
+    # Model decides when action is completed, so desire input is just a pulse triggered on rising edge
+    inputs['desire'][0] = 0
+    new_desire = np.where(inputs['desire'] - self.prev_desire > .99, inputs['desire'], 0)
+    self.prev_desire[:] = inputs['desire']
+
+    self.full_desire[0,:-1] = self.full_desire[0,1:]
+    self.full_desire[0,-1] = new_desire
+    self.numpy_inputs['desire'][:] = self.full_desire.reshape((1,ModelConstants.INPUT_HISTORY_BUFFER_LEN,ModelConstants.TEMPORAL_SKIP,-1)).max(axis=2)
+
+    self.numpy_inputs['traffic_convention'][:] = inputs['traffic_convention']
+    self.numpy_inputs['lateral_control_params'][:] = inputs['lateral_control_params']
+    if self.use_rknn and RKNN_PREPROCESS_BACKEND == "python_cpu":
+      self.vision_numpy_inputs['input_imgs'] = vipc_to_rknn_vision_input(buf)
+      self.vision_numpy_inputs['big_input_imgs'] = vipc_to_rknn_vision_input(wbuf)
+      if prepare_only:
+        return None
+      try:
+        combined_outputs_dict = self.run_rknn()
+      except Exception:
+        if not self.tinygrad_available or not RKNN_TINYGRAD_FALLBACK:
+          raise
+        cloudlog.exception("RKNN CPU-preprocess run failed; falling back to tinygrad for this frame")
+        combined_outputs_dict = self.run_tinygrad()
+      if SEND_RAW_PRED:
+        combined_outputs_dict['raw_pred'] = np.concatenate([self.vision_output.copy(), self.policy_output.copy()])
+      return combined_outputs_dict
+
+    if self.use_rknn and RKNN_PREPROCESS_BACKEND == "cpp":
+      t_preprocess0 = time.perf_counter()
+      self.vision_numpy_inputs['input_imgs'] = self.frames['input_imgs'].prepare_cpu(buf, transform.flatten()).reshape(self.vision_input_shapes['input_imgs'])
+      self.vision_numpy_inputs['big_input_imgs'] = self.frames['big_input_imgs'].prepare_cpu(wbuf, transform_wide.flatten()).reshape(self.vision_input_shapes['big_input_imgs'])
+      preprocess_time = time.perf_counter() - t_preprocess0
+      if prepare_only:
+        return None
+      try:
+        combined_outputs_dict = self.run_rknn()
+        if self.rknn_run_count == 1 or (RKNN_TIMING_LOG_EVERY > 0 and self.rknn_run_count % RKNN_TIMING_LOG_EVERY == 0):
+          cloudlog.warning("RKNN C++ preprocess timing run=%d preprocess_ms=%.3f", self.rknn_run_count, preprocess_time * 1000.0)
+      except Exception:
+        if not self.tinygrad_available or not RKNN_TINYGRAD_FALLBACK:
+          raise
+        cloudlog.exception("RKNN C++ preprocess run failed; falling back to tinygrad for this frame")
+        combined_outputs_dict = self.run_tinygrad()
+      if SEND_RAW_PRED:
+        combined_outputs_dict['raw_pred'] = np.concatenate([self.vision_output.copy(), self.policy_output.copy()])
+      return combined_outputs_dict
+
+    imgs_cl = {'input_imgs': self.frames['input_imgs'].prepare(buf, transform.flatten()),
+               'big_input_imgs': self.frames['big_input_imgs'].prepare(wbuf, transform_wide.flatten())}
+
+    if TICI:
+      # The imgs tensors are backed by opencl memory, only need init once
+      for key in imgs_cl:
+        if key not in self.vision_inputs:
+          self.vision_inputs[key] = qcom_tensor_from_opencl_address(imgs_cl[key].mem_address, self.vision_input_shapes[key], dtype=dtypes.uint8)
+    else:
+      for key in imgs_cl:
+        frame_input = self.frames[key].buffer_from_cl(imgs_cl[key]).reshape(self.vision_input_shapes[key])
+        self.vision_numpy_inputs[key] = frame_input
+        if self.tinygrad_available:
+          self.vision_inputs[key] = Tensor(frame_input, dtype=dtypes.uint8).realize()
+
+    if prepare_only:
+      return None
+
+    if self.use_rknn:
+      features_backup = self.full_features_buffer.copy()
+      prev_curv_backup = self.full_prev_desired_curv.copy()
+      try:
+        combined_outputs_dict = self.run_rknn()
+      except Exception:
+        self.full_features_buffer[:] = features_backup
+        self.full_prev_desired_curv[:] = prev_curv_backup
+        self.numpy_inputs['features_buffer'][:] = self.full_features_buffer[0, self.temporal_idxs]
+        self.numpy_inputs['prev_desired_curv'][:] = self.full_prev_desired_curv[0, self.temporal_idxs]
+        if not self.tinygrad_available or not RKNN_TINYGRAD_FALLBACK:
+          raise
+        cloudlog.exception("RKNN modeld run failed; falling back to tinygrad for this frame")
+        combined_outputs_dict = self.run_tinygrad()
+    else:
+      combined_outputs_dict = self.run_tinygrad()
+
     if SEND_RAW_PRED:
       combined_outputs_dict['raw_pred'] = np.concatenate([self.vision_output.copy(), self.policy_output.copy()])
 
@@ -253,6 +509,10 @@ def main(demo=False):
     if buf_main is None:
       cloudlog.debug("vipc_client_main no frame")
       continue
+    if getattr(buf_main, "external_fd", False):
+      cloudlog.error("modeld cannot consume fd-only external VisionIPC buffers yet; use copy-first camerad for model overlays")
+      time.sleep(0.1)
+      continue
     log_imx415_latency("modeld_receive", meta_main.frame_id, meta_main.timestamp_eof, modeld_receive_ns)
 
     if use_extra_client:
@@ -265,6 +525,10 @@ def main(demo=False):
 
       if buf_extra is None:
         cloudlog.debug("vipc_client_extra no frame")
+        continue
+      if getattr(buf_extra, "external_fd", False):
+        cloudlog.error("modeld cannot consume fd-only external wide VisionIPC buffers yet; use copy-first camerad for model overlays")
+        time.sleep(0.1)
         continue
 
       if abs(meta_main.timestamp_sof - meta_extra.timestamp_sof) > 10000000:

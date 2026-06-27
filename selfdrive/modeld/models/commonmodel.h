@@ -3,6 +3,7 @@
 #include <cfloat>
 #include <cstdlib>
 #include <cassert>
+#include <cstdio>
 
 #include <memory>
 
@@ -17,6 +18,33 @@
 #include "selfdrive/modeld/transforms/loadyuv.h"
 #include "selfdrive/modeld/transforms/transform.h"
 
+static inline const char *modeld_cl_error_name(cl_int err) {
+  switch (err) {
+    case CL_SUCCESS: return "CL_SUCCESS";
+    case CL_MEM_OBJECT_ALLOCATION_FAILURE: return "CL_MEM_OBJECT_ALLOCATION_FAILURE";
+    case CL_OUT_OF_RESOURCES: return "CL_OUT_OF_RESOURCES";
+    case CL_OUT_OF_HOST_MEMORY: return "CL_OUT_OF_HOST_MEMORY";
+    case CL_MEM_COPY_OVERLAP: return "CL_MEM_COPY_OVERLAP";
+    case CL_INVALID_VALUE: return "CL_INVALID_VALUE";
+    case CL_INVALID_CONTEXT: return "CL_INVALID_CONTEXT";
+    case CL_INVALID_COMMAND_QUEUE: return "CL_INVALID_COMMAND_QUEUE";
+    case CL_INVALID_MEM_OBJECT: return "CL_INVALID_MEM_OBJECT";
+    case CL_INVALID_EVENT_WAIT_LIST: return "CL_INVALID_EVENT_WAIT_LIST";
+    case CL_INVALID_EVENT: return "CL_INVALID_EVENT";
+    case CL_INVALID_OPERATION: return "CL_INVALID_OPERATION";
+    default: return "UNKNOWN";
+  }
+}
+
+static inline void modeld_cl_check(cl_int err, const char *what) {
+  if (err != CL_SUCCESS) {
+    std::fprintf(stderr, "modeld OpenCL failure: %s returned %d (%s)\n",
+                 what, err, modeld_cl_error_name(err));
+    std::fflush(stderr);
+    assert(false);
+  }
+}
+
 class ModelFrame {
 public:
   ModelFrame(cl_device_id device_id, cl_context context) {
@@ -25,8 +53,9 @@ public:
   virtual ~ModelFrame() {}
   virtual cl_mem* prepare(cl_mem yuv_cl, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection) { return NULL; }
   uint8_t* buffer_from_cl(cl_mem *in_frames, int buffer_size) {
-    CL_CHECK(clEnqueueReadBuffer(q, *in_frames, CL_TRUE, 0, buffer_size, input_frames.get(), 0, nullptr, nullptr));
-    clFinish(q);
+    modeld_cl_check(clEnqueueReadBuffer(q, *in_frames, CL_TRUE, 0, buffer_size, input_frames.get(), 0, nullptr, nullptr),
+                    "ModelFrame::buffer_from_cl clEnqueueReadBuffer");
+    modeld_cl_check(clFinish(q), "ModelFrame::buffer_from_cl clFinish");
     return &input_frames[0];
   }
 
@@ -67,6 +96,7 @@ public:
   DrivingModelFrame(cl_device_id device_id, cl_context context, int _temporal_skip);
   ~DrivingModelFrame();
   cl_mem* prepare(cl_mem yuv_cl, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection);
+  uint8_t* prepare_cpu(const uint8_t *yuv, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection);
 
   const int MODEL_WIDTH = 512;
   const int MODEL_HEIGHT = 256;
@@ -78,6 +108,7 @@ private:
   LoadYUVState loadyuv;
   cl_mem img_buffer_20hz_cl, last_img_cl, input_frames_cl;
   cl_buffer_region region;
+  std::unique_ptr<uint8_t[]> cpu_img_buffer_20hz;
   int temporal_skip;
 };
 

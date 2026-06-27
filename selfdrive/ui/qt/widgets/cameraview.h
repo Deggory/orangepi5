@@ -13,7 +13,7 @@
 #include <QOpenGLWidget>
 #include <QThread>
 
-#ifdef QCOM2
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
 #define EGL_EGLEXT_PROTOTYPES
 #define EGL_NO_X11
 #define GL_TEXTURE_EXTERNAL_OES 0x8D65
@@ -75,8 +75,10 @@ protected:
   std::unique_ptr<QOpenGLShaderProgram> program;
   QColor bg = QColor("#000000");
 
-#ifdef QCOM2
+#if defined(QCOM2) || defined(UI_EGL_DMABUF)
   std::map<int, EGLImageKHR> egl_images;
+  GLuint external_texture = 0;
+  std::unique_ptr<QOpenGLShaderProgram> external_program;
 #endif
 
   std::string stream_name;

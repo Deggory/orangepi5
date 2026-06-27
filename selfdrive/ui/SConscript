@@ -5,7 +5,7 @@ Import('qt_env', 'arch', 'common', 'messaging', 'visionipc', 'transformations')
 base_libs = [common, messaging, visionipc, transformations,
              'm', 'OpenCL', 'ssl', 'crypto', 'pthread'] + qt_env["LIBS"]
 
-if arch == 'larch64':
+if arch in ['larch64', 'aarch64']:
   base_libs.append('EGL')
 
 if arch == "Darwin":
@@ -21,6 +21,8 @@ if not GetOption('stock_ui'):
 
 # FIXME: remove this once we're on 5.15 (24.04)
 qt_env['CXXFLAGS'] += ["-Wno-deprecated-declarations"]
+if arch in ['larch64', 'aarch64']:
+  qt_env['CXXFLAGS'] += ["-DUI_EGL_DMABUF"]
 
 qt_util = qt_env.Library("qt_util", ["#selfdrive/ui/qt/api.cc", "#selfdrive/ui/qt/util.cc"] + sp_qt_util, LIBS=base_libs)
 widgets_src = ["qt/widgets/input.cc", "qt/widgets/wifi.cc", "qt/prime_state.cc",

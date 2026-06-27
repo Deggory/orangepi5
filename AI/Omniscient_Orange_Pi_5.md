@@ -272,12 +272,23 @@ The RK3588/RK3588S NPU exposes multiple cores.
 For this project, the hardware-resource intent is:
 
 ```text
-vision workload: use one dedicated NPU core
-policy workload: use a different dedicated NPU core
-spare core:      reserve for future/debug/other workload
+fastest current sequential driving path:
+  vision workload: NPU core 0
+  policy workload: NPU core 0
+
+future isolation/concurrency test:
+  vision workload: one dedicated NPU core
+  policy workload: a different dedicated NPU core
+  spare core:      reserve for future/debug/other workload
 ```
 
 Do not assume automatic/all-core scheduling is always more stable.
+
+Measured note:
+
+- On 2026-06-27, random-input FP16 RKNN probing on the Orange Pi showed single-core masks beat combined/all-core masks.
+- Because policy consumes vision hidden state, the first modeld path is sequential; `vision=NPU_CORE_0` and `policy=NPU_CORE_0` was the fastest measured combination.
+- Keep core-mask env overrides and logs so later driver monitoring or concurrent RKNN work can move policy to another core if evidence supports it.
 
 The hardware validation log should record:
 
@@ -2362,6 +2373,46 @@ Recommended locked values:
 ```text
 NPU: 1000000000 Hz
 DMC: 2112000000 Hz
+```
+
+Project setup files:
+
+```text
+system/hardware/rk3588/rk3588_performance.sh
+system/hardware/rk3588/install_performance_service.sh
+```
+
+Use `rk3588_performance.sh --report` to print discovered CPU cpufreq, devfreq, thermal and fan state. Use `rk3588_performance.sh --apply --report` as root to apply the dynamic policy once.
+
+To install the policy at boot on the Orange Pi 5:
+
+```bash
+cd ~/sunnypilot-pc
+sudo system/hardware/rk3588/install_performance_service.sh
+journalctl -u sunnypilot-rk3588-performance.service -b --no-pager
+```
+
+The script intentionally discovers paths instead of hardcoding one kernel layout. It applies:
+
+```text
+CPU governor: performance by default
+A55 target:   1800000 Hz, clamped to available frequencies
+A76 target:   2208000 Hz, clamped to available frequencies
+NPU target:   1000000000 Hz, clamped to available frequencies
+DMC target:   2112000000 Hz, clamped to available frequencies
+GPU target:   1000000000 Hz, clamped to available frequencies when a GPU devfreq node exists
+```
+
+Environment overrides are available:
+
+```bash
+RK3588_CPU_GOVERNOR=performance
+RK3588_CPU_LITTLE_TARGET=1800000
+RK3588_CPU_BIG_TARGET=2208000
+RK3588_NPU_TARGET=1000000000
+RK3588_DMC_TARGET=2112000000
+RK3588_GPU_TARGET=1000000000
+RK3588_DEVFREQ_GOVERNOR=performance
 ```
 
 Thermal and fan detection paths:

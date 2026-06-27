@@ -13,6 +13,84 @@ It consolidates the earlier `AI/commit.md` notes and the pasted `RK3588 Port Ana
 
 ---
 
+# Latest Backup Point - 2026-06-28
+
+Checkpoint:
+
+- RK3588 RKNN/OpenCL/UI pipeline backup before full Orange Pi repo sync.
+
+Audit before commit:
+
+```text
+PASS: git diff --check
+PASS: Python syntax/compile checks for changed modeld, webcam, controls, car/card, selfdrived, locationd, RK3588 tools
+PASS: shell syntax for RK3588 replay/performance scripts
+PASS: static source-chain audit for modeld -> modelV2 -> planning/control -> card -> sendcan -> pandad/Panda
+BLOCKED: local SCons dry-run because this PC lacks qmake
+```
+
+What this backup point contains:
+
+```text
+RKNN modeld env-gated backend
+OpenCL preprocessing fix/logging
+C++ preprocessing backend, still env-gated
+RKNN model files replacing ONNX model files
+IMX415 V4L2 NV12 camera path and fast producer updates
+Guarded DMA-BUF / VisionIPC external-fd / UI EGLImage work
+RK3588 tools, probes, replay bench scripts, and hardware performance scripts
+Updated AI pipeline/status/memory docs
+```
+
+Operational caveat:
+
+```text
+This backup point proves source wiring and local syntax/static checks.
+It does not prove physical Panda/CAN actuation.
+Run Orange Pi build/live validation after sync.
+```
+
+---
+
+# 0. Current Local Backup Point - 2026-06-27
+
+Checkpoint:
+
+- RKNN FP16 NPU proof and fastest first core-policy checkpoint.
+
+Current model artifact state:
+
+- Deleted from working model folder:
+  - `selfdrive/modeld/models/driving_vision.onnx`
+  - `selfdrive/modeld/models/driving_policy.onnx`
+  - `selfdrive/modeld/models/dmonitoring_model.onnx`
+- Added for first RKNN target:
+  - `selfdrive/modeld/models/driving_vision.rknn`
+  - `selfdrive/modeld/models/driving_policy.rknn`
+  - `tools/rk3588/probe_split_rknn_fp16.py`
+
+Orange Pi proof:
+
+- `driving_vision.rknn` and `driving_policy.rknn` load and run on RK3588 NPU.
+- RKNNLite/API/runtime: `2.3.2`.
+- RKNN driver: `0.9.7`.
+- NPU/DMC locked: `1000000000` / `2112000000`.
+- Random FP16 output checks were finite.
+
+Measured fastest first sequential policy:
+
+- `RKNN_VISION_CORE=NPU_CORE_0`
+- `RKNN_POLICY_CORE=NPU_CORE_0`
+- Vision NHWC: about `22.70 ms`.
+- Policy: about `1.60 ms`.
+- Sequential total: about `24.30 ms`.
+
+Next step:
+
+- Implement explicit/env-gated Python RKNN modeld path using core0/core0, finite-output checks, timing logs, and Tinygrad fallback before any C++/Cython production runner work.
+
+---
+
 # 1. Prime Finding
 
 `master-rk3588` is primarily a generic Linux / Orange Pi 5 bring-up branch.

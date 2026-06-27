@@ -188,6 +188,12 @@ Purpose:
 - ONNX/RKNN parity gates
 - C++ runner as later production hardening
 
+Current measured default:
+
+- For the first env-gated RKNN modeld implementation, use `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0`.
+- This beats `vision=NPU_CORE_0, policy=NPU_CORE_1` in the current sequential random-input probe because policy waits for vision hidden state.
+- Keep core-mask env overrides for future dmonitoring/concurrent RKNN tests.
+
 ## 4.5 Current Repo Architecture
 
 Read:

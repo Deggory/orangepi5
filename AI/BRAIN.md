@@ -99,7 +99,24 @@ Never silently publish garbage data to planner/controlsd.
 
 ## 4. Strict RKNN NPU core assignment
 
-Production assignment:
+Measured project default for the first single-road-model implementation:
+
+```text
+driving_vision.rknn  → RKNN_NPU_CORE_0
+driving_policy.rknn  → RKNN_NPU_CORE_0
+NPU Core 1/2         → optional/reserved for future concurrent workloads
+```
+
+Reason:
+
+```text
+On 2026-06-27, Orange Pi 5 random-input FP16 RKNN benchmarking showed the
+split driving model is sequential: policy consumes vision hidden_state.
+For this path, vision=NPU_CORE_0 and policy=NPU_CORE_0 was the fastest measured
+combination, about 22.7 ms + 1.6 ms = 24.3 ms.
+```
+
+Isolation assignment for future concurrency/dmonitoring testing:
 
 ```text
 driving_vision.rknn  → RKNN_NPU_CORE_0
@@ -120,7 +137,7 @@ Optional testing environment variables may exist:
 
 ```bash
 export RKNN_VISION_CORE=0
-export RKNN_POLICY_CORE=1
+export RKNN_POLICY_CORE=0
 ```
 
 But the code must reject invalid values:
@@ -1159,7 +1176,7 @@ unset USE_WEBCAM
 export ROAD_CAM=/dev/video11
 export OPENPILOT_MODELD_BACKEND=rknn
 export RKNN_VISION_CORE=0
-export RKNN_POLICY_CORE=1
+export RKNN_POLICY_CORE=0
 export MODELD_VISION_RKNN_INPUT_LAYOUT=nhwc
 export MODELD_WARP_OUTPUT_LAYOUT=nhwc
 export DISABLE_JIT_ALIAS_COPY=1
@@ -1639,7 +1656,8 @@ Target:
 - no driver monitoring camera
 - optional NO_IMU bring-up mode
 - driving_vision.rknn on RKNN_NPU_CORE_0
-- driving_policy.rknn on RKNN_NPU_CORE_1
+- driving_policy.rknn on RKNN_NPU_CORE_0 for first fastest sequential modeld path
+- optional future isolation test: driving_policy.rknn on RKNN_NPU_CORE_1
 - C++ RKNN runner wrapped by Cython
 - ONNX/Tinygrad fallback if RKNN fails
 

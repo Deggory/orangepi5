@@ -218,6 +218,50 @@ Questions asked about this repository, with short pointers to where the answer w
   - Answer: current path is the required IMX415 baseline: `USE_WEBCAM=1`, `ROAD_CAM=11`, optional `NO_DM=1`, `/dev/video11` through OpenCV `CameraMJPG`, BGR decode, PyAV BGR-to-NV12, VisionIPC, stock `selfdrive.modeld.modeld`, `modelV2`/`drivingModelData`/`cameraOdometry`, and Qt UI overlay. Native RKISP NV12/NV12M may optimize this later without changing the required `/dev/video11` target.
   - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
 
+- Asked to read every file in `tools/rk3588/runner/` and save the knowledge in `rk3588.md`.
+  - Answer: added `Runner Folder Notes` to `AI/rk3588.md`, covering the ModelRunner selector, `RunModel` interface, ONNX fallback, Python and native RKNN runners, SNPE/Thneed legacy runners, generated Cython sources, ARM aarch64 `.so` artifacts, and adoption risks.
+  - Stored in: `AI/rk3588.md` and `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked whether `tools/webcam/camerad.py` is used and whether it is needed.
+  - Answer: yes, it is used when `USE_WEBCAM=1`; manager starts it as `webcamerad` instead of native `system/camerad`. It is currently needed for the Orange Pi 5 IMX415 path because it opens `CameraAuto` on `/dev/video11`, publishes VisionIPC frames and `roadCameraState`, and feeds modeld/UI.
+  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
+
+- Asked via `/AI` to read `selfdrive/modeld/modeld.py` and say whether it was changed.
+  - Answer: yes. The current git diff adds guards after main and extra VisionIPC frame receive: if a `VisionBuf` has `external_fd`, modeld logs that fd-only external buffers are not supported yet, sleeps briefly, and continues. This protects modeld from crashing in guarded DMA-BUF/external-fd camera mode; normal copy-first VisionIPC buffers still run the existing model path.
+  - Stored in: `AI/questions.md`; durable context already exists in `AI/memory.md` and `AI/decisions.md` under the DMA-BUF/modeld fd-only guard notes.
+
+- Asked via `/AI` what `AI/rk3588.md` says to do now that the goal is running RKNN models on the NPU.
+  - Answer: keep the current IMX415 `/dev/video11` copy-first path as the correctness baseline; capture real IMX415 frames/model inputs; verify preprocessing/layout/intrinsics; convert vision/policy ONNX to opset 19 with needed RKNN rewrites; build `.rknn`; probe RKNNLite load/timing; compare ONNX/Tinygrad/RKNN outputs; then add RKNN behind an explicit env/runner gate with finite-output checks and fallback. Do not make RKNN default or use RKNN outputs for driving until parity validation passes.
+  - Stored in: `AI/rk3588.md` and this file.
+
+- Asked how to start if vision and policy RKNN models already exist but their FP16 status is unknown.
+  - Answer: do not reconvert first. Place the two `.rknn` files under `selfdrive/modeld/models/`, generate missing metadata from the ONNX files if needed, then probe each RKNN on the Orange Pi NPU with `tools/rk3588/probe_rknn_model.py`. Use probe output and RKNNLite logs to learn load/init success, input/output shape behavior, dtype expectations, SDK/runtime version, and timing. Only after load/timing works should ONNX-vs-RKNN parity tools be used, then integration behind an explicit RKNN gate.
+  - Stored in: `AI/questions.md`.
+
+- Asked to recheck the folder after placing RKNN models.
+  - Answer: found `selfdrive/modeld/models/driving_vision.rknn` at about 37 MB and `selfdrive/modeld/models/driving_policy.rknn` at about 8.6 MB, both untracked. No `driving_vision_metadata.pkl` or `driving_policy_metadata.pkl` files exist yet. Local metadata generation failed because this environment has no `onnx` Python module and no `.venv`; probing should run on the Orange Pi/venv with ONNX and RKNNLite installed.
+  - Stored in: `AI/questions.md`.
+
+- Asked to remove the driving ONNX files because the RKNN models came from a different repo.
+  - Answer: removed `selfdrive/modeld/models/driving_vision.onnx` and `selfdrive/modeld/models/driving_policy.onnx`, leaving `driving_vision.rknn` and `driving_policy.rknn` in place. Future RKNN probing should not assume these RKNN files were converted from the deleted local ONNX files.
+  - Stored in: `AI/questions.md`.
+
+- Asked to remove `dmonitoring_model.onnx` too and asked what to do now that the RKNN files are FP16.
+  - Answer: removed `selfdrive/modeld/models/dmonitoring_model.onnx`; the model folder now has `driving_vision.rknn` and `driving_policy.rknn` as the only ONNX/RKNN driving-model artifacts. Added `tools/rk3588/probe_split_rknn_fp16.py`, a no-metadata random-input RKNNLite smoke probe for FP16 split vision/policy models using recorded shapes. The next step is to run it on the Orange Pi NPU before integrating RKNN into modeld.
+  - Stored in: `tools/rk3588/probe_split_rknn_fp16.py` and this file.
+
+- Asked to connect to the Orange Pi over SSH and check the RKNN setup.
+  - Answer: connected to `d@orangepi.local`, installed RKNNLite2 `2.3.2` into the project environment from the existing local wheel, copied `driving_vision.rknn`, `driving_policy.rknn`, and `probe_split_rknn_fp16.py` to the board, removed the old ONNX files there, and ran the FP16 split RKNN probe. Both models loaded and ran on RK3588 NPU with finite outputs. 20-loop timing: vision NCHW avg about `25.2 ms`, vision NHWC avg about `25.3 ms`, policy avg about `3.4 ms`. RKNN runtime/API was `2.3.2`; driver was `0.9.7`; the static-shape dynamic-range warning was benign.
+  - Stored in: `AI/questions.md`.
+
+- Asked via `/AI` to review `AI/BRAIN.md`, NPU core attachment choices, and bukapilot's C++ RKNN runner path to make RKNN fastest.
+  - Answer: `AI/BRAIN.md` recommends strict production core assignment (`vision -> NPU core 0`, `policy -> core 1`, reserve core 2), C++/Cython RKNN runner for production, locked CPU/NPU/DMC frequencies, and finite-output fallback. Bukapilot supports this direction: Python RKNNLite is good for proof, but production uses C++/Cython with cached tensor metadata, preallocated buffers, float16 conversion, perf timing, and core-mask logging. Orange Pi core-mask sweep showed single-core masks faster than combined masks for these models: core0 was fastest in the quick random-input run; all-core was slower. Recommended next implementation is env-gated Python RKNN modeld first for integration, then C++/Cython runner once preprocessing/input order are stable.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked to set `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0` as the project default, update AI markdown, explain the next step, save commit/status notes, and create a backup point.
+  - Answer: updated `AI/BRAIN.md`, `AI/rk3588.md`, `AI/roadmap.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/current.md`, `AI/status.md`, `AI/README.md`, `AI/decisions.md`, `AI/commit.md`, and memory notes to record core0/core0 as the fastest first sequential RKNN default. Created backup files under `AI/backups/` with a patch, manifest, and untracked text tarball. Next step is explicit/env-gated Python RKNN modeld using core0/core0, finite checks, timing logs, and fallback.
+  - Stored in: `AI/status.md`, `AI/commit.md`, `AI/decisions.md`, `AI/rk3588.md`, and `AI/backups/`.
+
 - Asked whether the selected `AI/MX415_PIPELINE.md` diagram is correct.
   - Answer: yes, it is correct for the current required IMX415 `/dev/video11` OpenCV path, with caveats that `ROAD_CAM=11` is required, `NO_DM=1` may be needed, the model side should be described as stock `selfdrive.modeld` inference rather than final RKNN, and the UI camera frame is independent from the exact model inference frame.
   - Stored in: `AI/questions.md`; durable path summary already exists in `AI/memory.md`.
@@ -237,6 +281,18 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked via `/Ai` to record that `/dev/video11` and the imported `imx415/` folder are the non-negotiable camera path.
   - Answer: updated AI memory/docs and `CLAUDE.md`/`AGENTS.md` so future agents treat IMX415 on `/dev/video11` plus root `imx415/` as the required Orange Pi 5 road-camera baseline.
   - Stored in: `AI/memory.md`, `AI/decisions.md`, `AI/MX415_PIPELINE.md`, `AI/roadmap.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/sunnypilot.md`, `AI/README.md`, `CLAUDE.md`, and `AGENTS.md`.
+
+- Asked what it means that `tools/webcam/camera.py` has a 20 FPS MJPG path, RGB/BGR/NV12 conversion, and Chinese comments while the new IMX415 V4L2 path exists.
+  - Answer: `tools/webcam/camera.py` is now legacy fallback code behind `CameraAuto`; the intended Orange Pi 5 IMX415 path is `CameraV4L2NV12` in `tools/webcam/imx415_camera.py`, while `CameraMJPG` remains only for recovery/debug/USB-webcam fallback.
+  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
+
+- Asked what benefit DMA-BUF would give if it is not currently used by VisionIPC/UI/modeld.
+  - Answer: DMA-BUF would let the camera hand frame buffers to VisionIPC/UI/modeld by fd instead of copying NV12 bytes, reducing memory bandwidth, CPU copy overhead, latency, and jitter; in this repo it is still experimental because UI EGLImage import, modeld/RKNN direct fd input, and safe consumer release/ACK timing are not finished.
+  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
+
+- Asked to make the IMX415 DMA-BUF path work instead of leaving it as unused/probe-only.
+  - Answer: started the next implementation stage by wiring a guarded UI EGLImage consumer for external fd-backed VisionIPC buffers and adding a modeld guard for fd-only buffers. This should allow camera-to-UI DMA-BUF testing after Orange Pi build/run validation, while copy-first remains required for model overlays.
+  - Stored in: `AI/status.md`, `AI/current.md`, `AI/memory.md`, and `AI/decisions.md`.
 
 - Clarified that `/dev/video11` is kernel attached and RKISP can be used there.
   - Answer: recorded `/dev/video11` as the required kernel-attached IMX415/RKISP V4L2 node; current Python capture can consume frames from it, while future native V4L2/RKISP work should optimize buffer handling without changing the camera target.
@@ -454,3 +510,135 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to audit the entire repo for anything broken and update AI files as needed.
   - Answer: local audit found no syntax or whitespace issue in the touched Python files and diffs; native build/tests are blocked in this local environment by missing `qmake`, `clang++`, pytest, and venv. The stable copy-first IMX415 path remains the active runtime; the external-fd VisionIPC foundation is implemented but must stay guarded until UI EGLImage/direct-fd consumers and buffer release policy exist. Main audit risk to verify on Orange Pi: `roadCameraState` is still declared 20 Hz in `cereal/services.py`, while the IMX415 producer now defaults to 30 Hz.
   - Stored in: `AI/current.md`, `AI/status.md`, `AI/step.md`, and `AI/memory.md`.
+
+- Asked to show the previous CPU/NPU/GPU/DMC clock-frequency document and set it up for the Orange Pi 5 kernel.
+  - Answer: the document is `AI/Omniscient_Orange_Pi_5.md`, Part 9, especially `Sysfs, thermal and frequency brain` and `Hardware frequency locking and dynamic sysfs detection`. Added `system/hardware/rk3588/rk3588_performance.sh` for dynamic report/apply and `system/hardware/rk3588/install_performance_service.sh` to install a root-owned `sunnypilot-rk3588-performance.service` on the Orange Pi.
+  - Stored in: `AI/Omniscient_Orange_Pi_5.md`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked to retry SSH with password `d` and apply the RK3588 performance setup directly on the Orange Pi.
+  - Answer: SSH password login to `d@orangepi.local` succeeded, the new scripts were copied to `~/sunnypilot-pc/system/hardware/rk3588/`, `rk3588_performance.sh --apply --report` locked CPU/GPU/NPU/DMC policy, and `install_performance_service.sh` installed/enabled `sunnypilot-rk3588-performance.service`.
+  - Stored in: `AI/memory.md` under "RK3588 Performance Setup Script".
+
+- Asked to reboot the Orange Pi and verify whether the RK3588 performance setup still works.
+  - Answer: rebooted `d@orangepi.local`; SSH returned after boot, the service was `enabled` and `active`, and post-reboot clocks remained locked: CPU0-3 `1800000`, CPU4-7 `2208000`, DMC `2112000000`, GPU `1000000000`, NPU `1000000000`.
+  - Stored in: `AI/memory.md` under "RK3588 Performance Setup Script".
+
+- Asked to diagnose and fix an attached NVMe that the Orange Pi 5 was not detecting while booting/running from a USB pendrive.
+  - Answer: `lsblk` showed only USB `/dev/sda1` and no `/dev/nvme*`; `lspci` was empty. Dmesg showed the RK3588 PCIe host `fe190000.pcie` repeatedly failing link training with `LTSSM is 0x3` and `PCIe Link Fail`. Loading NVMe modules and PCIe rescan did not help. A temporary PCIe Gen1 overlay was tried and failed, then boot config was restored. Conclusion: the NVMe is not detected at PCIe electrical/link level; next checks are physical drive type/seating/power/adapter/known-good NVMe, not filesystem repair.
+  - Stored in: `AI/memory.md` under "Orange Pi NVMe Detection".
+
+- Asked to update `AI/status.md` because visual/runtime EGLImage import proof still needs one more proper on-screen test, and to explain what is finished so far.
+  - Answer: updated `AI/status.md` with a 2026-06-27 checkpoint. Finished: native `/dev/video11` 1280x720 NV12 copy-first runtime, DMA-BUF export, guarded VisionIPC external-fd producer, Orange Pi UI build with `UI_EGL_DMABUF`, and `modeld` fd-only guard. Not finished: visual/on-screen EGLImage import proof, modeld/RKNN direct fd input, model overlays in external-fd mode, consumer ACK/release policy, and full zero-copy runtime.
+  - Stored in: `AI/status.md` and `AI/memory.md`.
+
+- Asked to run the proper on-screen runtime test proving the UI imports and displays the DMA-BUF via EGLImage.
+  - Answer: full UI default launch showed the blocker: Qt was using X11/GLX, so `eglGetCurrentDisplay()` was `EGL_NO_DISPLAY`. Direct `selfdrive/ui/watch3` with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es` passed: CameraWidget connected to `VISION_STREAM_ROAD`, received 4 external fd-only buffers, logged `Imported 4 VisionIPC DMA-BUF buffers into EGLImage`, and an X11 screenshot showed a live camera image. A later full sunnypilot UI run with the same Qt EGL launch environment also passed and displayed the live camera behind the onroad HUD.
+  - Stored in: `AI/status.md` and `AI/memory.md`.
+
+- Asked to run the exact next full UI EGLImage proof sequence on Orange Pi.
+  - Answer: ran external-fd `camerad`, a fake onroad publisher for `deviceState.started=true` and panda ignition, and full `selfdrive/ui/ui` with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`. The full UI left offroad and displayed the live IMX415 camera feed behind the onroad HUD. Because the producer used fd-only external VisionIPC buffers with no CPU mapping, this proves the full UI EGLImage render path. `ui.log` stayed empty because full UI uses `swagLogMessageHandler`, so stdout grep is not the right proof channel.
+  - Stored in: `AI/status.md`, `AI/memory.md`, and `AI/decisions.md`.
+
+- Asked what has been done so far for `Qt CameraWidget`.
+  - Answer: `CameraWidget` now has a dual render path. Normal copy-first VisionIPC buffers still upload CPU-mapped NV12 planes to OpenGL textures. Guarded external-fd buffers import one-plane NV12 DMA-BUF fds with EGLImage and render through `GL_TEXTURE_EXTERNAL_OES`. Orange Pi proof passed for both `watch3` and full UI when launched with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`; full UI showed live camera behind the HUD. Remaining work is modeld/RKNN direct-fd input, buffer release/ACK, and default-runtime integration.
+  - Stored in: `AI/current.md`, `AI/status.md`, and `AI/memory.md`.
+
+- Asked via `/Ai` to read all Markdown files in the `tools/rk3588` folder.
+  - Answer: read all four files, 1,699 total lines: overlay preprocessing analysis, NPU/RKNN plan, Orange Pi 5 porting plan, and fresh setup runbook. The durable summary is that these are useful RK3588/RKNN reference docs but must be reconciled with the current IMX415 `/dev/video11` project baseline before implementation.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked to read all Python files in `tools/rk3588` and create an `AI/rk3588.md` file saving the data.
+  - Answer: read all 11 Python files, 1,463 total lines, and created `AI/rk3588.md` as the consolidated RK3588 tooling reference covering the Markdown docs, Python tools, RKNN lessons, command shapes, and current IMX415 `/dev/video11` reconciliation notes.
+  - Stored in: `AI/rk3588.md` and `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked why the next RKNN modeld step still needs Tinygrad fallback when DMA-BUF and zero-copy are already available.
+  - Answer: DMA-BUF/zero-copy currently proves fd transport and UI EGLImage rendering, not RKNN model correctness. `modeld` still refuses fd-only external VisionIPC buffers, so the first RKNN modeld path should stay copy-first and env-gated. Tinygrad is needed as the known-good recovery path when RKNN load/init/run fails, outputs non-finite/implausible tensors, or live IMX415 parity is not yet trusted. Direct RKNN fd input and C++/Cython optimization come after correctness.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked why fallback is needed if RKNN runtime is already available.
+  - Answer: RKNN runtime is already proven installed and able to run the FP16 `.rknn` files. The fallback is not for missing RKNN RT; it protects against integration-level failures such as wrong live-frame preprocessing/layout, wrong input order, hidden-state queue mistakes, bad policy interpretation, non-finite outputs, or untrusted live IMX415 behavior. Once RKNN is proven in live modeld, fallback can remain as an env/recovery option instead of the normal path.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked to start the first RKNN modeld integration step.
+  - Answer: implemented an explicit/env-gated Python RKNN backend in `selfdrive/modeld/modeld.py`. It is enabled by `OPENPILOT_MODELD_BACKEND=rknn` or `USE_RKNN=1`, defaults to `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0`, uses `RKNN_VISION_LAYOUT=nhwc` and `RKNN_INPUT_DTYPE=float16`, checks RKNN outputs before parsing/publishing, logs timing, and still uses copy-first VisionIPC buffers. Tinygrad fallback is only used when the Tinygrad artifacts are available. `python3 -m py_compile selfdrive/modeld/modeld.py` and `git diff --check -- selfdrive/modeld/modeld.py` passed locally.
+  - Stored in: `AI/current.md`, `AI/status.md`, `AI/rk3588.md`, `AI/decisions.md`, and `AI/memory.md`.
+
+- Asked to generate the needed RKNN metadata pickles and run the live Orange Pi 5 RKNN test over SSH.
+  - Answer: generated split RKNN metadata with `tools/rk3588/write_split_rknn_metadata.py`, copied the updated files to `d@orangepi.local`, verified board-side compile/import/parser sanity, and ran live `/dev/video11` IMX415 copy-first frames through RKNN modeld. The normal OpenCL preprocessing path failed on RK3588 at `clEnqueueCopyBuffer` and then `clEnqueueReadBuffer`, so a smoke-only `RKNN_CPU_PREPROCESS=1` path was added. The 60-second live smoke passed: RKNN vision/policy ran on core0/core0, timings logged around `21.4-24.1 ms` vision and `1.8-2.6 ms` policy, and `modelV2_publish` logs confirmed parser/publish execution. The run ended with timeout exit `124`, not a modeld crash.
+  - Stored in: `AI/current.md`, `AI/status.md`, `AI/rk3588.md`, `AI/decisions.md`, and `AI/memory.md`.
+
+- Asked whether the Python CPU preprocess/publish time can be done on GPU and what the OpenCL failure means.
+  - Answer: yes, preprocessing can be accelerated, but the failed part was not RKNN/NPU inference. The existing `DrivingModelFrame` OpenCL preprocessing/readback path hit RK3588 OpenCL buffer-copy/readback errors before RKNN got input, causing modeld to abort on assertions. The temporary CPU path proves live camera-to-RKNN-to-parser-to-publish. Next options are to fix/replace the RK3588 OpenCL preprocessing path, use RGA/C++ for NV12 resize/warp/pack, or later feed RKNN via direct memory/DMA-BUF.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked whether to start with fixing OpenCL, then go to RGA and C++/OpenCV.
+  - Answer: started the OpenCL diagnostic step. Added `tools/rk3588/probe_opencl_copy_read.cpp`, copied it to the Orange Pi, compiled it there, and ran it against Mali-G610. The standalone probe passed context/queue creation, same-buffer temporal copy, subbuffer copy, finish, and readback. Therefore the first OpenCL issue is not a blanket RK3588 OpenCL copy/read failure; the remaining target is the live modeld preprocessing chain around VisionIPC CL buffers, transform kernel/queue state, or buffer usage. If that chain cannot be fixed quickly, move to RGA/C++ preprocessing.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Continued the OpenCL diagnostic/fix step after the standalone probe passed.
+  - Answer: patched `selfdrive/modeld/models/commonmodel.cc/.h` with explicit OpenCL error logging and a `clFinish(q)` after `run_transform()` in `DrivingModelFrame::prepare()`, copied the files to the Orange Pi, rebuilt `selfdrive/modeld/models/commonmodel_pyx.so` with SCons, and reran live IMX415 RKNN modeld with `RKNN_CPU_PREPROCESS=0` and `RKNN_DUPLICATE_CURRENT_FRAME=0`. The normal OpenCL preprocessing path ran until timeout and published `modelV2`. Clean-run stats: model execution avg `37.293 ms`, p50 `37.395 ms`, p95 `39.273 ms`; RKNN vision avg `23.037 ms`; policy avg `2.217 ms`.
+  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
+
+- Asked whether `tools/replay` can be used to check the model overlay chain: Qt `ModelRenderer` lane lines, road edges, predicted path, radar-fused lead markers, then `AnnotatedCameraWidget` road image/HUD.
+  - Answer: yes, but there are two levels. `tools/replay/ui.py` is a Python/OpenCV visualizer that checks camera + `modelV2` + `radarState` data overlays, not the Qt renderer. The exact Qt path is checked by running C++ `tools/replay/replay` with a route/demo/local data and then running `selfdrive/ui/ui`, which exercises `AnnotatedCameraWidget` and `ModelRenderer`. For current RKNN live validation, the better first test is live IMX415 camerad + RKNN modeld + full UI; replay is best for offline/repeatable inspection after recording Orange Pi output.
+  - Stored in: `AI/memory.md`.
+
+- Clarified that the car is on a test bench and cannot use real road scenes, so replay should become the active validation path.
+  - Answer: added `tools/rk3588/run_replay_overlay_bench.sh`. Use `qt` mode to start C++ replay and the real Qt UI, or `python` mode to start C++ replay and the Python/OpenCV visualizer. This lets bench testing validate replayed camera/model/radar overlays without live road driving. Local execution was not completed because the PC lacks `qmake` and SSH to the Orange Pi failed authentication.
+  - Stored in: `AI/rk3588.md`, `AI/decisions.md`, and `AI/memory.md`.
+
+- Asked to try replay on the Orange Pi over SSH using password `d`.
+  - Answer: SSH succeeded via a temporary askpass helper. `tools/replay/replay` was missing, so it was built on the Orange Pi with `scons -j2 tools/replay/replay`. The replay demo route loaded with 13 valid segments. `tools/rk3588/run_replay_overlay_bench.sh qt --demo` started replay and the real Qt UI; replay started the `camerad` VisionIPC listener and the UI showed replayed road video/HUD/model overlay geometry. Screenshot proof was captured as `/tmp/rk3588_replay_ui.png` locally after XWD-to-PNG conversion. A later `--start 120` screenshot landed on the offroad/settings page and is not the useful overlay proof.
+  - Stored in: `AI/memory.md`.
+
+- Asked to find more downloadable demo/test routes, let replay complete calibration, show full lane/path/road-edge overlays, and explain why lane lines are not proper.
+  - Answer: the repo has only one built-in `DEMO_ROUTE`. The built-in demo route is calibrated after segment 0 and later `--start 60` Qt captures show path/lane/road-edge overlays, but lane stats show outer lane probabilities are weak/variable and one road-edge std is often high, explaining faint/uneven overlay. A second downloadable process-replay route (`02c45f73a2e5c6e9|2021-01-01--19-08-22--1`) loads, but Qt stays offroad because it has no `pandaStates` and no `selfdriveState`; UI onroad requires device started plus panda ignition. Next bench step is a bench-only panda/selfdrive-state injector or recording an Orange Pi route with complete UI state.
+  - Stored in: `AI/memory.md` and `AI/rk3588.md`.
+
+- Asked how fast the first replay model ran, and then clarified to focus only on the first replay because later routes opened an empty UI.
+  - Answer: the built-in demo replay's recorded `modelV2.modelExecutionTime` was about `24.5 ms` average on segments 1-3, with observed min/max around `19.7-26.7 ms`. This is logged replay model timing, not live RKNN timing. Current decision is to use only that built-in demo route as the Qt overlay baseline and defer blank downloaded-route debugging.
+  - Stored in: `AI/memory.md`, `AI/rk3588.md`, and `AI/decisions.md`.
+
+- Asked whether wrong lane/path/road-edge lines in the replay means the model is wrong.
+  - Answer: not automatically. Replay draws logged `modelV2` and `liveCalibration` through Qt, so bad lines can come from logged model uncertainty, calibration/projection mismatch, Qt renderer/projection issues, route scene quality, or stale/missing inputs. It becomes a model-output problem only if the raw logged `modelV2` values are bad while calibration and renderer inputs are valid.
+  - Stored in: `AI/memory.md` and `AI/rk3588.md`.
+
+- Asked to proceed with the C++/RGA side to make RKNN modeld faster.
+  - Answer: installed `librga-dev` on the Orange Pi, added `tools/rk3588/probe_rga_preprocess.cpp`, compiled it against `librga`, and benchmarked synthetic `1280x720` NV12 to `512x256` NV12 plus CPU 6-channel model packing. Result: RGA resize avg `1.259 ms` and CPU pack avg `0.120 ms` over 500 loops. This makes RGA promising for preprocessing, but the next integration must still preserve/validate the perspective warp and model tensor parity before replacing OpenCL.
+  - Stored in: `AI/memory.md`, `AI/rk3588.md`, and `AI/decisions.md`.
+
+- Asked to make RGA match the real calibration/perspective warp.
+  - Answer: checked the installed Rockchip RGA API and found it exposes crop/resize/rotate/flip transforms, not arbitrary 3x3 homography, so RGA cannot directly replace modeld's `warpPerspective`. Added `tools/rk3588/probe_cpp_warp_preprocess.cpp` as an exact C++ OpenCL-equivalent warp/pack benchmark. On Orange Pi with `-Ofast -mcpu=native` pinned to A76 core 4, exact C++ warp+pack averaged `5.072 ms` with p95 `5.089 ms`. Next implementation should be an env-gated C++ warp/pack extension with tensor/RKNN parity checks, while keeping RGA for resize/format-staging shortcuts only.
+  - Stored in: `AI/memory.md`, `AI/rk3588.md`, and `AI/decisions.md`.
+
+- Asked to implement `RKNN_PREPROCESS_BACKEND=cpp`.
+  - Answer: added `DrivingModelFrame.prepare_cpu(...)` in C++, exposed it through `commonmodel_pyx.pyx`, wired `RKNN_PREPROCESS_BACKEND=cpp` in `selfdrive/modeld/modeld.py`, rebuilt `commonmodel_pyx.so` on the Orange Pi, and ran live `/dev/video11` RKNN smoke. It worked and ran until timeout with RKNN timings, but first measured performance was not faster than OpenCL: vision avg `22.676 ms`, policy avg `2.209 ms`, C++ preprocess avg `13.893 ms`, sum avg `38.779 ms`.
+  - Stored in: `AI/memory.md`, `AI/rk3588.md`, and `AI/decisions.md`.
+
+- Asked whether DMA-BUF/zero-copy was used in our development.
+  - Answer: yes, but only as a guarded validation path. `/dev/video11` DMA-BUF export was proven, VisionIPC external-fd producer support exists behind `IMX415_VIPC_EXTERNAL_FDS=1`, and Qt CameraWidget EGLImage displayed the live camera. It is not the active full runtime: modeld/RKNN direct fd input and full zero-copy UI+model overlays are not implemented, so the safe active path is still copy-first.
+  - Stored in: `AI/memory.md`, `AI/pipeline.md`, and `AI/status.md`.
+
+- Asked how the current `~37.3 ms` Orange Pi RKNN total compares with comma 3X.
+  - Answer: compared with this repo's first working demo replay baseline of about `24.5 ms` logged `modelV2.modelExecutionTime`, live Orange Pi RKNN/OpenCL is about `12.8 ms` slower, or about `1.52x` the replay timing. It is still under a 20 Hz/50 ms frame budget, but not under a strict 30 Hz/33.3 ms total-model budget. The raw RKNN vision+policy inference is about `25.3 ms`, so most of the gap is preprocessing/data movement/Python runtime overhead.
+  - Stored in: `AI/memory.md`.
+
+- Asked what `20 Hz / 50 ms` versus `30 Hz / 33.3 ms` means.
+  - Answer: Hz is how many frames/runs happen per second, and milliseconds is the time budget for one frame. `20 Hz` means one model cycle every `50 ms`; `30 Hz` means one every `33.3 ms`. A `37.3 ms` RKNN modeld path can keep up with 20 Hz but misses a strict 30 Hz budget unless latency is reduced below about `33 ms`.
+  - Stored in: `AI/memory.md`.
+
+- Asked why the IMX415 webcam path was changed from hardcoded `20 Hz` to `30 Hz`.
+  - Answer: the hardcoded `20 Hz` `Ratekeeper` in `tools/webcam/camerad.py` throttled the camera producer to one frame every `50 ms` even though `/dev/video11` could stream around `30 FPS`. The change makes the camera producer configurable and defaults the IMX415 path to `30 Hz` so UI/logging/model clients can receive fresher frames and lower camera-to-consumer latency. It does not force RKNN `modeld` to successfully complete a full model cycle at 30 Hz; current RKNN total timing still fits 20 Hz better than strict 30 Hz.
+  - Stored in: `AI/memory.md`.
+
+- Asked how to reduce `C++ preprocess avg: 13.893 ms` and what happened to the downstream `modelV2 -> plannerd/controlsd/selfdrived -> Panda/CAN -> actuators` path after UI changes.
+  - Answer: the current C++ preprocess is correctness-first and slow because it recomputes homography, rounding, bilinear weights, clamps, and samples in the hot loop every frame. Reduce it by precomputing remap/weight tables when calibration changes, using fixed-point/integer math, adding NEON/SIMD and row threading, avoiding temporal memmove, tuning RK3588 build flags, and only removing duplicate single-camera work after parity checks. The downstream driving path was not replaced by UI changes: `modelV2` still feeds `plannerd`, `controlsd`, `selfdrived`, and then `carControl -> card -> CI.apply() -> sendcan -> Panda/CAN`. UI changes are display-side; planner/control/Panda safety semantics are still the normal OpenPilot path.
+  - Stored in: `AI/memory.md`.
+
+- Asked to audit and confirm the downstream `modeld -> modelV2 -> plannerd/radard/locationd/selfdrived/controlsd -> carControl -> card -> CI.apply() -> sendcan -> pandad/Panda -> CAN -> actuators` path is not broken, and show it in `AI/pipeline.md`.
+  - Answer: static source audit confirms the message chain is intact and was added to `AI/pipeline.md`. `modeld.py` still publishes `modelV2`, `drivingModelData`, and `cameraOdometry`; planner/radar/location/selfdrive/control consumers still subscribe; `controlsd.py` still publishes `carControl`; `card.py` still calls `CI.apply()` and publishes `sendcan`; native `pandad` still subscribes `sendcan` and sends it to Panda CAN. This confirms source wiring, not physical actuation, which still needs real Panda/CAN validation.
+  - Stored in: `AI/pipeline.md` and `AI/memory.md`.
+
+- Asked to update Markdown notes, commit the work, audit the repo, and only copy the repo to Orange Pi 5 if the audit is successful.
+  - Answer: recorded the audit in `AI/status.md` and `AI/commit.md`. Static/syntax/source-contract audit passed: `git diff --check`, Python compile checks, shell syntax checks, and downstream model/planning/control/Panda source-chain audit. Local SCons dry-run is blocked by missing `qmake` on this PC, so Orange Pi build validation remains the next board-side check after sync.
+  - Stored in: `AI/status.md`, `AI/commit.md`, and `AI/memory.md`.

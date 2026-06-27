@@ -1,0 +1,1603 @@
+diff --git a/AI/BRAIN.md b/AI/BRAIN.md
+index 05e37efb..f62ae648 100644
+--- a/AI/BRAIN.md
++++ b/AI/BRAIN.md
+@@ -99,7 +99,24 @@ Never silently publish garbage data to planner/controlsd.
+
+ ## 4. Strict RKNN NPU core assignment
+
+-Production assignment:
++Measured project default for the first single-road-model implementation:
++
++```text
++driving_vision.rknn  → RKNN_NPU_CORE_0
++driving_policy.rknn  → RKNN_NPU_CORE_0
++NPU Core 1/2         → optional/reserved for future concurrent workloads
++```
++
++Reason:
++
++```text
++On 2026-06-27, Orange Pi 5 random-input FP16 RKNN benchmarking showed the
++split driving model is sequential: policy consumes vision hidden_state.
++For this path, vision=NPU_CORE_0 and policy=NPU_CORE_0 was the fastest measured
++combination, about 22.7 ms + 1.6 ms = 24.3 ms.
++```
++
++Isolation assignment for future concurrency/dmonitoring testing:
+
+ ```text
+ driving_vision.rknn  → RKNN_NPU_CORE_0
+@@ -120,7 +137,7 @@ Optional testing environment variables may exist:
+
+ ```bash
+ export RKNN_VISION_CORE=0
+-export RKNN_POLICY_CORE=1
++export RKNN_POLICY_CORE=0
+ ```
+
+ But the code must reject invalid values:
+@@ -1159,7 +1176,7 @@ unset USE_WEBCAM
+ export ROAD_CAM=/dev/video11
+ export OPENPILOT_MODELD_BACKEND=rknn
+ export RKNN_VISION_CORE=0
+-export RKNN_POLICY_CORE=1
++export RKNN_POLICY_CORE=0
+ export MODELD_VISION_RKNN_INPUT_LAYOUT=nhwc
+ export MODELD_WARP_OUTPUT_LAYOUT=nhwc
+ export DISABLE_JIT_ALIAS_COPY=1
+@@ -1639,7 +1656,8 @@ Target:
+ - no driver monitoring camera
+ - optional NO_IMU bring-up mode
+ - driving_vision.rknn on RKNN_NPU_CORE_0
+-- driving_policy.rknn on RKNN_NPU_CORE_1
++- driving_policy.rknn on RKNN_NPU_CORE_0 for first fastest sequential modeld path
++- optional future isolation test: driving_policy.rknn on RKNN_NPU_CORE_1
+ - C++ RKNN runner wrapped by Cython
+ - ONNX/Tinygrad fallback if RKNN fails
+
+@@ -1704,4 +1722,4 @@ Any AI agent or engineer must:
+ 13. Verify kernel speed, IRQ behavior, DMA memory, and thermal stability under load.
+ ```
+
+-**Do not deviate from this architecture.**
+\ No newline at end of file
++**Do not deviate from this architecture.**
+diff --git a/AI/Omniscient_Orange_Pi_5.md b/AI/Omniscient_Orange_Pi_5.md
+index ffb30c92..65b35451 100644
+--- a/AI/Omniscient_Orange_Pi_5.md
++++ b/AI/Omniscient_Orange_Pi_5.md
+@@ -272,13 +272,24 @@ The RK3588/RK3588S NPU exposes multiple cores.
+ For this project, the hardware-resource intent is:
+
+ ```text
+-vision workload: use one dedicated NPU core
+-policy workload: use a different dedicated NPU core
+-spare core:      reserve for future/debug/other workload
++fastest current sequential driving path:
++  vision workload: NPU core 0
++  policy workload: NPU core 0
++
++future isolation/concurrency test:
++  vision workload: one dedicated NPU core
++  policy workload: a different dedicated NPU core
++  spare core:      reserve for future/debug/other workload
+ ```
+
+ Do not assume automatic/all-core scheduling is always more stable.
+
++Measured note:
++
++- On 2026-06-27, random-input FP16 RKNN probing on the Orange Pi showed single-core masks beat combined/all-core masks.
++- Because policy consumes vision hidden state, the first modeld path is sequential; `vision=NPU_CORE_0` and `policy=NPU_CORE_0` was the fastest measured combination.
++- Keep core-mask env overrides and logs so later driver monitoring or concurrent RKNN work can move policy to another core if evidence supports it.
++
+ The hardware validation log should record:
+
+ - selected NPU core mask
+@@ -2364,6 +2375,46 @@ NPU: 1000000000 Hz
+ DMC: 2112000000 Hz
+ ```
+
++Project setup files:
++
++```text
++system/hardware/rk3588/rk3588_performance.sh
++system/hardware/rk3588/install_performance_service.sh
++```
++
++Use `rk3588_performance.sh --report` to print discovered CPU cpufreq, devfreq, thermal and fan state. Use `rk3588_performance.sh --apply --report` as root to apply the dynamic policy once.
++
++To install the policy at boot on the Orange Pi 5:
++
++```bash
++cd ~/sunnypilot-pc
++sudo system/hardware/rk3588/install_performance_service.sh
++journalctl -u sunnypilot-rk3588-performance.service -b --no-pager
++```
++
++The script intentionally discovers paths instead of hardcoding one kernel layout. It applies:
++
++```text
++CPU governor: performance by default
++A55 target:   1800000 Hz, clamped to available frequencies
++A76 target:   2208000 Hz, clamped to available frequencies
++NPU target:   1000000000 Hz, clamped to available frequencies
++DMC target:   2112000000 Hz, clamped to available frequencies
++GPU target:   1000000000 Hz, clamped to available frequencies when a GPU devfreq node exists
++```
++
++Environment overrides are available:
++
++```bash
++RK3588_CPU_GOVERNOR=performance
++RK3588_CPU_LITTLE_TARGET=1800000
++RK3588_CPU_BIG_TARGET=2208000
++RK3588_NPU_TARGET=1000000000
++RK3588_DMC_TARGET=2112000000
++RK3588_GPU_TARGET=1000000000
++RK3588_DEVFREQ_GOVERNOR=performance
++```
++
+ Thermal and fan detection paths:
+
+ ```text
+diff --git a/AI/README.md b/AI/README.md
+index 482b7775..73ef55f0 100644
+--- a/AI/README.md
++++ b/AI/README.md
+@@ -188,6 +188,12 @@ Purpose:
+ - ONNX/RKNN parity gates
+ - C++ runner as later production hardening
+
++Current measured default:
++
++- For the first env-gated RKNN modeld implementation, use `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0`.
++- This beats `vision=NPU_CORE_0, policy=NPU_CORE_1` in the current sequential random-input probe because policy waits for vision hidden state.
++- Keep core-mask env overrides for future dmonitoring/concurrent RKNN tests.
++
+ ## 4.5 Current Repo Architecture
+
+ Read:
+diff --git a/AI/commit.md b/AI/commit.md
+index a25447af..9af21f0a 100644
+--- a/AI/commit.md
++++ b/AI/commit.md
+@@ -13,6 +13,45 @@ It consolidates the earlier `AI/commit.md` notes and the pasted `RK3588 Port Ana
+
+ ---
+
++# 0. Current Local Backup Point - 2026-06-27
++
++Checkpoint:
++
++- RKNN FP16 NPU proof and fastest first core-policy checkpoint.
++
++Current model artifact state:
++
++- Deleted from working model folder:
++  - `selfdrive/modeld/models/driving_vision.onnx`
++  - `selfdrive/modeld/models/driving_policy.onnx`
++  - `selfdrive/modeld/models/dmonitoring_model.onnx`
++- Added for first RKNN target:
++  - `selfdrive/modeld/models/driving_vision.rknn`
++  - `selfdrive/modeld/models/driving_policy.rknn`
++  - `tools/rk3588/probe_split_rknn_fp16.py`
++
++Orange Pi proof:
++
++- `driving_vision.rknn` and `driving_policy.rknn` load and run on RK3588 NPU.
++- RKNNLite/API/runtime: `2.3.2`.
++- RKNN driver: `0.9.7`.
++- NPU/DMC locked: `1000000000` / `2112000000`.
++- Random FP16 output checks were finite.
++
++Measured fastest first sequential policy:
++
++- `RKNN_VISION_CORE=NPU_CORE_0`
++- `RKNN_POLICY_CORE=NPU_CORE_0`
++- Vision NHWC: about `22.70 ms`.
++- Policy: about `1.60 ms`.
++- Sequential total: about `24.30 ms`.
++
++Next step:
++
++- Implement explicit/env-gated Python RKNN modeld path using core0/core0, finite-output checks, timing logs, and Tinygrad fallback before any C++/Cython production runner work.
++
++---
++
+ # 1. Prime Finding
+
+ `master-rk3588` is primarily a generic Linux / Orange Pi 5 bring-up branch.
+diff --git a/AI/current.md b/AI/current.md
+index ce0555ba..14bf492c 100644
+--- a/AI/current.md
++++ b/AI/current.md
+@@ -115,12 +115,14 @@ copy/validate/requeue: about 0.33-0.35 ms after warmup
+
+ ## DMA-BUF Status
+
+-DMA-BUF export is validated, but it is not the active UI/model path yet.
++DMA-BUF export is validated. A guarded UI EGLImage consumer is wired and visually proven on Orange Pi, but it is not the default full UI/model path yet.
+
+ ```text
+ DONE: /dev/video11 exports DMA-BUF fds with VIDIOC_EXPBUF
+ DONE: guarded VisionIPC external-fd foundation exists
+-NOT ACTIVE: UI EGLImage import
++DONE: UI EGLImage import builds on Orange Pi
++DONE: visual/UI runtime EGLImage proof with QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es
++DONE: full UI displayed live camera behind onroad HUD in external-fd mode
+ NOT ACTIVE: modeld/RKNN direct fd input
+ NOT ACTIVE: full zero-copy camera-to-UI/model path
+ ```
+@@ -131,6 +133,47 @@ Current safe backup path remains:
+ /dev/video11 -> V4L2 NV12 mmap -> Python copy -> VisionIPC -> modeld/UI
+ ```
+
++Guarded camera-to-UI DMA-BUF test path:
++
++```text
++/dev/video11
++    |
++    v
++V4L2 one-plane NV12 DMA-BUF fd
++    |
++    v
++VisionIPC external fd-backed buffer
++    |
++    v
++Qt CameraWidget EGLImage import
++    |
++    v
++road image display
++```
++
++Important limit:
++
++```text
++modeld cannot consume the fd-only external VisionIPC buffer yet.
++Use copy-first mode when model overlays are required.
++```
++
++Orange Pi check:
++
++```text
++PASS: scons -u selfdrive/ui/ui builds with UI_EGL_DMABUF on Orange Pi
++PASS: external-fd camerad producer exports fds [11, 13, 15, 17]
++PASS: external buffer indexes stream at about 30 FPS
++PASS: watch3 imported 4 VisionIPC DMA-BUF buffers into EGLImage and showed a live camera image
++PASS: full UI showed the live camera image behind the onroad HUD in external-fd mode
++
++Required UI launch env for EGLImage on the Orange Pi X11 desktop:
++
++```text
++QT_XCB_GL_INTEGRATION=xcb_egl
++QT_OPENGL=es
++```
++
+ ## Next Set: Latency + Overlay Verification
+
+ Immediate goal:
+@@ -250,7 +293,8 @@ Audit conclusion:
+ No syntax or whitespace break was found in the local audit.
+ The stable active runtime remains copy-first NV12 -> VisionIPC -> modeld/UI.
+ External-fd VisionIPC is still experimental and must stay guarded by IMX415_VIPC_EXTERNAL_FDS=1.
+-Do not run UI/modeld on external-fd mode until EGLImage/direct-fd consumers and buffer release policy are implemented.
++Use external-fd mode only for guarded camera-to-UI EGLImage testing until Orange Pi validation passes.
++Do not run model overlays/modeld on external-fd mode until direct-fd/RKNN input and buffer release policy are implemented.
+ ```
+
+ Audit risk to verify on Orange Pi:
+@@ -261,3 +305,132 @@ tools/webcam/camerad.py now defaults the IMX415 producer to 30 Hz.
+ This is intentional for fast camera bring-up, but the full manager/model/UI stack should be checked for dropped frames,
+ service frequency warnings, and model/UI behavior before treating 30 Hz as the permanent default.
+ ```
++
++## Current Orange Pi Board State
++
++This is the current hardware/runtime state after the 2026-06-27 SSH work on `d@orangepi.local`.
++
++### Performance Service
++
++The RK3588 performance setup is installed and survives reboot.
++
++```text
++service: sunnypilot-rk3588-performance.service
++state: enabled, active
++script: system/hardware/rk3588/rk3588_performance.sh
++installer: system/hardware/rk3588/install_performance_service.sh
++```
++
++Post-reboot verified clocks:
++
++```text
++CPU0-3 A55: performance, 1800000 Hz
++CPU4-7 A76: performance, 2208000 Hz
++DMC/DDR:    performance, 2112000000 Hz
++GPU:        performance, 1000000000 Hz
++NPU:        performance, 1000000000 Hz
++```
++
++Thermal snapshot after reboot check:
++
++```text
++SoC / CPU zones: about 50-51 C
++GPU / NPU zones: about 49-50 C
++```
++
++This proves boot-time clock locking works. It does not prove sustained camera/model/RKNN thermal stability yet.
++
++## RKNN NPU Checkpoint
++
++Date: 2026-06-27
++
++Current model artifacts:
++
++```text
++selfdrive/modeld/models/driving_vision.rknn
++selfdrive/modeld/models/driving_policy.rknn
++```
++
++The old driving/dmonitoring ONNX files have been removed from the working model folder because these RKNN files came from a different repo and should not be treated as converted from the removed local ONNX files.
++
++Orange Pi proof:
++
++```text
++RKNNLite/API/runtime: 2.3.2
++RKNN driver:          0.9.7
++NPU frequency:        1000000000 Hz
++DMC frequency:        2112000000 Hz
++Outputs:              finite on random FP16 inputs
++```
++
++Fastest measured random-input sequential default:
++
++```text
++RKNN_VISION_CORE=NPU_CORE_0
++RKNN_POLICY_CORE=NPU_CORE_0
++
++vision NHWC avg: about 22.7 ms
++policy avg:      about 1.6 ms
++total:           about 24.3 ms
++```
++
++Next step:
++
++```text
++Add an explicit/env-gated Python RKNN modeld backend using core0/core0,
++finite-output checks, timing logs, and Tinygrad fallback.
++```
++
++### NVMe Status
++
++The Orange Pi is still running from the USB pendrive:
++
++```text
++root device: /dev/sda1
++transport: USB
++NVMe block device: not present
++lspci: no endpoint visible
++/dev/nvme*: not present
++```
++
++Kernel PCIe result:
++
++```text
++rk-pcie fe190000.pcie: PCIe Linking... LTSSM is 0x3
++rk-pcie fe190000.pcie: PCIe Link Fail
++rk-pcie fe190000.pcie: failed to initialize host
++```
++
++What was tried:
++
++```text
++DONE: checked lsblk/lspci/dev nodes
++DONE: checked dmesg and DTB/overlay config
++DONE: loaded/rescanned nvme/PCIe path
++DONE: tried temporary PCIe Gen1 fallback overlay for pcie2x1l2
++DONE: restored boot config after Gen1 test failed
++```
++
++Current conclusion:
++
++```text
++NVMe is not detected at PCIe electrical/link-training level.
++This is not a partition, filesystem, mount, or format problem yet.
++Do not run mkfs, mount, or migration commands until lspci shows the drive or /dev/nvme* exists.
++```
++
++Next physical checks:
++
++```text
++Confirm the drive is NVMe PCIe M-key, not SATA M.2.
++Reseat the drive and check adapter/standoff/contact/orientation.
++Check power stability.
++Try another known-good NVMe or test this SSD in another machine.
++```
++
++Boot config after cleanup:
++
++```text
++/boot/extlinux/extlinux.conf fdtoverlays:
++  orangepi-5-imx415-c1.dtbo
++```
+diff --git a/AI/decisions.md b/AI/decisions.md
+index d0145a80..ff5f5d63 100644
+--- a/AI/decisions.md
++++ b/AI/decisions.md
+@@ -766,8 +766,147 @@ Validation:
+ - External fd VisionIPC unit test passed.
+ - `/dev/video11` external-fd producer smoke test passed as a producer with exported fds `[11, 13, 15, 17]`.
+
+-Remaining boundary:
++Remaining boundary at this stage:
+
+-- UI EGLImage import is not implemented.
++- UI EGLImage import was not implemented yet at this checkpoint; later 2026-06-27 updates below supersede this.
+ - modeld/RKNN direct fd input is not implemented.
+ - True safe V4L2 buffer lifetime needs consumer release/ACK or another proven ownership policy.
++
++## 2026-06-27 - Add RK3588 Performance Setup Helper
++
++Decision:
++
++- Add a repo-local Orange Pi 5/RK3588 performance helper under `system/hardware/rk3588/`.
++- Provide both a direct report/apply script and a systemd install helper.
++
++Reason:
++
++- Previous notes said CPU/NPU/DMC frequency locking should be a root-owned boot mechanism with dynamic sysfs detection.
++- RK3588 kernels expose different devfreq, thermal and hwmon names, so hardcoding paths like one `hwmon2` or one NPU node is unsafe.
++- The user asked to set this up for the Orange Pi 5 kernel, not just keep it as notes.
++
++Implementation:
++
++- Added `system/hardware/rk3588/rk3588_performance.sh`.
++- Added `system/hardware/rk3588/install_performance_service.sh`.
++- The script discovers CPU cpufreq nodes, NPU/DMC/GPU devfreq nodes, thermal zones and PWM/fan controls.
++- It applies default performance policy with frequency targets clamped to available frequencies.
++- The install helper writes and enables `sunnypilot-rk3588-performance.service` on the board.
++
++Validation:
++
++- `bash -n` passed for both scripts.
++- `bash system/hardware/rk3588/rk3588_performance.sh --report` ran successfully in the local non-Orange-Pi environment.
++
++Boundary:
++
++- The service is installed on the Orange Pi as of the update below.
++- Hardware locks still need thermal/load verification during camera/model runs.
++
++Update:
++
++- The service was installed on the Orange Pi on 2026-06-27 over SSH.
++- `sunnypilot-rk3588-performance.service` is enabled and active/exited successfully.
++- Final verified locks: A55 cores `1800000`, A76 cores `2208000`, DMC `2112000000`, GPU `1000000000`, NPU `1000000000`.
++- Thermal after install was around `47-48 C` across reported zones.
++- Reboot validation passed on 2026-06-27: after reboot, the service remained `enabled` and `active`, and the same CPU/DMC/GPU/NPU locks were present.
++
++## 2026-06-27 - NVMe PCIe Diagnosis On Orange Pi
++
++Decision:
++
++- Do not format, mount, partition, or migrate sunnypilot to the attached NVMe yet.
++- Treat the current NVMe issue as a PCIe link/hardware detection failure, not a filesystem problem.
++
++Reason:
++
++- `lsblk` showed only the USB boot drive `/dev/sda1`.
++- `lspci` was empty and no `/dev/nvme*` node existed.
++- Dmesg showed `rk-pcie fe190000.pcie` trying to link and repeatedly failing with `LTSSM is 0x3`, then `PCIe Link Fail`.
++- PCIe rescan and NVMe module loading did not reveal a device.
++- A temporary Gen1 `pcie2x1l2` overlay did not help and was removed from the boot config.
++
++Next action:
++
++- Physically verify the SSD is an NVMe PCIe drive, not a SATA M.2 drive.
++- Reseat/check the M.2 adapter, standoff, orientation, and power.
++- Try a known-good NVMe or test this SSD in another machine.
++- Resume software work only after `lspci` shows a PCIe endpoint or `/dev/nvme*` appears.
++
++## 2026-06-27 - Start UI EGLImage Consumer For IMX415 DMA-BUF
++
++Decision:
++
++- Move the DMA-BUF work one step past producer-only by wiring a guarded UI EGLImage consumer for external fd-backed VisionIPC buffers.
++- Keep copy-first VisionIPC as the stable full-pipeline path.
++- Guard modeld from fd-only external buffers until direct fd/RKNN input exists.
++
++Reason:
++
++- `/dev/video11` exports one-plane NV12 DMA-BUF fds, and VisionIPC can now pass those fds to clients.
++- The RKISP DMA-BUF fd cannot be CPU `mmap()`ed on this driver, so consumers must use fd-native paths such as EGLImage or future RKNN/direct-memory import.
++- UI can plausibly import one-plane NV12 as one fd with plane0 offset `0` and plane1 offset `uv_offset`; modeld currently needs an OpenCL buffer created from CPU/CL mapping and cannot consume the fd-only buffer safely.
++
++Implementation:
++
++- `selfdrive/ui/SConscript` defines `UI_EGL_DMABUF` and links `EGL` on aarch64/larch64.
++- `selfdrive/ui/qt/widgets/cameraview.*` now has two runtime drawing paths:
++  - normal CPU-mapped NV12 upload for copy-first VisionIPC buffers
++  - EGLImage + `GL_TEXTURE_EXTERNAL_OES` drawing for external fd-backed buffers
++- `selfdrive/modeld/modeld.py` now refuses fd-only external VisionIPC buffers with a clear log instead of crashing on null CPU/OpenCL mapping.
++
++Validation:
++
++- Local `git diff --check` passed.
++- Local Python compile passed for `selfdrive/modeld/modeld.py`, `tools/webcam/imx415_camera.py`, and `tools/webcam/camerad.py`.
++- Orange Pi `scons -u selfdrive/ui/ui` passed with `-DUI_EGL_DMABUF` after RK3588 build fixes.
++- Orange Pi external-fd camerad producer test passed: exported fds `[11, 13, 15, 17]` and streamed external buffer indexes at about 30 FPS.
++
++Remaining boundary at this stage:
++
++- Visual/UI runtime EGLImage import proof was still needed at this checkpoint; the direct `watch3` and full UI EGLImage proofs below supersede this.
++- This does not make model overlays work in `IMX415_VIPC_EXTERNAL_FDS=1` mode.
++- Full zero-copy camera-to-model needs future modeld/RKNN direct fd input and a safe V4L2 buffer release/ACK policy.
++
++Update:
++
++- Direct `selfdrive/ui/watch3` runtime proof passed on the Orange Pi when launched with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`.
++- The default full UI launch used an X11/GLX Qt context, so `eglGetCurrentDisplay()` returned `EGL_NO_DISPLAY` and EGLImage import could not happen.
++- Decision: on this Orange Pi X11 desktop, DMA-BUF/EGLImage UI tests must force Qt's XCB EGL integration. The full sunnypilot UI validation with that same launch environment passed in the second update below.
++
++Second update:
++
++- Full `selfdrive/ui/ui` runtime proof passed with the same Qt EGL launch environment.
++- A fake onroad publisher was needed because UI onroad transition requires both `deviceState.started=true` and panda ignition, not only `OffroadStartupCompleted`.
++- The full UI displayed a live IMX415 camera image behind the onroad HUD while the producer was using fd-only external VisionIPC buffers. That marks visual/UI EGLImage import proof as done.
++- Remaining decision boundary: do not make external-fd mode the default full driving path until modeld/RKNN direct fd input and a safe V4L2 buffer release policy are implemented.
++
++## 2026-06-27 - Set Fastest First RKNN NPU Core Policy
++
++Decision:
++
++- Use `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0` as the default for the first env-gated RKNN modeld implementation.
++
++Reason:
++
++- The split driving model path is sequential: policy consumes the vision hidden state.
++- Orange Pi 5 random-input FP16 RKNN tests showed single-core masks were faster than combined/all-core masks.
++- The measured fastest split setup was vision on core 0 and policy on core 0:
++  - vision NHWC about `22.70 ms`
++  - policy about `1.60 ms`
++  - sequential total about `24.30 ms`
++- `vision=NPU_CORE_0`, `policy=NPU_CORE_1` was slightly slower at about `24.72 ms`.
++
++Scope:
++
++- This is a first implementation speed default, not a permanent universal NPU policy.
++- Keep env overrides and logs for future dmonitoring/concurrency experiments.
++- Do not make RKNN the default driving path until live IMX415 frames, finite-output checks, parser outputs, and UI overlays are validated.
++
++Backup:
++
++- A new backup patch/checkpoint was created under `AI/backups/` after this decision.
++- Backup files:
++  - `AI/backups/rknn-core0-checkpoint-20260627-215841.patch`
++  - `AI/backups/rknn-core0-checkpoint-20260627-215841.manifest.txt`
++  - `AI/backups/rknn-core0-checkpoint-untracked-text-20260627-215841.tar.gz`
+diff --git a/AI/memory.md b/AI/memory.md
+index fef9a38a..6749610e 100644
+--- a/AI/memory.md
++++ b/AI/memory.md
+@@ -286,6 +286,7 @@ Use this order for `/understand-chat` style answers:
+ - First implementation of the five-repo camera guidance keeps generic `tools/webcam/camera.py` essentially unchanged and adds IMX415-specific wrapping in `tools/webcam/imx415_camera.py`. `CameraMJPG` remains the active backend through `CameraAuto`; road capture defaults to `/dev/video11`; tight NV12 byte size is validated before VisionIPC; optional raw/luma frame dumps use `IMX415_DUMP_FRAMES_DIR`; optional wrapper timing uses `IMX415_CAMERA_TIMING`. This implements repo 3-style buffer/layout observability and repo 2-style same-node readiness without copying external camera code.
+ - Orange Pi probe output from 2026-06-26 confirms `/dev/video11` exposes native RKISP/RKCIF YUV formats: `UYVY`, `NV16`, `NV61`, `NV21`, `NV12`, `NM21`, and `NM12`. Current reported format is single-plane multiplanar `NV12` at `3840x2160`, bytesperline `3840`, sizeimage `12441600`. `VIDIOC_G_PARM` fails, so FPS must be measured from actual capture timestamps. The media graph shows `m00_b_imx415 7-001a -> rockchip-csi2-dphy0 -> rockchip-mipi-csi2 -> rkcif` nodes, with `/dev/video11` as `rkcif_tools_id2`. This makes the next camera milestone `CameraV4L2NV12` copy-first, requesting `1280x720` and validating size/stride/timing.
+ - `tools/webcam/imx415_camera.py` now includes a first native `CameraV4L2NV12` backend using V4L2 multiplanar mmap capture. `CameraAuto` defaults to `auto`, tries native NV12 first, and falls back to validated `CameraMJPG` unless `IMX415_CAMERA_BACKEND=v4l2_nv12` is explicitly requested.
++- `tools/webcam/camera.py` is legacy fallback code for the IMX415 path, not the desired primary ADAS camera path. Its `CameraMJPG` backend still requests MJPG through OpenCV, hardcodes 20 FPS, and converts decoded BGR to NV12 with PyAV; this is acceptable only as a recovery/debug/USB-webcam fallback behind `CameraAuto`, while the real Orange Pi 5 IMX415 target is `CameraV4L2NV12` at validated 1280x720 NV12.
+ - To measure IMX415 FPS when `VIDIOC_G_PARM` fails, stream frames with `v4l2-ctl --stream-mmap --stream-count` and/or run sunnypilot with `IMX415_CAMERA_TIMING=1`. The native `CameraV4L2NV12` timing log now reports V4L2 dequeue wait, inter-frame interval, computed FPS, copy/validate/requeue time, bytesused, and kernel buffer timestamp.
+ - User requested comments/documentation for `imx415_camera.py` and `imx415_probe.py`, plus the same habit for future new Python/C/C++/Java files. The repo rule is now: new source files should include a concise purpose header/module docstring, runtime role, important env vars/args/hardware assumptions, and comments for non-obvious hardware, buffer-layout, safety, or pipeline logic.
+ - Orange Pi stream test on 2026-06-26 confirms `/dev/video11` accepts `1280x720` `NV12` via `VIDIOC_S_FMT`, single-plane multiplanar, bytesperline `1280`, sizeimage/bytesused `1382400`, exactly tight NV12. `v4l2-ctl --stream-mmap=4 --stream-count=200 --stream-poll --verbose` showed stable deltas around `33.3 ms` and `fps: 30.00`, with monotonic EOF timestamps. This proves the native copy-first `CameraV4L2NV12` target mode is valid at the kernel/V4L2 level. The full sunnypilot webcam path may still publish at 20 Hz because `tools/webcam/camerad.py` uses `Ratekeeper(20)`.
+@@ -299,7 +300,7 @@ Use this order for `/understand-chat` style answers:
+ - After HDMI launch on 2026-06-26, `AI/step.md` records that full manager starts on `DISPLAY=:0`, `./ui` is visible as a desktop window, and `tools.webcam.camerad` runs beside it. Measured timing is camera producer-side only: kernel stream about 30 FPS, app publish about 20 FPS, copy/validate/requeue about `0.15-0.18 ms`. True camera-to-UI paint latency is not measured yet and is the next instrumentation step.
+ - For the 30 ms camera-to-planner/UI target, current measured data does not prove the target and the present 20 Hz `webcamerad`/UI cadence is a likely bottleneck. The camera copy path is cheap; remaining target blockers are timestamped end-to-end measurement, modeld/RKNN inference time, modelV2/planner timing, UI paint timing, and a decision on 20 Hz vs 30 Hz producer/UI cadence.
+ - Fast IMX415 producer update on 2026-06-26: `tools/webcam/camerad.py` now supports `IMX415_CAMERA_FPS`/`WEBCAM_FPS` and `WEBCAM_VIPC_BUFFERS`, defaults to 30 FPS and 40 VisionIPC buffers for this IMX415 path, uses monotonic `timestampSof`/`timestampEof`, and no longer hard-codes `Ratekeeper(20)` or fake `frame_id * 0.05s` timestamps. Orange Pi direct test with `IMX415_CAMERA_FPS=30` showed steady `33.33 ms` intervals, `fps=30.00`, `bytesused=1382400`, and copy/validate/requeue about `0.33-0.35 ms`.
+-- DMA-BUF export probe on 2026-06-26: `tools/webcam/imx415_camera.py` gained `IMX415_CAMERA_DMABUF_EXPORT=1`, which calls `VIDIOC_EXPBUF` for each V4L2 capture buffer. Orange Pi `/dev/video11` exported fds `[11, 13, 15, 17]` and still streamed at about `30 FPS`. This validates kernel/RKISP DMA-BUF export only; VisionIPC/EGLImage/RKNN external-fd consumption is not implemented yet.
++- DMA-BUF export probe on 2026-06-26: `tools/webcam/imx415_camera.py` gained `IMX415_CAMERA_DMABUF_EXPORT=1`, which calls `VIDIOC_EXPBUF` for each V4L2 capture buffer. Orange Pi `/dev/video11` exported fds `[11, 13, 15, 17]` and still streamed at about `30 FPS`. This validated kernel/RKISP DMA-BUF export only; later work added guarded VisionIPC external-fd support and a UI EGLImage consumer, but modeld/RKNN direct-fd input is still not implemented.
+ - Next IMX415 latency measurement split: T1 is V4L2 kernel timestamp to VisionIPC send return in camerad; T2 is V4L2 kernel timestamp to modeld VisionIPC receive; T3 is V4L2 kernel timestamp to UI VisionIPC receive plus Qt/OpenGL paint. If T1 is high, optimize camerad/Python/VisionIPC send; if T2-T1 is high, inspect modeld reader scheduling; if T3-T1 is high, inspect UI render and consider EGLImage/direct import. Current code only logs the V4L2 timestamp in `imx415_camera.py`; `camerad.py` publishes synthetic monotonic SOF/EOF until real kernel timestamps are wired through.
+ - IMX415 control discovery on 2026-06-26: `/dev/video11` (`rkisp_mainpath`) exposes only read-only volatile `pixel_rate` through simple V4L2 controls, so AWB/noise-reduction/sharpness profile controls are not available there. Writable controls are on `/dev/v4l-subdev2`: `exposure`, `analogue_gain`, `vertical_blanking`, `horizontal_flip`, and `vertical_flip`. Saved details in `AI/imx415_controls_latest.md`.
+ - DMA-BUF terminology correction: the current IMX415 runtime is not zero-copy. `IMX415_CAMERA_DMABUF_EXPORT=1` exports V4L2 buffer fds once during buffer setup and keeps them open, but no VisionIPC/UI/modeld/RKNN consumer receives those fds yet. The active path still materializes tight NV12 bytes from the mmap payload and sends bytes into VisionIPC, so DMA-BUF is only a proven prerequisite/doorway, not the active transport.
+@@ -310,6 +311,46 @@ Use this order for `/understand-chat` style answers:
+ - V4L2 lifetime/requeue status: the current external-fd producer uses delayed QBUF only, not consumer ACKs. With the driver returning only 4 capture buffers, `IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES=1` held about 29-30 FPS, while delay 2 caused a 30/15 FPS alternation. True safe lifetime management still needs consumer release/ACK or another proven ownership policy.
+ - Camera debug verification on 2026-06-27: using repo `system/camerad/snapshot/snapshot.py` helpers plus `VisionIpcClient`, the live Orange Pi `camerad` stream connected successfully to `VISION_STREAM_ROAD`, received frame `24618` at `1280x720`, stride `1280`, UV offset `921600`, converted NV12 to RGB, and saved `/tmp/road_debug.jpg`. The image was visually valid, confirming the camera stream is working through VisionIPC, not merely that the UI process is alive.
+ - `AI/current.md` is the concise current IMX415 pipeline document: `/dev/video11 -> CameraV4L2NV12 -> tools/webcam/camerad.py -> VisionIPC road stream/roadCameraState -> modeld/UI -> Road image + AI overlays + HUD`. It intentionally marks DMA-BUF export/external-fd support as validated but not the active UI/model runtime path.
++- `AI/status.md` now has a backup point for DMA-BUF: the benefit is future fd/index sharing to UI EGLImage and modeld/RKNN direct input, but current safe runtime remains copy-first V4L2 NV12 mmap -> NV12 bytes -> VisionIPC -> UI/modeld. `IMX415_CAMERA_DMABUF_EXPORT=1` is probe-only and `IMX415_VIPC_EXTERNAL_FDS=1` is guarded experiment-only until UI/model consumers and V4L2 release/ACK policy are complete.
++- First UI DMA-BUF consumer step: `selfdrive/ui/SConscript` now defines `UI_EGL_DMABUF` and links `EGL` for aarch64/larch64; `selfdrive/ui/qt/widgets/cameraview.*` can import external fd-backed one-plane NV12 VisionIPC buffers with EGLImage and draw them with `GL_TEXTURE_EXTERNAL_OES`, while preserving the normal CPU NV12 texture upload path. This is guarded and still needs Orange Pi build/run validation.
++- Orange Pi UI DMA-BUF validation update: after copying the guarded UI/modeld files to `/home/d/sunnypilot-pc` on the board, `scons -u selfdrive/ui/ui` passed with `-DUI_EGL_DMABUF`. Fixes required on RK3588 were avoiding `GLES2/gl2ext.h` in the header, using `::close(fd)`, resolving EGL/GL extension functions with `eglGetProcAddress`, and tolerating `EGL_NO_DISPLAY` during cleanup/import. External-fd camerad producer still exports `[11, 13, 15, 17]` and streams external indexes at about 30 FPS. Visual/UI EGLImage import proof is still not confirmed because the short UI smoke test did not emit the import confirmation log.
++- Modeld direct-fd is still not implemented. `selfdrive/modeld/modeld.py` now explicitly refuses fd-only external VisionIPC buffers instead of crashing on null CPU/OpenCL mappings; use copy-first camerad for full model overlays until RKNN/direct-fd input exists.
+ - Next set after the current IMX415 pipeline checkpoint: measure end-to-end latency before optimizing further. Priority order is T1 camera timestamp to VisionIPC send, T2 camera timestamp to modeld receive, T3 camera timestamp to UI receive/paint, then verify modelV2/overlay output. After measurements, either keep copy-first as stable fallback and implement UI EGLImage for fd-only DMA-BUF, or move modeld/RKNN direct fd input if model timing is the real bottleneck.
++- On 2026-06-27, `AI/status.md` was updated with the current IMX415 DMA-BUF/UI checkpoint: native NV12 copy-first is the safe full runtime, DMA-BUF export and guarded VisionIPC external-fd producer are proven, Orange Pi UI builds with `UI_EGL_DMABUF`, and the remaining proof is a proper visual/on-screen EGLImage import test.
++- On 2026-06-27, the direct on-screen `selfdrive/ui/watch3` EGLImage proof passed on the Orange Pi when launched with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`. `CameraWidget` saw an EGL display, received 4 fd-only external VisionIPC buffers, logged `Imported 4 VisionIPC DMA-BUF buffers into EGLImage`, and an X11 capture showed a live camera image. The previous full UI run failed the import because the default Qt context was X11/GLX, where `eglGetCurrentDisplay()` returned `EGL_NO_DISPLAY`.
++- On 2026-06-27, the full `selfdrive/ui/ui` EGLImage proof passed on the Orange Pi with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`, fake onroad `deviceState.started=true` plus panda ignition, and `IMX415_VIPC_EXTERNAL_FDS=1`. The full UI showed the live IMX415 camera image behind the onroad HUD. Since external VisionIPC buffers were fd-only with no CPU mapping, that displayed image proves the full UI EGLImage render path. Full UI stdout stayed empty because `main.cc` installs `swagLogMessageHandler`; use visual proof or swaglog capture for UI logs.
++- `Qt CameraWidget` current state: it preserves the copy-first CPU NV12 texture upload path and adds a guarded external-fd EGLImage path for one-plane NV12 DMA-BUF buffers. Orange Pi proof requires `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`; without that, Qt uses X11/GLX and `eglGetCurrentDisplay()` is `EGL_NO_DISPLAY`.
+ - Local audit on 2026-06-27: `git diff --check`, `git -C msgq_repo diff --check`, and `python3 -m py_compile tools/webcam/imx415_camera.py tools/webcam/camerad.py selfdrive/modeld/modeld.py` passed. Native build/tests could not be rerun in this local environment because top-level SCons lacks `qmake`, direct `msgq_repo` SCons lacks `clang++`, and no usable pytest/venv exists here. The audit found no local syntax/whitespace issue, but the external-fd path remains experimental and guarded; copy-first remains the stable active runtime.
+ - Audit risk: `cereal/services.py` still declares `roadCameraState` at 20 Hz, while `tools/webcam/camerad.py` now defaults the IMX415 producer to 30 Hz. This was intentional for fast bring-up, but the full manager/model/UI stack should be checked for dropped frames, service frequency warnings, and stable overlay behavior before making 30 Hz permanent.
++- `tools/webcam/camerad.py` is still needed for the current Orange Pi 5 IMX415 bring-up because `system/manager/process_config.py` starts `PythonProcess("webcamerad", "tools.webcam.camerad", ...)` when `USE_WEBCAM=1`; the native `system/camerad` runs only when `USE_WEBCAM` is unset. For the current target, this Python camerad opens `CameraAuto` on `/dev/video11`, publishes VisionIPC stream `camerad`/`VISION_STREAM_ROAD`, sends `roadCameraState`, supports copy-first NV12 and guarded external-fd mode, and is what modeld/UI connect to. Do not delete it until a native RKISP/V4L2 camerad replacement provides the same VisionIPC/camera-state behavior for IMX415.
++
++## RK3588 Performance Setup Script
++
++- On 2026-06-27, `system/hardware/rk3588/rk3588_performance.sh` was added as the practical Orange Pi 5/RK3588 CPU/devfreq/thermal report and apply helper.
++- It dynamically discovers CPU cpufreq, NPU/DMC/GPU devfreq, thermal zones and fan/PWM paths instead of hardcoding one kernel layout.
++- Default targets: CPU governor `performance`, A55 little cores `1800000 Hz`, A76 big cores `2208000 Hz`, NPU `1000000000 Hz`, DMC `2112000000 Hz`, GPU `1000000000 Hz` when a GPU devfreq node exists; targets are clamped to `available_frequencies` when exposed.
++- `system/hardware/rk3588/install_performance_service.sh` installs a root-owned `sunnypilot-rk3588-performance.service` systemd oneshot on the Orange Pi. Run from the board with `sudo system/hardware/rk3588/install_performance_service.sh`, then inspect `journalctl -u sunnypilot-rk3588-performance.service -b --no-pager`.
++- This setup only locks/reports hardware policy. It does not prove latency, RKNN model speed, thermal stability, or camera/model correctness; those still need the T1/T2/T3 and overlay validation runs.
++- Installed on the Orange Pi on 2026-06-27 via SSH as `d@orangepi.local`. Final report: CPU0-3 governor `performance` locked at `1800000`, CPU4-7 governor `performance` locked at `2208000`, DMC governor `performance` locked at `2112000000`, GPU `fb000000.gpu` governor `performance` locked at `1000000000`, NPU `fdab0000.npu` governor `performance` locked at `1000000000`. `sunnypilot-rk3588-performance.service` is enabled and active/exited successfully.
++- Reboot validation on 2026-06-27 passed. After `sudo reboot`, the Orange Pi came back over SSH with uptime about 3 minutes, `sunnypilot-rk3588-performance.service` was `enabled` and `active`, and post-boot report still showed CPU0-3 `1800000`, CPU4-7 `2208000`, DMC `2112000000`, GPU `1000000000`, and NPU `1000000000`. Post-check thermals were about `49-51 C`; the service journal showed a short boot-time spike around `57-66 C` before settling.
++
++## Orange Pi NVMe Detection
++
++- On 2026-06-27, Orange Pi NVMe diagnosis showed no `/dev/nvme*`, no `lspci` devices, and only the USB boot pendrive `/dev/sda1` mounted as `/`.
++- Kernel/DTB does enable `pcie@fe190000` / `pcie2x1l2`, which is the likely M.2/NVMe PCIe host. Boot config uses `/lib/firmware/6.1.0-1025-rockchip/device-tree/rockchip/rk3588s-orangepi-5.dtb` plus the IMX415 C1 overlay.
++- The important failure is below the block/filesystem layer: dmesg repeatedly reports `rk-pcie fe190000.pcie: PCIe Linking... LTSSM is 0x3`, then `PCIe Link Fail`, then `failed to initialize host`. A PCIe rescan and loading `nvme`/`nvme_core` did not reveal a device.
++- A temporary PCIe Gen1 fallback overlay for `pcie2x1l2` was compiled and enabled, then the board was rebooted. It did not fix detection: `lspci` remained empty and the same LTSSM `0x3` link failure occurred. The boot config was restored to the previous IMX415-only overlay afterward.
++- After cleanup reboot, `/boot/extlinux/extlinux.conf` again contains only the IMX415 C1 overlay in `fdtoverlays`, and `sunnypilot-rk3588-performance.service` remained active.
++- Current conclusion: the NVMe is not detected electrically at PCIe link training. Next checks are physical/compatibility: confirm the drive is NVMe PCIe M-key, not SATA M.2; reseat the drive/adapter; check standoff/contact/orientation; check power; try another known-good NVMe; and if possible test the SSD in another machine. Do not run formatting/mounting commands until the device appears in `lspci` or as `/dev/nvme*`.
++
++## tools/rk3588 Markdown Docs
++
++- On 2026-06-27, the full `tools/rk3588/*.md` doc set was read: `rk3588_overlay_preprocess_analysis.md`, `rk3588_npu_rknn_plan.md`, `rk3588_orangepi5_porting_plan.md`, and `rk3588_orangepi5_fresh_setup_runbook.md`.
++- These docs describe an earlier/parallel RK3588 branch state focused on Orange Pi 5 bench setup, webcam/RKNN smoke runs, RKNN conversion fixes, preprocessing/layout issues, and setup/runbook commands.
++- Important technical takeaways: webcam tight NV12 versus padded Qualcomm/VENUS layout caused overlay/preprocess breakage; webcam intrinsics needed 1280x720/focal overrides; vision RKNN became plausible after NHWC input and ReduceL2 prescale; policy RKNN needed negative-index `GatherND` feature-crop rewritten to `Slice`; validated smoke runs used USB `/dev/video0`, not the current required IMX415 `/dev/video11` baseline.
++- Use these docs as useful RK3588/RKNN reference material, but reconcile them with the current project target: native IMX415 `/dev/video11`, `CameraV4L2NV12`, copy-first safe runtime, guarded DMA-BUF/UI EGLImage work, and source verification before implementation.
++- `AI/rk3588.md` is now the consolidated RK3588 tooling reference. It includes the four `tools/rk3588/*.md` files plus all 11 Python tools: ONNX rewrites, RKNN conversion/probing, ONNX-vs-RKNN video comparisons, hidden/intermediate/policy probes, preprocessing dumps, single-node extraction, grouped-conv rewrite, and the old live webcam RKNN runner.
++- `AI/rk3588.md` also includes `Runner Folder Notes` for every file under `tools/rk3588/runner/`. That folder contains a ModelRunner selector plus ONNX, RKNN, SNPE, and Thneed runner implementations using the `RunModel` named-buffer interface. Treat it as RKNN integration reference material, not proof that the current IMX415 path uses RKNN; the native RKNN runner currently assumes fixed 9-input/1-output arrays and needs path/build reconciliation, tensor layout validation, cleanup/fallback checks, and IMX415-frame parity validation before active adoption.
++- Orange Pi RKNN FP16 probe on 2026-06-27: `driving_vision.rknn` and `driving_policy.rknn` from the external repo load and run on RK3588 NPU with RKNNLite2 `2.3.2`, runtime `2.3.2`, driver `0.9.7`, finite outputs, and NPU/DMC locked at `1000000000`/`2112000000`. 20-loop all-core baseline was vision about `25.2-25.3 ms`, policy about `3.4 ms`. A quick core-mask sweep showed single-core masks were faster than combined masks: core0 was best in that run, with vision NHWC about `21.9 ms`, vision NCHW about `22.7 ms`, and policy about `1.75 ms`; core1/core2 were close; `NPU_CORE_0_1` and `NPU_CORE_0_1_2` were slower. Treat this as a random-input speed signal only, not correctness validation.
++- Follow-up split-core benchmark on 2026-06-27 tested separate vision/policy core masks with NHWC vision. Because policy depends on vision hidden state, the path is sequential; `vision=NPU_CORE_0, policy=NPU_CORE_0` was fastest at about `22.7 ms + 1.6 ms = 24.3 ms`. `vision=NPU_CORE_0, policy=NPU_CORE_1` was about `24.7 ms`, and other tested splits were similar/slower. For the first env-gated RKNN modeld implementation, use core0 for both vision and policy if chasing lowest sequential latency, while keeping env overrides/logging so later dmonitoring or concurrency tests can split cores if needed.
++- Backup point for this RKNN/core0 checkpoint: `AI/backups/rknn-core0-checkpoint-20260627-215841.patch`, `AI/backups/rknn-core0-checkpoint-20260627-215841.manifest.txt`, and `AI/backups/rknn-core0-checkpoint-untracked-text-20260627-215841.tar.gz`.
+diff --git a/AI/questions.md b/AI/questions.md
+index 83890470..8f88d305 100644
+--- a/AI/questions.md
++++ b/AI/questions.md
+@@ -218,6 +218,50 @@ Questions asked about this repository, with short pointers to where the answer w
+   - Answer: current path is the required IMX415 baseline: `USE_WEBCAM=1`, `ROAD_CAM=11`, optional `NO_DM=1`, `/dev/video11` through OpenCV `CameraMJPG`, BGR decode, PyAV BGR-to-NV12, VisionIPC, stock `selfdrive.modeld.modeld`, `modelV2`/`drivingModelData`/`cameraOdometry`, and Qt UI overlay. Native RKISP NV12/NV12M may optimize this later without changing the required `/dev/video11` target.
+   - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
+
++- Asked to read every file in `tools/rk3588/runner/` and save the knowledge in `rk3588.md`.
++  - Answer: added `Runner Folder Notes` to `AI/rk3588.md`, covering the ModelRunner selector, `RunModel` interface, ONNX fallback, Python and native RKNN runners, SNPE/Thneed legacy runners, generated Cython sources, ARM aarch64 `.so` artifacts, and adoption risks.
++  - Stored in: `AI/rk3588.md` and `AI/memory.md` under "tools/rk3588 Markdown Docs".
++
++- Asked whether `tools/webcam/camerad.py` is used and whether it is needed.
++  - Answer: yes, it is used when `USE_WEBCAM=1`; manager starts it as `webcamerad` instead of native `system/camerad`. It is currently needed for the Orange Pi 5 IMX415 path because it opens `CameraAuto` on `/dev/video11`, publishes VisionIPC frames and `roadCameraState`, and feeds modeld/UI.
++  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
++
++- Asked via `/AI` to read `selfdrive/modeld/modeld.py` and say whether it was changed.
++  - Answer: yes. The current git diff adds guards after main and extra VisionIPC frame receive: if a `VisionBuf` has `external_fd`, modeld logs that fd-only external buffers are not supported yet, sleeps briefly, and continues. This protects modeld from crashing in guarded DMA-BUF/external-fd camera mode; normal copy-first VisionIPC buffers still run the existing model path.
++  - Stored in: `AI/questions.md`; durable context already exists in `AI/memory.md` and `AI/decisions.md` under the DMA-BUF/modeld fd-only guard notes.
++
++- Asked via `/AI` what `AI/rk3588.md` says to do now that the goal is running RKNN models on the NPU.
++  - Answer: keep the current IMX415 `/dev/video11` copy-first path as the correctness baseline; capture real IMX415 frames/model inputs; verify preprocessing/layout/intrinsics; convert vision/policy ONNX to opset 19 with needed RKNN rewrites; build `.rknn`; probe RKNNLite load/timing; compare ONNX/Tinygrad/RKNN outputs; then add RKNN behind an explicit env/runner gate with finite-output checks and fallback. Do not make RKNN default or use RKNN outputs for driving until parity validation passes.
++  - Stored in: `AI/rk3588.md` and this file.
++
++- Asked how to start if vision and policy RKNN models already exist but their FP16 status is unknown.
++  - Answer: do not reconvert first. Place the two `.rknn` files under `selfdrive/modeld/models/`, generate missing metadata from the ONNX files if needed, then probe each RKNN on the Orange Pi NPU with `tools/rk3588/probe_rknn_model.py`. Use probe output and RKNNLite logs to learn load/init success, input/output shape behavior, dtype expectations, SDK/runtime version, and timing. Only after load/timing works should ONNX-vs-RKNN parity tools be used, then integration behind an explicit RKNN gate.
++  - Stored in: `AI/questions.md`.
++
++- Asked to recheck the folder after placing RKNN models.
++  - Answer: found `selfdrive/modeld/models/driving_vision.rknn` at about 37 MB and `selfdrive/modeld/models/driving_policy.rknn` at about 8.6 MB, both untracked. No `driving_vision_metadata.pkl` or `driving_policy_metadata.pkl` files exist yet. Local metadata generation failed because this environment has no `onnx` Python module and no `.venv`; probing should run on the Orange Pi/venv with ONNX and RKNNLite installed.
++  - Stored in: `AI/questions.md`.
++
++- Asked to remove the driving ONNX files because the RKNN models came from a different repo.
++  - Answer: removed `selfdrive/modeld/models/driving_vision.onnx` and `selfdrive/modeld/models/driving_policy.onnx`, leaving `driving_vision.rknn` and `driving_policy.rknn` in place. Future RKNN probing should not assume these RKNN files were converted from the deleted local ONNX files.
++  - Stored in: `AI/questions.md`.
++
++- Asked to remove `dmonitoring_model.onnx` too and asked what to do now that the RKNN files are FP16.
++  - Answer: removed `selfdrive/modeld/models/dmonitoring_model.onnx`; the model folder now has `driving_vision.rknn` and `driving_policy.rknn` as the only ONNX/RKNN driving-model artifacts. Added `tools/rk3588/probe_split_rknn_fp16.py`, a no-metadata random-input RKNNLite smoke probe for FP16 split vision/policy models using recorded shapes. The next step is to run it on the Orange Pi NPU before integrating RKNN into modeld.
++  - Stored in: `tools/rk3588/probe_split_rknn_fp16.py` and this file.
++
++- Asked to connect to the Orange Pi over SSH and check the RKNN setup.
++  - Answer: connected to `d@orangepi.local`, installed RKNNLite2 `2.3.2` into the project environment from the existing local wheel, copied `driving_vision.rknn`, `driving_policy.rknn`, and `probe_split_rknn_fp16.py` to the board, removed the old ONNX files there, and ran the FP16 split RKNN probe. Both models loaded and ran on RK3588 NPU with finite outputs. 20-loop timing: vision NCHW avg about `25.2 ms`, vision NHWC avg about `25.3 ms`, policy avg about `3.4 ms`. RKNN runtime/API was `2.3.2`; driver was `0.9.7`; the static-shape dynamic-range warning was benign.
++  - Stored in: `AI/questions.md`.
++
++- Asked via `/AI` to review `AI/BRAIN.md`, NPU core attachment choices, and bukapilot's C++ RKNN runner path to make RKNN fastest.
++  - Answer: `AI/BRAIN.md` recommends strict production core assignment (`vision -> NPU core 0`, `policy -> core 1`, reserve core 2), C++/Cython RKNN runner for production, locked CPU/NPU/DMC frequencies, and finite-output fallback. Bukapilot supports this direction: Python RKNNLite is good for proof, but production uses C++/Cython with cached tensor metadata, preallocated buffers, float16 conversion, perf timing, and core-mask logging. Orange Pi core-mask sweep showed single-core masks faster than combined masks for these models: core0 was fastest in the quick random-input run; all-core was slower. Recommended next implementation is env-gated Python RKNN modeld first for integration, then C++/Cython runner once preprocessing/input order are stable.
++  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
++
++- Asked to set `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0` as the project default, update AI markdown, explain the next step, save commit/status notes, and create a backup point.
++  - Answer: updated `AI/BRAIN.md`, `AI/rk3588.md`, `AI/roadmap.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/current.md`, `AI/status.md`, `AI/README.md`, `AI/decisions.md`, `AI/commit.md`, and memory notes to record core0/core0 as the fastest first sequential RKNN default. Created backup files under `AI/backups/` with a patch, manifest, and untracked text tarball. Next step is explicit/env-gated Python RKNN modeld using core0/core0, finite checks, timing logs, and fallback.
++  - Stored in: `AI/status.md`, `AI/commit.md`, `AI/decisions.md`, `AI/rk3588.md`, and `AI/backups/`.
++
+ - Asked whether the selected `AI/MX415_PIPELINE.md` diagram is correct.
+   - Answer: yes, it is correct for the current required IMX415 `/dev/video11` OpenCV path, with caveats that `ROAD_CAM=11` is required, `NO_DM=1` may be needed, the model side should be described as stock `selfdrive.modeld` inference rather than final RKNN, and the UI camera frame is independent from the exact model inference frame.
+   - Stored in: `AI/questions.md`; durable path summary already exists in `AI/memory.md`.
+@@ -238,6 +282,18 @@ Questions asked about this repository, with short pointers to where the answer w
+   - Answer: updated AI memory/docs and `CLAUDE.md`/`AGENTS.md` so future agents treat IMX415 on `/dev/video11` plus root `imx415/` as the required Orange Pi 5 road-camera baseline.
+   - Stored in: `AI/memory.md`, `AI/decisions.md`, `AI/MX415_PIPELINE.md`, `AI/roadmap.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/sunnypilot.md`, `AI/README.md`, `CLAUDE.md`, and `AGENTS.md`.
+
++- Asked what it means that `tools/webcam/camera.py` has a 20 FPS MJPG path, RGB/BGR/NV12 conversion, and Chinese comments while the new IMX415 V4L2 path exists.
++  - Answer: `tools/webcam/camera.py` is now legacy fallback code behind `CameraAuto`; the intended Orange Pi 5 IMX415 path is `CameraV4L2NV12` in `tools/webcam/imx415_camera.py`, while `CameraMJPG` remains only for recovery/debug/USB-webcam fallback.
++  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
++
++- Asked what benefit DMA-BUF would give if it is not currently used by VisionIPC/UI/modeld.
++  - Answer: DMA-BUF would let the camera hand frame buffers to VisionIPC/UI/modeld by fd instead of copying NV12 bytes, reducing memory bandwidth, CPU copy overhead, latency, and jitter; in this repo it is still experimental because UI EGLImage import, modeld/RKNN direct fd input, and safe consumer release/ACK timing are not finished.
++  - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
++
++- Asked to make the IMX415 DMA-BUF path work instead of leaving it as unused/probe-only.
++  - Answer: started the next implementation stage by wiring a guarded UI EGLImage consumer for external fd-backed VisionIPC buffers and adding a modeld guard for fd-only buffers. This should allow camera-to-UI DMA-BUF testing after Orange Pi build/run validation, while copy-first remains required for model overlays.
++  - Stored in: `AI/status.md`, `AI/current.md`, `AI/memory.md`, and `AI/decisions.md`.
++
+ - Clarified that `/dev/video11` is kernel attached and RKISP can be used there.
+   - Answer: recorded `/dev/video11` as the required kernel-attached IMX415/RKISP V4L2 node; current Python capture can consume frames from it, while future native V4L2/RKISP work should optimize buffer handling without changing the camera target.
+   - Stored in: `AI/memory.md`, `AI/decisions.md`, `AI/MX415_PIPELINE.md`, and `AI/Omniscient_Orange_Pi_5.md`.
+@@ -454,3 +510,43 @@ Questions asked about this repository, with short pointers to where the answer w
+ - Asked to audit the entire repo for anything broken and update AI files as needed.
+   - Answer: local audit found no syntax or whitespace issue in the touched Python files and diffs; native build/tests are blocked in this local environment by missing `qmake`, `clang++`, pytest, and venv. The stable copy-first IMX415 path remains the active runtime; the external-fd VisionIPC foundation is implemented but must stay guarded until UI EGLImage/direct-fd consumers and buffer release policy exist. Main audit risk to verify on Orange Pi: `roadCameraState` is still declared 20 Hz in `cereal/services.py`, while the IMX415 producer now defaults to 30 Hz.
+   - Stored in: `AI/current.md`, `AI/status.md`, `AI/step.md`, and `AI/memory.md`.
++
++- Asked to show the previous CPU/NPU/GPU/DMC clock-frequency document and set it up for the Orange Pi 5 kernel.
++  - Answer: the document is `AI/Omniscient_Orange_Pi_5.md`, Part 9, especially `Sysfs, thermal and frequency brain` and `Hardware frequency locking and dynamic sysfs detection`. Added `system/hardware/rk3588/rk3588_performance.sh` for dynamic report/apply and `system/hardware/rk3588/install_performance_service.sh` to install a root-owned `sunnypilot-rk3588-performance.service` on the Orange Pi.
++  - Stored in: `AI/Omniscient_Orange_Pi_5.md`, `AI/memory.md`, and `AI/decisions.md`.
++
++- Asked to retry SSH with password `d` and apply the RK3588 performance setup directly on the Orange Pi.
++  - Answer: SSH password login to `d@orangepi.local` succeeded, the new scripts were copied to `~/sunnypilot-pc/system/hardware/rk3588/`, `rk3588_performance.sh --apply --report` locked CPU/GPU/NPU/DMC policy, and `install_performance_service.sh` installed/enabled `sunnypilot-rk3588-performance.service`.
++  - Stored in: `AI/memory.md` under "RK3588 Performance Setup Script".
++
++- Asked to reboot the Orange Pi and verify whether the RK3588 performance setup still works.
++  - Answer: rebooted `d@orangepi.local`; SSH returned after boot, the service was `enabled` and `active`, and post-reboot clocks remained locked: CPU0-3 `1800000`, CPU4-7 `2208000`, DMC `2112000000`, GPU `1000000000`, NPU `1000000000`.
++  - Stored in: `AI/memory.md` under "RK3588 Performance Setup Script".
++
++- Asked to diagnose and fix an attached NVMe that the Orange Pi 5 was not detecting while booting/running from a USB pendrive.
++  - Answer: `lsblk` showed only USB `/dev/sda1` and no `/dev/nvme*`; `lspci` was empty. Dmesg showed the RK3588 PCIe host `fe190000.pcie` repeatedly failing link training with `LTSSM is 0x3` and `PCIe Link Fail`. Loading NVMe modules and PCIe rescan did not help. A temporary PCIe Gen1 overlay was tried and failed, then boot config was restored. Conclusion: the NVMe is not detected at PCIe electrical/link level; next checks are physical drive type/seating/power/adapter/known-good NVMe, not filesystem repair.
++  - Stored in: `AI/memory.md` under "Orange Pi NVMe Detection".
++
++- Asked to update `AI/status.md` because visual/runtime EGLImage import proof still needs one more proper on-screen test, and to explain what is finished so far.
++  - Answer: updated `AI/status.md` with a 2026-06-27 checkpoint. Finished: native `/dev/video11` 1280x720 NV12 copy-first runtime, DMA-BUF export, guarded VisionIPC external-fd producer, Orange Pi UI build with `UI_EGL_DMABUF`, and `modeld` fd-only guard. Not finished: visual/on-screen EGLImage import proof, modeld/RKNN direct fd input, model overlays in external-fd mode, consumer ACK/release policy, and full zero-copy runtime.
++  - Stored in: `AI/status.md` and `AI/memory.md`.
++
++- Asked to run the proper on-screen runtime test proving the UI imports and displays the DMA-BUF via EGLImage.
++  - Answer: full UI default launch showed the blocker: Qt was using X11/GLX, so `eglGetCurrentDisplay()` was `EGL_NO_DISPLAY`. Direct `selfdrive/ui/watch3` with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es` passed: CameraWidget connected to `VISION_STREAM_ROAD`, received 4 external fd-only buffers, logged `Imported 4 VisionIPC DMA-BUF buffers into EGLImage`, and an X11 screenshot showed a live camera image. A later full sunnypilot UI run with the same Qt EGL launch environment also passed and displayed the live camera behind the onroad HUD.
++  - Stored in: `AI/status.md` and `AI/memory.md`.
++
++- Asked to run the exact next full UI EGLImage proof sequence on Orange Pi.
++  - Answer: ran external-fd `camerad`, a fake onroad publisher for `deviceState.started=true` and panda ignition, and full `selfdrive/ui/ui` with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`. The full UI left offroad and displayed the live IMX415 camera feed behind the onroad HUD. Because the producer used fd-only external VisionIPC buffers with no CPU mapping, this proves the full UI EGLImage render path. `ui.log` stayed empty because full UI uses `swagLogMessageHandler`, so stdout grep is not the right proof channel.
++  - Stored in: `AI/status.md`, `AI/memory.md`, and `AI/decisions.md`.
++
++- Asked what has been done so far for `Qt CameraWidget`.
++  - Answer: `CameraWidget` now has a dual render path. Normal copy-first VisionIPC buffers still upload CPU-mapped NV12 planes to OpenGL textures. Guarded external-fd buffers import one-plane NV12 DMA-BUF fds with EGLImage and render through `GL_TEXTURE_EXTERNAL_OES`. Orange Pi proof passed for both `watch3` and full UI when launched with `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`; full UI showed live camera behind the HUD. Remaining work is modeld/RKNN direct-fd input, buffer release/ACK, and default-runtime integration.
++  - Stored in: `AI/current.md`, `AI/status.md`, and `AI/memory.md`.
++
++- Asked via `/Ai` to read all Markdown files in the `tools/rk3588` folder.
++  - Answer: read all four files, 1,699 total lines: overlay preprocessing analysis, NPU/RKNN plan, Orange Pi 5 porting plan, and fresh setup runbook. The durable summary is that these are useful RK3588/RKNN reference docs but must be reconciled with the current IMX415 `/dev/video11` project baseline before implementation.
++  - Stored in: `AI/memory.md` under "tools/rk3588 Markdown Docs".
++
++- Asked to read all Python files in `tools/rk3588` and create an `AI/rk3588.md` file saving the data.
++  - Answer: read all 11 Python files, 1,463 total lines, and created `AI/rk3588.md` as the consolidated RK3588 tooling reference covering the Markdown docs, Python tools, RKNN lessons, command shapes, and current IMX415 `/dev/video11` reconciliation notes.
++  - Stored in: `AI/rk3588.md` and `AI/memory.md` under "tools/rk3588 Markdown Docs".
+diff --git a/AI/roadmap.md b/AI/roadmap.md
+index 959d3dee..b837e0db 100644
+--- a/AI/roadmap.md
++++ b/AI/roadmap.md
+@@ -668,6 +668,9 @@ Pattern:
+   - `RKNN_CORE_MASK`
+   - `RKNN_VISION_CORE_MASK`
+   - `RKNN_POLICY_CORE_MASK`
++- Current measured default for first Orange Pi 5 implementation:
++  - `RKNN_VISION_CORE_MASK=NPU_CORE_0`
++  - `RKNN_POLICY_CORE_MASK=NPU_CORE_0`
+ - Support vision layout env:
+   - `MODELD_VISION_RKNN_INPUT_LAYOUT`
+   - `MODELD_WARP_OUTPUT_LAYOUT`
+@@ -974,11 +977,19 @@ Pattern:
+ - `RKNN_DRIVING_CORE_MASK` can override the driving core mask.
+ - Driver version `0.9.6` or newer is recommended in the docs.
+
++Measured local correction for this project:
++
++- On 2026-06-27, our Orange Pi 5/RK3588 with `driving_vision.rknn` and `driving_policy.rknn` showed that the split driving path is sequential, not parallel.
++- The fastest random-input combination tested was `vision=NPU_CORE_0`, `policy=NPU_CORE_0`, about `22.7 ms + 1.6 ms = 24.3 ms`.
++- `vision=NPU_CORE_0`, `policy=NPU_CORE_1` was slightly slower at about `24.7 ms`.
++- Combined/all-core masks were slower than single-core masks.
++
+ Why this matters for us:
+
+ - For first target with only roadcam driving models, we can simplify.
+ - Still record core masks in logs so later dmonitoring or extra RKNN workloads do not fight modeld.
+ - Do not assume "all NPU cores" is always the most stable choice.
++- Use core0/core0 as the fastest first implementation default, with env overrides for future split-core isolation tests.
+
+ #### Idea 5: Capture And Parity Workflow
+
+@@ -1073,7 +1084,7 @@ Phase 4: add production validation gates.
+
+ Phase 5: decide NPU core policy.
+
+-- Start with a simple documented core mask.
++- Start with the measured simple default: vision core0 and policy core0.
+ - Log active NPU core mask and driver/runtime version.
+ - Revisit core partition only if latency, dmonitoring, or IRQ/load evidence requires it.
+
+diff --git a/AI/status.md b/AI/status.md
+index ce5eb968..1e59e1b4 100644
+--- a/AI/status.md
++++ b/AI/status.md
+@@ -1,3 +1,42 @@
++CURRENT CHECKPOINT 2026-06-27 - IMX415 DMA-BUF/UI STATUS
++
++Finished / proven:
++
++- `/dev/video11` native V4L2 NV12 works at 1280x720, one-plane, tight 1382400 bytes, about 30 FPS.
++- The stable full runtime is still copy-first:
++  `/dev/video11 -> CameraV4L2NV12 -> NV12 bytes -> VisionIPC -> UI/modeld`.
++- DMA-BUF export works on the Orange Pi: observed fds `[11, 13, 15, 17]`.
++- RKISP DMA-BUF fds are fd-only on this driver; CPU `mmap()` of those fds fails.
++- VisionIPC external-fd foundation is implemented:
++  external `VisionBuf`, `create_external_buffers_with_sizes(...)`, and `send_buffer_idx(...)`.
++- Guarded external-fd camerad producer works with `IMX415_VIPC_EXTERNAL_FDS=1` and publishes buffer indexes at about 30 FPS.
++- UI EGLImage consumer code is wired:
++  aarch64/larch64 build uses `UI_EGL_DMABUF`, links EGL, and CameraWidget has copy-first and external-fd render paths.
++- Orange Pi UI build passes with `-DUI_EGL_DMABUF`.
++- On-screen `watch3` runtime proof passed when Qt is forced to EGL:
++  `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`.
++- That run imported 4 external VisionIPC DMA-BUF buffers into EGLImage and displayed the live road-camera image.
++- Full sunnypilot UI runtime proof also passed with the same Qt EGL launch environment.
++- The full UI showed the live camera feed behind the onroad HUD while `camerad` was publishing fd-only external VisionIPC buffers.
++- `modeld` now refuses fd-only external buffers cleanly instead of crashing.
++- Orange Pi source files were backed up before replacement at `/tmp/sunnypilot_dmabuf_backup_20260627_155946`.
++
++Still not finished:
++
++- Full UI must be launched with the EGL Qt integration, or it falls back to an X11/GLX context where `eglGetCurrentDisplay()` is `EGL_NO_DISPLAY`.
++- Full UI stdout/stderr grep is not enough because `selfdrive/ui/main.cc` installs `swagLogMessageHandler`; use screenshot/visual proof or swaglog capture for full UI logs.
++- `modeld`/RKNN direct fd input is not implemented.
++- Model overlays are not available in `IMX415_VIPC_EXTERNAL_FDS=1`.
++- Consumer ACK/release policy for truly safe V4L2 DMA-BUF lifetime is not implemented.
++- Full zero-copy UI + model runtime is not active.
++
++Current safe rule:
++
++- For real sunnypilot road image plus model overlays/HUD, use the copy-first runtime.
++- For DMA-BUF UI testing only, use `IMX415_VIPC_EXTERNAL_FDS=1` plus
++  `QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es`.
++
++
+ DONE / FINISHED CURRENT PATH
+
+ /dev/video11
+@@ -14,8 +53,10 @@ CameraAuto
+     |   - kernel stream test: about 30 FPS
+     |   - optional DMA-BUF export probe: IMX415_CAMERA_DMABUF_EXPORT=1
+     |   - DMA-BUF export validated with VIDIOC_EXPBUF
+-    |   - IMPORTANT: DMA-BUF fds are not used by VisionIPC/UI/modeld yet
+-    |   - active runtime is still copy-first, not zero-copy
++    |   - VisionIPC external-fd producer is guarded behind IMX415_VIPC_EXTERNAL_FDS=1
++    |   - UI EGLImage consumer code builds and on-screen proof passed with Qt xcb_egl
++    |   - modeld/RKNN direct fd input is not implemented
++    |   - safe full runtime remains copy-first, not zero-copy
+     |
+     `-- fallback only:
+         CameraMJPG
+@@ -97,7 +138,8 @@ ACTIVE RUNTIME PATH
+ [Kernel V4L2 buffer]
+     |
+     |-- VIDIOC_EXPBUF proves DMA-BUF fd export works
+-    |   but the fd is not consumed by VisionIPC/UI/modeld yet
++    |   and guarded VisionIPC external-fd producer support exists
++    |   but the full UI/model runtime still uses the copy-first path
+     |
+     `-- mmap payload
+           |
+@@ -120,9 +162,9 @@ DONE: /tmp/visionipc_camerad exists
+
+ Still not done:
+
+-NOT DONE: real zero-copy camera transport
++NOT DONE: real full-stack zero-copy camera transport
+ DONE BUT GUARDED: VisionIPC external-fd-backed V4L2 buffer foundation
+-NOT DONE: UI EGLImage import from the IMX415 DMA-BUF fd
++DIRECT WATCH3 PROOF PASSED WITH QT XCB_EGL: UI EGLImage import from the IMX415 DMA-BUF fd
+ NOT DONE: modeld/RKNN direct fd or direct memory input
+ NOT DONE: manager automatic child startup for webcamerad/UI
+
+@@ -141,8 +183,11 @@ Do not use a separate UV fd unless we first switch to and validate NM12/NV12M.
+ Bottom line:
+
+ The camera and DMA-BUF export door are proven.
+-The active system still uses the old copy-first path.
+-The next real implementation step is external-fd-backed VisionBuf/VisionIPC support with copy-first fallback preserved.
++The safe full system still uses the copy-first path.
++The guarded VisionIPC external-fd producer and UI EGLImage code now exist and build on Orange Pi.
++The direct CameraWidget/watch3 on-screen runtime test proves EGLImage import when Qt uses xcb_egl.
++The full sunnypilot UI also displayed the live camera feed through the same external-fd/EGLImage path.
++The next validation step is model/overlay integration without making fd-only mode the default full driving runtime.
+
+
+ NEW RESULT: GUARDED VISIONIPC EXTERNAL-FD SUPPORT
+@@ -161,6 +206,67 @@ DONE: `tools/webcam/camerad.py` has guarded external mode:
+ IMX415_VIPC_EXTERNAL_FDS=1
+ ```
+
++## Backup Point: RKNN FP16 NPU Proof And Core Policy
++
++Date: 2026-06-27
++
++Model folder state:
++
++```text
++DELETED: selfdrive/modeld/models/driving_vision.onnx
++DELETED: selfdrive/modeld/models/driving_policy.onnx
++DELETED: selfdrive/modeld/models/dmonitoring_model.onnx
++ADDED:   selfdrive/modeld/models/driving_vision.rknn
++ADDED:   selfdrive/modeld/models/driving_policy.rknn
++ADDED:   tools/rk3588/probe_split_rknn_fp16.py
++```
++
++Orange Pi RKNN proof:
++
++```text
++driving_vision.rknn loaded and ran on RK3588 NPU.
++driving_policy.rknn loaded and ran on RK3588 NPU.
++RKNNLite/API/runtime: 2.3.2
++RKNN driver:          0.9.7
++NPU/DMC locked:       1000000000 / 2112000000 Hz
++Outputs:              finite on random FP16 inputs
++```
++
++Measured fastest sequential default:
++
++```text
++RKNN_VISION_CORE=NPU_CORE_0
++RKNN_POLICY_CORE=NPU_CORE_0
++
++vision NHWC avg: ~22.70 ms
++policy avg:      ~1.60 ms
++sequential sum:  ~24.30 ms
++```
++
++Why not `vision core0 / policy core1` as the first default:
++
++```text
++The policy model depends on the vision hidden_state, so the current driving
++path is sequential. Split cores are useful for future isolation/concurrency,
++but core0/core0 was faster in the measured random-input probe.
++```
++
++Next step:
++
++```text
++Implement an explicit/env-gated Python RKNN modeld path first.
++Do not make RKNN the default until live IMX415 frames, finite checks,
++parser outputs, and UI overlays are validated.
++```
++
++Backup files:
++
++```text
++AI/backups/rknn-core0-checkpoint-20260627-215841.patch
++AI/backups/rknn-core0-checkpoint-20260627-215841.manifest.txt
++AI/backups/rknn-core0-checkpoint-untracked-text-20260627-215841.tar.gz
++```
++
+ Current external-fd producer shape:
+
+ ```text
+@@ -204,7 +310,7 @@ Meaning:
+
+ ```text
+ This camera DMA-BUF path must be treated as fd-only.
+-Future UI should import the fd with EGLImage.
++UI EGLImage import is wired, builds on Orange Pi, and passed direct watch3 runtime proof when Qt uses xcb_egl.
+ Future modeld/RKNN should import/read the fd with a direct memory path.
+ Do not assume the V4L2 DMA-BUF fd can be CPU-mapped.
+ ```
+@@ -212,10 +318,10 @@ Do not assume the V4L2 DMA-BUF fd can be CPU-mapped.
+ Still not done:
+
+ ```text
+-NOT DONE: UI EGLImage import from this fd-only V4L2 DMA-BUF
++DIRECT WATCH3 PROOF PASSED WITH QT XCB_EGL: UI EGLImage import from this fd-only V4L2 DMA-BUF
+ NOT DONE: modeld/RKNN direct fd input
+ NOT DONE: consumer ACK/release protocol for truly safe V4L2 QBUF timing
+-NOT DONE: running the full UI/modeld stack on external fd mode
++NOT DONE: running the full UI/modeld stack with model overlays on external fd mode
+ ```
+
+ Current safe runtime backup:
+@@ -225,3 +331,207 @@ Stable copy-first camerad was restarted on Orange Pi after the test.
+ The external-fd mode remains experimental and env-gated.
+ Default production/backup path is still copy-first NV12 -> VisionIPC memcpy.
+ ```
++
++
++BACKUP POINT: DMA-BUF BENEFIT AND SAFE RULE
++
++What DMA-BUF gives later:
++
++```text
++Camera V4L2 buffer fd
++    |
++    |-- shared by fd/index instead of copied as NV12 bytes
++    |
++    +--> UI can import with EGLImage
++    |
++    `--> modeld/RKNN can use direct fd/direct memory input
++```
++
++Expected benefit when consumers are finished:
++
++```text
++less CPU copying
++less memory bandwidth
++lower camera-to-UI/model latency
++more stable frame timing
++better path for RKNN/NPU input
++```
++
++Current safety rule:
++
++```text
++Use IMX415_CAMERA_DMABUF_EXPORT=1 only as a probe.
++Use IMX415_VIPC_EXTERNAL_FDS=1 only for guarded experiments.
++
++Do not make DMA-BUF the default runtime yet because:
++  - full driving runtime still needs modeld/RKNN direct fd input and buffer release validation
++  - modeld/RKNN direct fd input is not done
++  - V4L2 buffer release/ACK timing is not done
++  - this RKISP DMA-BUF fd cannot be CPU mmap()ed
++
++Known-good backup remains:
++/dev/video11 -> V4L2 NV12 mmap -> copy NV12 bytes -> VisionIPC -> UI/modeld
++```
++
++
++NEW WORKING STEP: UI EGLIMAGE DMA-BUF CONSUMER WIRED
++
++What changed in code:
++
++```text
++selfdrive/ui/SConscript
++  - defines UI_EGL_DMABUF on aarch64/larch64
++  - links EGL for aarch64/larch64 UI builds
++
++selfdrive/ui/qt/widgets/cameraview.*
++  - keeps the old CPU NV12 texture upload path
++  - adds a runtime EGLImage path for external fd-backed VisionIPC buffers
++  - imports one-plane NV12 DMA-BUF with:
++      fd plane0 offset 0
++      fd plane1 offset uv_offset
++      DRM_FORMAT_NV12
++  - draws external frames with GL_TEXTURE_EXTERNAL_OES
++  - falls back to CPU upload for normal CPU-mapped VisionBufs
++
++selfdrive/modeld/modeld.py
++  - now refuses fd-only external VisionIPC buffers instead of crashing on null OpenCL/CPU mapping
++```
++
++New guarded UI test shape:
++
++```text
++USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1 \
++IMX415_CAMERA_BACKEND=v4l2_nv12 \
++IMX415_CAMERA_FPS=30 \
++IMX415_VIPC_EXTERNAL_FDS=1 \
++PYTHONPATH="$PWD" \
++.venv/bin/python -m tools.webcam.camerad
++
++DISPLAY=:0 \
++PYTHONPATH="$PWD" \
++./selfdrive/ui/ui
++```
++
++Expected result if EGL import works on Orange Pi:
++
++```text
++/dev/video11 V4L2 DMA-BUF fd
++    |
++    v
++VisionIPC external fd-backed buffer
++    |
++    v
++Qt CameraWidget EGLImage import
++    |
++    v
++road image displayed without CPU NV12 upload in UI
++```
++
++Still not done:
++
++```text
++NOT DONE: modeld/RKNN direct fd input
++NOT DONE: model overlays while IMX415_VIPC_EXTERNAL_FDS=1 is active
++NOT DONE: consumer ACK/release protocol for truly safe V4L2 QBUF timing
++DONE: Orange Pi UI build validation of UI_EGL_DMABUF
++PARTIAL: Orange Pi external-fd producer runtime validation
++DONE: visual/UI EGLImage import runtime proof with QT_XCB_GL_INTEGRATION=xcb_egl QT_OPENGL=es
++DONE: full sunnypilot UI displayed live camera behind the onroad HUD in external-fd mode
++```
++
++Operational rule:
++
++```text
++Use external-fd mode only to test camera-to-UI zero-copy display.
++Use copy-first mode for full UI + model overlays + driving pipeline.
++```
++
++Orange Pi validation update:
++
++```text
++PASS: copied guarded UI/modeld files to /home/d/sunnypilot-pc on Orange Pi
++PASS: backed up replaced Pi files to /tmp/sunnypilot_dmabuf_backup_20260627_155946
++PASS: scons -u selfdrive/ui/ui builds on Orange Pi with -DUI_EGL_DMABUF
++PASS: fixed RK3588 build issues:
++  - do not include GLES2/gl2ext.h from cameraview.h
++  - use ::close(fd) inside CameraWidget
++  - resolve eglCreateImageKHR / eglDestroyImageKHR / glEGLImageTargetTexture2DOES with eglGetProcAddress
++  - tolerate EGL_NO_DISPLAY during cleanup/import
++PASS: external-fd camerad producer test:
++  - CameraV4L2NV12 exported fds [11, 13, 15, 17]
++  - VisionIPC external DMA-BUF path selected
++  - external buffer indexes cycled at about 30 FPS
++PARTIAL: controlled camera-to-UI smoke test started camerad and UI, cleaned up processes, but UI log did not show the EGLImage import confirmation line during the short run.
++```
++
++Latest on-screen EGLImage proof:
++
++```text
++Date: 2026-06-27
++Tool: selfdrive/ui/watch3
++Launch requirement:
++  DISPLAY=:0
++  QT_XCB_GL_INTEGRATION=xcb_egl
++  QT_OPENGL=es
++  IMX415_VIPC_EXTERNAL_FDS=1
++
++PASS: CameraWidget connected to VISION_STREAM_ROAD.
++PASS: EGL display was current.
++PASS: 4 VisionIPC external fd buffers were received:
++  fd 16, 17, 18, 19
++  size 1382400
++  stride 1280
++  uv_offset 921600
++  cpu_mapped false
++PASS: UI log showed:
++  Imported 4 VisionIPC DMA-BUF buffers into EGLImage
++PASS: on-screen X11 capture showed a live camera image in watch3.
++
++Measured watch3 UI timing samples:
++  ui_receive age: about 0.03-0.07 ms
++  ui_paint age: usually about 0.17-0.34 ms, with one about 1.02 ms sample
++
++Local pulled proof artifacts:
++  /tmp/imx415_egl_watch3_xcbegl_20260627_163851/watch3.log
++  /tmp/imx415_egl_watch3_xcbegl_20260627_163851/camerad.log
++  /tmp/imx415_egl_watch3_xcbegl_20260627_163851/screen.png
++
++Important caveat:
++  The earlier full UI launch used an X11/GLX context, so eglGetCurrentDisplay()
++  was EGL_NO_DISPLAY and EGLImage import could not happen.
++  For this Orange Pi X11 desktop, the UI EGLImage path needs the Qt EGL launch env.
++```
++
++Full sunnypilot UI EGLImage proof:
++
++```text
++Date: 2026-06-27
++Tool: selfdrive/ui/ui
++Launch requirement:
++  DISPLAY=:0
++  QT_XCB_GL_INTEGRATION=xcb_egl
++  QT_OPENGL=es
++  IMX415_VIPC_EXTERNAL_FDS=1
++
++Onroad force used for the test:
++  publish deviceState.started = true
++  publish pandaStates[0].ignitionLine = true
++  publish pandaStates[0].ignitionCan = true
++  write /data/params/d/OffroadStartupCompleted = 1
++
++PASS: external-fd camerad producer ran at about 30 FPS.
++PASS: full UI left offroad and drew the onroad HUD.
++PASS: on-screen X11 capture showed the live IMX415 camera image behind the HUD.
++PASS: because the VisionIPC buffers were fd-only external buffers with no CPU mapping,
++      the displayed camera image proves the UI EGLImage path rendered.
++
++Local pulled proof artifacts:
++  /tmp/imx415_egl_fullui_20260627_164530/screen.png
++  /tmp/imx415_egl_fullui_20260627_164530/camerad.log
++  /tmp/imx415_egl_fullui_20260627_164530/summary.txt
++
++Important logging caveat:
++  The full UI installs swagLogMessageHandler, so qInfo()/qWarning() do not print
++  to the redirected stdout/stderr log the same way watch3 does.
++  The full UI proof is the on-screen image plus fd-only producer state.
++```
+diff --git a/selfdrive/modeld/modeld.py b/selfdrive/modeld/modeld.py
+index 24894a22..9e2553f2 100755
+--- a/selfdrive/modeld/modeld.py
++++ b/selfdrive/modeld/modeld.py
+@@ -253,6 +253,10 @@ def main(demo=False):
+     if buf_main is None:
+       cloudlog.debug("vipc_client_main no frame")
+       continue
++    if getattr(buf_main, "external_fd", False):
++      cloudlog.error("modeld cannot consume fd-only external VisionIPC buffers yet; use copy-first camerad for model overlays")
++      time.sleep(0.1)
++      continue
+     log_imx415_latency("modeld_receive", meta_main.frame_id, meta_main.timestamp_eof, modeld_receive_ns)
+
+     if use_extra_client:
+@@ -266,6 +270,10 @@ def main(demo=False):
+       if buf_extra is None:
+         cloudlog.debug("vipc_client_extra no frame")
+         continue
++      if getattr(buf_extra, "external_fd", False):
++        cloudlog.error("modeld cannot consume fd-only external wide VisionIPC buffers yet; use copy-first camerad for model overlays")
++        time.sleep(0.1)
++        continue
+
+       if abs(meta_main.timestamp_sof - meta_extra.timestamp_sof) > 10000000:
+         cloudlog.error(f"frames out of sync! main: {meta_main.frame_id} ({meta_main.timestamp_sof / 1e9:.5f}),\
+diff --git a/selfdrive/modeld/models/dmonitoring_model.onnx b/selfdrive/modeld/models/dmonitoring_model.onnx
+deleted file mode 100644
+index dcc72751..00000000
+--- a/selfdrive/modeld/models/dmonitoring_model.onnx
++++ /dev/null
+@@ -1,3 +0,0 @@
+-version https://git-lfs.github.com/spec/v1
+-oid sha256:50efe6451a3fb3fa04b6bb0e846544533329bd46ecefe9e657e91214dee2aaeb
+-size 7196502
+diff --git a/selfdrive/modeld/models/driving_policy.onnx b/selfdrive/modeld/models/driving_policy.onnx
+deleted file mode 100644
+index 3601bbb5..00000000
+--- a/selfdrive/modeld/models/driving_policy.onnx
++++ /dev/null
+@@ -1,3 +0,0 @@
+-version https://git-lfs.github.com/spec/v1
+-oid sha256:98f0121ccb6f850077b04cc91bd33d370fc6cbdc2bd35f1ab55628a15a813f36
+-size 15966721
+diff --git a/selfdrive/modeld/models/driving_vision.onnx b/selfdrive/modeld/models/driving_vision.onnx
+deleted file mode 100644
+index aee6d8f1..00000000
+--- a/selfdrive/modeld/models/driving_vision.onnx
++++ /dev/null
+@@ -1,3 +0,0 @@
+-version https://git-lfs.github.com/spec/v1
+-oid sha256:897f80d0388250f99bba69b6a8434560cc0fd83157cbeb0bc134c67fe4e64624
+-size 34882971
+diff --git a/selfdrive/ui/SConscript b/selfdrive/ui/SConscript
+index 8b14bec4..240d7ed9 100644
+--- a/selfdrive/ui/SConscript
++++ b/selfdrive/ui/SConscript
+@@ -5,7 +5,7 @@ Import('qt_env', 'arch', 'common', 'messaging', 'visionipc', 'transformations')
+ base_libs = [common, messaging, visionipc, transformations,
+              'm', 'OpenCL', 'ssl', 'crypto', 'pthread'] + qt_env["LIBS"]
+
+-if arch == 'larch64':
++if arch in ['larch64', 'aarch64']:
+   base_libs.append('EGL')
+
+ if arch == "Darwin":
+@@ -21,6 +21,8 @@ if not GetOption('stock_ui'):
+
+ # FIXME: remove this once we're on 5.15 (24.04)
+ qt_env['CXXFLAGS'] += ["-Wno-deprecated-declarations"]
++if arch in ['larch64', 'aarch64']:
++  qt_env['CXXFLAGS'] += ["-DUI_EGL_DMABUF"]
+
+ qt_util = qt_env.Library("qt_util", ["#selfdrive/ui/qt/api.cc", "#selfdrive/ui/qt/util.cc"] + sp_qt_util, LIBS=base_libs)
+ widgets_src = ["qt/widgets/input.cc", "qt/widgets/wifi.cc", "qt/prime_state.cc",
+diff --git a/selfdrive/ui/qt/widgets/cameraview.cc b/selfdrive/ui/qt/widgets/cameraview.cc
+index 29dc05ed..b64596c8 100644
+--- a/selfdrive/ui/qt/widgets/cameraview.cc
++++ b/selfdrive/ui/qt/widgets/cameraview.cc
+@@ -8,12 +8,37 @@
+
+ #include <chrono>
+ #include <cmath>
++#include <unistd.h>
+ #include <QApplication>
+ #include <QDebug>
+ #include <QString>
+
+ namespace {
+
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++EGLImageKHR create_egl_image(EGLDisplay display, EGLContext context, EGLenum target,
++                             EGLClientBuffer buffer, const EGLint *attrs) {
++  using CreateImageKHR = EGLImageKHR (*)(EGLDisplay, EGLContext, EGLenum, EGLClientBuffer, const EGLint *);
++  static CreateImageKHR fn = reinterpret_cast<CreateImageKHR>(eglGetProcAddress("eglCreateImageKHR"));
++  assert(fn != nullptr);
++  return fn(display, context, target, buffer, attrs);
++}
++
++EGLBoolean destroy_egl_image(EGLDisplay display, EGLImageKHR image) {
++  using DestroyImageKHR = EGLBoolean (*)(EGLDisplay, EGLImageKHR);
++  static DestroyImageKHR fn = reinterpret_cast<DestroyImageKHR>(eglGetProcAddress("eglDestroyImageKHR"));
++  assert(fn != nullptr);
++  return fn(display, image);
++}
++
++void target_texture_egl_image(GLenum target, EGLImageKHR image) {
++  using TargetTexture2DOES = void (*)(GLenum, void *);
++  static TargetTexture2DOES fn = reinterpret_cast<TargetTexture2DOES>(eglGetProcAddress("glEGLImageTargetTexture2DOES"));
++  assert(fn != nullptr);
++  fn(target, image);
++}
++#endif
++
+ bool imx415_latency_log_enabled() {
+   static bool enabled = qEnvironmentVariableIsSet("IMX415_LATENCY_LOG");
+   return enabled;
+@@ -60,19 +85,6 @@ const char frame_vertex_shader[] =
+   "}\n";
+
+ const char frame_fragment_shader[] =
+-#ifdef QCOM2
+-  "#version 300 es\n"
+-  "#extension GL_OES_EGL_image_external_essl3 : enable\n"
+-  "precision mediump float;\n"
+-  "uniform samplerExternalOES uTexture;\n"
+-  "in vec2 vTexCoord;\n"
+-  "out vec4 colorOut;\n"
+-  "void main() {\n"
+-  "  colorOut = texture(uTexture, vTexCoord);\n"
+-  // gamma to improve worst case visibility when dark
+-  "  colorOut.rgb = pow(colorOut.rgb, vec3(1.0/1.28));\n"
+-  "}\n";
+-#else
+ #ifdef __APPLE__
+   "#version 330 core\n"
+ #else
+@@ -91,6 +103,20 @@ const char frame_fragment_shader[] =
+   "  float b = y + 1.772 * uv.x;\n"
+   "  colorOut = vec4(r, g, b, 1.0);\n"
+   "}\n";
++
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++const char frame_external_fragment_shader[] =
++  "#version 300 es\n"
++  "#extension GL_OES_EGL_image_external_essl3 : enable\n"
++  "precision mediump float;\n"
++  "uniform samplerExternalOES uTexture;\n"
++  "in vec2 vTexCoord;\n"
++  "out vec4 colorOut;\n"
++  "void main() {\n"
++  "  colorOut = texture(uTexture, vTexCoord);\n"
++  // gamma to improve worst case visibility when dark
++  "  colorOut.rgb = pow(colorOut.rgb, vec3(1.0/1.28));\n"
++  "}\n";
+ #endif
+
+ } // namespace
+@@ -112,8 +138,11 @@ CameraWidget::~CameraWidget() {
+     glDeleteVertexArrays(1, &frame_vao);
+     glDeleteBuffers(1, &frame_vbo);
+     glDeleteBuffers(1, &frame_ibo);
+-#ifndef QCOM2
+     glDeleteTextures(2, textures);
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++    if (external_texture != 0) {
++      glDeleteTextures(1, &external_texture);
++    }
+ #endif
+   }
+   doneCurrent();
+@@ -170,13 +199,28 @@ void CameraWidget::initializeGL() {
+
+   glUseProgram(program->programId());
+
+-#ifdef QCOM2
+-  glUniform1i(program->uniformLocation("uTexture"), 0);
+-#else
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++  external_program = std::make_unique<QOpenGLShaderProgram>(context());
++  ret = external_program->addShaderFromSourceCode(QOpenGLShader::Vertex, frame_vertex_shader);
++  assert(ret);
++  ret = external_program->addShaderFromSourceCode(QOpenGLShader::Fragment, frame_external_fragment_shader);
++  assert(ret);
++  external_program->link();
++  glGenTextures(1, &external_texture);
++  glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
++  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++  glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++  glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
++  glUseProgram(external_program->programId());
++  glUniform1i(external_program->uniformLocation("uTexture"), 0);
++#endif
++
+   glGenTextures(2, textures);
++  glUseProgram(program->programId());
+   glUniform1i(program->uniformLocation("uTextureY"), 0);
+   glUniform1i(program->uniformLocation("uTextureUV"), 1);
+-#endif
+ }
+
+ void CameraWidget::showEvent(QShowEvent *event) {
+@@ -198,12 +242,15 @@ void CameraWidget::stopVipcThread() {
+     vipc_thread = nullptr;
+   }
+
+-#ifdef QCOM2
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+   EGLDisplay egl_display = eglGetCurrentDisplay();
+-  assert(egl_display != EGL_NO_DISPLAY);
+-  for (auto &pair : egl_images) {
+-    eglDestroyImageKHR(egl_display, pair.second);
+-    assert(eglGetError() == EGL_SUCCESS);
++  if (egl_display != EGL_NO_DISPLAY) {
++    for (auto &pair : egl_images) {
++      destroy_egl_image(egl_display, pair.second);
++      assert(eglGetError() == EGL_SUCCESS);
++    }
++  } else if (!egl_images.empty()) {
++    qWarning() << "Skipping EGLImage cleanup because there is no current EGL display";
+   }
+   egl_images.clear();
+ #endif
+@@ -261,32 +308,65 @@ void CameraWidget::paintGL() {
+   glUseProgram(program->programId());
+   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+ #ifdef QCOM2
+-  // no frame copy
+-  glActiveTexture(GL_TEXTURE0);
+-  glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, egl_images[frame->idx]);
+-  assert(glGetError() == GL_NO_ERROR);
++  const bool use_external_texture = egl_images.find(frame->idx) != egl_images.end();
+ #else
+-  // fallback to copy
+-  glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride);
+-  glActiveTexture(GL_TEXTURE0);
+-  glBindTexture(GL_TEXTURE_2D, textures[0]);
+-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width, stream_height, GL_RED, GL_UNSIGNED_BYTE, frame->y);
+-  assert(glGetError() == GL_NO_ERROR);
++  const bool use_external_texture = frame->external_fd && egl_images.find(frame->idx) != egl_images.end();
++#endif
++  if (use_external_texture) {
++    // fd-backed path: the GL driver samples the DMA-BUF directly.
++    glUseProgram(external_program->programId());
++    glActiveTexture(GL_TEXTURE0);
++    glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
++    target_texture_egl_image(GL_TEXTURE_EXTERNAL_OES, egl_images[frame->idx]);
++    assert(glGetError() == GL_NO_ERROR);
++  } else
++#endif
++  {
++    if (frame->y == nullptr || frame->uv == nullptr) {
++      qWarning() << "Skipping camera frame without CPU mapping or EGLImage" << record.frame_id;
++      glBindVertexArray(0);
++      return;
++    }
+
+-  glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride/2);
+-  glActiveTexture(GL_TEXTURE0 + 1);
+-  glBindTexture(GL_TEXTURE_2D, textures[1]);
+-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width/2, stream_height/2, GL_RG, GL_UNSIGNED_BYTE, frame->uv);
+-  assert(glGetError() == GL_NO_ERROR);
++    // copy fallback: upload CPU-mapped NV12 planes into GL textures.
++    glUseProgram(program->programId());
++    glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride);
++    glActiveTexture(GL_TEXTURE0);
++    glBindTexture(GL_TEXTURE_2D, textures[0]);
++    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width, stream_height, GL_RED, GL_UNSIGNED_BYTE, frame->y);
++    assert(glGetError() == GL_NO_ERROR);
++
++    glPixelStorei(GL_UNPACK_ROW_LENGTH, stream_stride/2);
++    glActiveTexture(GL_TEXTURE0 + 1);
++    glBindTexture(GL_TEXTURE_2D, textures[1]);
++    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stream_width/2, stream_height/2, GL_RG, GL_UNSIGNED_BYTE, frame->uv);
++    assert(glGetError() == GL_NO_ERROR);
++  }
++
++  QOpenGLShaderProgram *draw_program =
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++    use_external_texture ? external_program.get() :
++#endif
++    program.get();
++  glUseProgram(draw_program->programId());
++  glUniformMatrix4fv(draw_program->uniformLocation("uTransform"), 1, GL_TRUE, frame_mat.v);
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++  if (use_external_texture) {
++    glActiveTexture(GL_TEXTURE0);
++    glBindTexture(GL_TEXTURE_EXTERNAL_OES, external_texture);
++  }
+ #endif
+
+-  glUniformMatrix4fv(program->uniformLocation("uTransform"), 1, GL_TRUE, frame_mat.v);
+   glEnableVertexAttribArray(0);
+   glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_BYTE, (const void *)0);
+   glDisableVertexAttribArray(0);
+   glBindVertexArray(0);
+   glBindTexture(GL_TEXTURE_2D, 0);
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
++  glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
++#endif
+   glActiveTexture(GL_TEXTURE0);
+   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+   glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+@@ -298,15 +378,35 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
+   stream_height = vipc_client->buffers[0].height;
+   stream_stride = vipc_client->buffers[0].stride;
+
+-#ifdef QCOM2
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+   EGLDisplay egl_display = eglGetCurrentDisplay();
+-  assert(egl_display != EGL_NO_DISPLAY);
+-  for (auto &pair : egl_images) {
+-    eglDestroyImageKHR(egl_display, pair.second);
++  qInfo() << "CameraWidget VisionIPC connect"
++          << "stream" << active_stream_type.load()
++          << "buffers" << vipc_client->num_buffers
++          << "egl_display" << (egl_display != EGL_NO_DISPLAY);
++  if (egl_display == EGL_NO_DISPLAY) {
++    qWarning() << "No current EGL display; external DMA-BUF camera frames cannot be imported";
++    egl_images.clear();
++  } else {
++    for (auto &pair : egl_images) {
++      destroy_egl_image(egl_display, pair.second);
++    }
++    egl_images.clear();
+   }
+-  egl_images.clear();
+
+   for (int i = 0; i < vipc_client->num_buffers; i++) {  // import buffers into OpenGL
++    if (egl_display == EGL_NO_DISPLAY) break;
++    qInfo() << "CameraWidget VisionIPC buffer"
++            << i
++            << "external_fd" << vipc_client->buffers[i].external_fd
++            << "fd" << vipc_client->buffers[i].fd
++            << "size" << vipc_client->buffers[i].len
++            << "stride" << vipc_client->buffers[i].stride
++            << "uv_offset" << vipc_client->buffers[i].uv_offset
++            << "cpu_mapped" << (vipc_client->buffers[i].addr != nullptr);
++#ifndef QCOM2
++    if (!vipc_client->buffers[i].external_fd) continue;
++#endif
+     int fd = dup(vipc_client->buffers[i].fd);  // eglDestroyImageKHR will close, so duplicate
+     EGLint img_attrs[] = {
+       EGL_WIDTH, (int)vipc_client->buffers[i].width,
+@@ -320,10 +420,18 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
+       EGL_DMA_BUF_PLANE1_PITCH_EXT, (int)vipc_client->buffers[i].stride,
+       EGL_NONE
+     };
+-    egl_images[i] = eglCreateImageKHR(egl_display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, 0, img_attrs);
+-    assert(eglGetError() == EGL_SUCCESS);
++    egl_images[i] = create_egl_image(egl_display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, 0, img_attrs);
++    EGLint egl_error = eglGetError();
++    if (egl_error != EGL_SUCCESS || egl_images[i] == EGL_NO_IMAGE_KHR) {
++      qWarning() << "Failed to import VisionIPC DMA-BUF into EGLImage" << i << "egl_error" << Qt::hex << egl_error;
++      egl_images.erase(i);
++      ::close(fd);
++    }
+   }
+-#else
++  if (!egl_images.empty()) {
++    qInfo() << "Imported" << egl_images.size() << "VisionIPC DMA-BUF buffers into EGLImage";
++  }
++#endif
+   glBindTexture(GL_TEXTURE_2D, textures[0]);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+@@ -339,7 +447,6 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
+   glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, stream_width/2, stream_height/2, 0, GL_RG, GL_UNSIGNED_BYTE, nullptr);
+   assert(glGetError() == GL_NO_ERROR);
+-#endif
+ }
+
+ void CameraWidget::vipcFrameReceived() {
+diff --git a/selfdrive/ui/qt/widgets/cameraview.h b/selfdrive/ui/qt/widgets/cameraview.h
+index ca8c7568..8b940839 100644
+--- a/selfdrive/ui/qt/widgets/cameraview.h
++++ b/selfdrive/ui/qt/widgets/cameraview.h
+@@ -13,7 +13,7 @@
+ #include <QOpenGLWidget>
+ #include <QThread>
+
+-#ifdef QCOM2
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+ #define EGL_EGLEXT_PROTOTYPES
+ #define EGL_NO_X11
+ #define GL_TEXTURE_EXTERNAL_OES 0x8D65
+@@ -75,8 +75,10 @@ protected:
+   std::unique_ptr<QOpenGLShaderProgram> program;
+   QColor bg = QColor("#000000");
+
+-#ifdef QCOM2
++#if defined(QCOM2) || defined(UI_EGL_DMABUF)
+   std::map<int, EGLImageKHR> egl_images;
++  GLuint external_texture = 0;
++  std::unique_ptr<QOpenGLShaderProgram> external_program;
+ #endif
+
+   std::string stream_name;
