@@ -101,6 +101,15 @@ First target scope:
 - RKNNLite or C++ RKNN runtime on the RK3588 NPU.
 - Existing sunnypilot parser/message/planner/control flow where possible.
 
+Current RKNN status as of 2026-06-28:
+
+```text
+RKNN modeld is env-gated by OPENPILOT_MODELD_BACKEND=rknn.
+The default RKNN preprocess backend is now cpp_remap.
+cpp_remap measured 29.255 ms average for preprocess + vision + policy on Orange Pi 5.
+OpenCL remains an explicit fallback via RKNN_PREPROCESS_BACKEND=opencl.
+```
+
 Out of first scope:
 
 - wide road camera

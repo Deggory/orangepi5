@@ -1723,3 +1723,23 @@ Any AI agent or engineer must:
 ```
 
 **Do not deviate from this architecture.**
+## 2026-06-28 RKNN cpp_remap Checkpoint
+
+Current measured fast path:
+
+```text
+/dev/video11 IMX415
+-> copy-first VisionIPC
+-> modeld RKNN backend
+-> RKNN_PREPROCESS_BACKEND=cpp_remap
+-> driving_vision.rknn + driving_policy.rknn on NPU_CORE_0
+```
+
+`prepare_cpu_remap()` precomputes calibrated source offsets and fixed-point
+bilinear weights. This dropped C++ preprocessing from about `13.893 ms` to
+about `3.325 ms`, and the measured preprocess + vision + policy total is now
+about `29.255 ms` average on the Orange Pi 5.
+
+Do not spend the next effort on more preprocess micro-optimization. Use the new
+headroom for real validation: replay/road overlay correctness, end-to-end
+latency timestamps, and board dependency cleanup.

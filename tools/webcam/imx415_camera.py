@@ -35,9 +35,6 @@ import time
 from collections import namedtuple
 from pathlib import Path
 
-from openpilot.tools.webcam.camera import CameraMJPG
-
-
 ExternalV4L2Frame = namedtuple("ExternalV4L2Frame", ["buffer_index", "bytesused", "kernel_timestamp_ns"])
 
 
@@ -82,6 +79,8 @@ class CameraMJPGValidated:
   """Wrap the old OpenCV/PyAV MJPG path with the same checks as native capture."""
 
   def __init__(self, cam_type_state, stream_type, camera_id):
+    from openpilot.tools.webcam.camera import CameraMJPG
+
     self.camera = CameraMJPG(cam_type_state, stream_type, camera_id)
     self.frame_dumper = CameraFrameDumper(cam_type_state)
 

@@ -188,3 +188,16 @@ Completed phases:
 - When Git history changes or a full clone is available, rerun Phase 5 and Phase 6.
 - When `AI/understand-anything/knowledge-graph.json` is regenerated, compare its analyzed file count against `git ls-files`.
 - Keep runtime claims marked UNKNOWN unless validated by target hardware, replay, or tests.
+## 2026-06-28 RKNN cpp_remap Current State
+
+Current project checkpoint:
+
+```text
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap
+```
+
+`cpp_remap` is now the default RKNN preprocess path for the Orange Pi 5/RK3588
+IMX415 target. It measured `29.255 ms` average for preprocess + vision + policy,
+with OpenCL preserved as an explicit fallback. See `AI/memory.md`,
+`AI/decisions.md`, `AI/rk3588.md`, and `AI/pipeline.md` for details.

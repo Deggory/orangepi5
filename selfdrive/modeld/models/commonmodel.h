@@ -5,7 +5,9 @@
 #include <cassert>
 #include <cstdio>
 
+#include <array>
 #include <memory>
+#include <vector>
 
 #define CL_USE_DEPRECATED_OPENCL_1_2_APIS
 #ifdef __APPLE__
@@ -93,10 +95,16 @@ protected:
 
 class DrivingModelFrame : public ModelFrame {
 public:
+  struct RemapEntry {
+    std::array<int, 4> offset;
+    std::array<int, 4> weight;
+  };
+
   DrivingModelFrame(cl_device_id device_id, cl_context context, int _temporal_skip);
   ~DrivingModelFrame();
   cl_mem* prepare(cl_mem yuv_cl, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection);
   uint8_t* prepare_cpu(const uint8_t *yuv, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection);
+  uint8_t* prepare_cpu_remap(const uint8_t *yuv, int frame_width, int frame_height, int frame_stride, int frame_uv_offset, const mat3& projection);
 
   const int MODEL_WIDTH = 512;
   const int MODEL_HEIGHT = 256;
@@ -109,7 +117,17 @@ private:
   cl_mem img_buffer_20hz_cl, last_img_cl, input_frames_cl;
   cl_buffer_region region;
   std::unique_ptr<uint8_t[]> cpu_img_buffer_20hz;
+  std::vector<RemapEntry> remap_y;
+  std::vector<RemapEntry> remap_u;
+  std::vector<RemapEntry> remap_v;
+  mat3 remap_projection = {};
+  int remap_frame_width = 0;
+  int remap_frame_height = 0;
+  int remap_frame_stride = 0;
+  bool remap_valid = false;
   int temporal_skip;
+
+  void ensure_cpu_remap(int frame_width, int frame_height, int frame_stride, const mat3& projection);
 };
 
 class MonitoringModelFrame : public ModelFrame {

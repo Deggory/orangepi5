@@ -2971,3 +2971,30 @@ The final performance depends on:
 > **The Orange Pi 5 is an eight-core 64-bit ARM single-board computer with a Mali-G610 GPU, a 6-TOPS NPU, a camera ISP, a 2D RGA accelerator, hardware video engines, high-resolution display support, and enough expansion capability for AI, robotics, media, server, desktop, and industrial edge projects.**
 
 ---
+## 2026-06-28 Measured RKNN cpp_remap Result
+
+On the Orange Pi 5/RK3588 target, the current fastest measured model path is:
+
+```text
+IMX415 /dev/video11
+-> copy-first VisionIPC
+-> C++ cpp_remap preprocessing
+-> RKNN vision and policy on NPU_CORE_0
+```
+
+Measured timing:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+vision RKNN avg:               23.601 ms
+policy RKNN avg:                2.329 ms
+preprocess + vision + policy:  29.255 ms avg
+```
+
+Hardware implication:
+
+```text
+The NPU is not the immediate bottleneck at FP16 model size.
+The major removable bottleneck was CPU preprocessing, now reduced to about 3.3 ms.
+Further large gains require INT8/smaller models or larger pipeline changes, not small preprocess tuning.
+```

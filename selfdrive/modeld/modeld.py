@@ -18,7 +18,6 @@ from pathlib import Path
 from setproctitle import setproctitle
 from cereal.messaging import PubMaster, SubMaster
 from msgq.visionipc import VisionIpcClient, VisionStreamType, VisionBuf
-from opendbc.car.car_helpers import get_demo_car_params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.params import Params
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -45,7 +44,7 @@ RKNN_POLICY_CORE = os.getenv("RKNN_POLICY_CORE", "NPU_CORE_0")
 RKNN_VISION_LAYOUT = os.getenv("RKNN_VISION_LAYOUT", "nhwc").lower()
 RKNN_INPUT_DTYPE = os.getenv("RKNN_INPUT_DTYPE", "float16").lower()
 RKNN_CPU_PREPROCESS_ENV = os.getenv("RKNN_CPU_PREPROCESS")
-RKNN_PREPROCESS_BACKEND = os.getenv("RKNN_PREPROCESS_BACKEND", "python_cpu" if RKNN_CPU_PREPROCESS_ENV == "1" else "opencl").lower()
+RKNN_PREPROCESS_BACKEND = os.getenv("RKNN_PREPROCESS_BACKEND", "python_cpu" if RKNN_CPU_PREPROCESS_ENV == "1" else "cpp_remap").lower()
 RKNN_TIMING_LOG_EVERY = int(os.getenv("RKNN_TIMING_LOG_EVERY", "20"))
 RKNN_VISION_OUTPUT_ABS_LIMIT = float(os.getenv("RKNN_VISION_OUTPUT_ABS_LIMIT", "1000000"))
 RKNN_POLICY_OUTPUT_ABS_LIMIT = float(os.getenv("RKNN_POLICY_OUTPUT_ABS_LIMIT", "1000000"))
@@ -67,7 +66,7 @@ class RKNNModelRuntime:
       raise RuntimeError(f"unsupported RKNN_VISION_LAYOUT={RKNN_VISION_LAYOUT}")
     if RKNN_INPUT_DTYPE not in ("float16", "float32", "uint8"):
       raise RuntimeError(f"unsupported RKNN_INPUT_DTYPE={RKNN_INPUT_DTYPE}")
-    if RKNN_PREPROCESS_BACKEND not in ("opencl", "cpp", "python_cpu"):
+    if RKNN_PREPROCESS_BACKEND not in ("opencl", "cpp", "cpp_remap", "python_cpu"):
       raise RuntimeError(f"unsupported RKNN_PREPROCESS_BACKEND={RKNN_PREPROCESS_BACKEND}")
 
     from rknnlite.api import RKNNLite
@@ -386,6 +385,26 @@ class ModelState:
         combined_outputs_dict['raw_pred'] = np.concatenate([self.vision_output.copy(), self.policy_output.copy()])
       return combined_outputs_dict
 
+    if self.use_rknn and RKNN_PREPROCESS_BACKEND == "cpp_remap":
+      t_preprocess0 = time.perf_counter()
+      self.vision_numpy_inputs['input_imgs'] = self.frames['input_imgs'].prepare_cpu_remap(buf, transform.flatten()).reshape(self.vision_input_shapes['input_imgs'])
+      self.vision_numpy_inputs['big_input_imgs'] = self.frames['big_input_imgs'].prepare_cpu_remap(wbuf, transform_wide.flatten()).reshape(self.vision_input_shapes['big_input_imgs'])
+      preprocess_time = time.perf_counter() - t_preprocess0
+      if prepare_only:
+        return None
+      try:
+        combined_outputs_dict = self.run_rknn()
+        if self.rknn_run_count == 1 or (RKNN_TIMING_LOG_EVERY > 0 and self.rknn_run_count % RKNN_TIMING_LOG_EVERY == 0):
+          cloudlog.warning("RKNN C++ remap preprocess timing run=%d preprocess_ms=%.3f", self.rknn_run_count, preprocess_time * 1000.0)
+      except Exception:
+        if not self.tinygrad_available or not RKNN_TINYGRAD_FALLBACK:
+          raise
+        cloudlog.exception("RKNN C++ remap preprocess run failed; falling back to tinygrad for this frame")
+        combined_outputs_dict = self.run_tinygrad()
+      if SEND_RAW_PRED:
+        combined_outputs_dict['raw_pred'] = np.concatenate([self.vision_output.copy(), self.policy_output.copy()])
+      return combined_outputs_dict
+
     imgs_cl = {'input_imgs': self.frames['input_imgs'].prepare(buf, transform.flatten()),
                'big_input_imgs': self.frames['big_input_imgs'].prepare(wbuf, transform_wide.flatten())}
 
@@ -486,6 +505,7 @@ def main(demo=False):
 
 
   if demo:
+    from opendbc.car.car_helpers import get_demo_car_params
     CP = get_demo_car_params()
   else:
     CP = messaging.log_from_bytes(params.get("CarParams", block=True), car.CarParams)

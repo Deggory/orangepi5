@@ -48,6 +48,53 @@ static inline uint8_t sample_plane_bilinear(const uint8_t *src, int src_rows, in
   return static_cast<uint8_t>(std::min(std::max((val + (1 << (INTER_REMAP_COEF_BITS - 1))) >> INTER_REMAP_COEF_BITS, 0), 255));
 }
 
+static inline DrivingModelFrame::RemapEntry build_remap_entry(int src_rows, int src_cols,
+                                                              int src_row_stride, int src_px_stride,
+                                                              int src_offset, int dx, int dy,
+                                                              const mat3 &m) {
+  const float x0 = m.v[0] * dx + m.v[1] * dy + m.v[2];
+  const float y0 = m.v[3] * dx + m.v[4] * dy + m.v[5];
+  const float w0 = m.v[6] * dx + m.v[7] * dy + m.v[8];
+  const float w = w0 != 0.0f ? static_cast<float>(INTER_TAB_SIZE) / w0 : 0.0f;
+  const int x = static_cast<int>(std::rint(x0 * w));
+  const int y = static_cast<int>(std::rint(y0 * w));
+
+  const int sx = x >> INTER_BITS;
+  const int sy = y >> INTER_BITS;
+  const int sx0 = std::min(std::max(sx, 0), src_cols - 1);
+  const int sx1 = std::min(std::max(sx + 1, 0), src_cols - 1);
+  const int sy0 = std::min(std::max(sy, 0), src_rows - 1);
+  const int sy1 = std::min(std::max(sy + 1, 0), src_rows - 1);
+
+  const int ay = y & (INTER_TAB_SIZE - 1);
+  const int ax = x & (INTER_TAB_SIZE - 1);
+  const float taby = static_cast<float>(ay) / static_cast<float>(INTER_TAB_SIZE);
+  const float tabx = static_cast<float>(ax) / static_cast<float>(INTER_TAB_SIZE);
+
+  DrivingModelFrame::RemapEntry entry;
+  entry.offset = {
+    sy0 * src_row_stride + src_offset + sx0 * src_px_stride,
+    sy0 * src_row_stride + src_offset + sx1 * src_px_stride,
+    sy1 * src_row_stride + src_offset + sx0 * src_px_stride,
+    sy1 * src_row_stride + src_offset + sx1 * src_px_stride,
+  };
+  entry.weight = {
+    static_cast<int>(std::lrint((1.0f - taby) * (1.0f - tabx) * INTER_REMAP_COEF_SCALE)),
+    static_cast<int>(std::lrint((1.0f - taby) * tabx * INTER_REMAP_COEF_SCALE)),
+    static_cast<int>(std::lrint(taby * (1.0f - tabx) * INTER_REMAP_COEF_SCALE)),
+    static_cast<int>(std::lrint(taby * tabx * INTER_REMAP_COEF_SCALE)),
+  };
+  return entry;
+}
+
+static inline uint8_t sample_remap_entry(const uint8_t *src, const DrivingModelFrame::RemapEntry &entry) {
+  const int val = src[entry.offset[0]] * entry.weight[0] +
+                  src[entry.offset[1]] * entry.weight[1] +
+                  src[entry.offset[2]] * entry.weight[2] +
+                  src[entry.offset[3]] * entry.weight[3];
+  return static_cast<uint8_t>(std::min(std::max((val + (1 << (INTER_REMAP_COEF_BITS - 1))) >> INTER_REMAP_COEF_BITS, 0), 255));
+}
+
 static void warp_nv12_to_model_tensor(const uint8_t *src, int frame_width, int frame_height, int frame_stride,
                                       int frame_uv_offset, uint8_t *out, int out_width, int out_height,
                                       const mat3 &projection) {
@@ -86,6 +133,10 @@ static void warp_nv12_to_model_tensor(const uint8_t *src, int frame_width, int f
   }
 }
 
+static bool same_projection(const mat3 &a, const mat3 &b) {
+  return std::memcmp(a.v, b.v, sizeof(a.v)) == 0;
+}
+
 }  // namespace
 
 DrivingModelFrame::DrivingModelFrame(cl_device_id device_id, cl_context context, int _temporal_skip) : ModelFrame(device_id, context) {
@@ -113,6 +164,70 @@ uint8_t* DrivingModelFrame::prepare_cpu(const uint8_t *yuv, int frame_width, int
   uint8_t *last_img = cpu_img_buffer_20hz.get() + temporal_skip * frame_size_bytes;
   warp_nv12_to_model_tensor(yuv, frame_width, frame_height, frame_stride, frame_uv_offset,
                             last_img, MODEL_WIDTH, MODEL_HEIGHT, projection);
+
+  std::memcpy(input_frames.get(), cpu_img_buffer_20hz.get(), frame_size_bytes);
+  std::memcpy(input_frames.get() + frame_size_bytes, last_img, frame_size_bytes);
+  return input_frames.get();
+}
+
+void DrivingModelFrame::ensure_cpu_remap(int frame_width, int frame_height, int frame_stride, const mat3& projection) {
+  if (remap_valid && remap_frame_width == frame_width && remap_frame_height == frame_height &&
+      remap_frame_stride == frame_stride && same_projection(remap_projection, projection)) {
+    return;
+  }
+
+  const int model_width = MODEL_WIDTH / 2;
+  const int model_height = MODEL_HEIGHT / 2;
+  const int plane_size = model_width * model_height;
+  const mat3 projection_uv = transform_scale_buffer(projection, 0.5f);
+
+  remap_y.resize(4 * plane_size);
+  remap_u.resize(plane_size);
+  remap_v.resize(plane_size);
+
+  for (int oy = 0; oy < model_height; ++oy) {
+    for (int ox = 0; ox < model_width; ++ox) {
+      const int dx = 2 * ox;
+      const int dy = 2 * oy;
+      const int idx = oy * model_width + ox;
+      remap_y[idx] = build_remap_entry(frame_height, frame_width, frame_stride, 1, 0, dx, dy, projection);
+      remap_y[plane_size + idx] = build_remap_entry(frame_height, frame_width, frame_stride, 1, 0, dx, dy + 1, projection);
+      remap_y[2 * plane_size + idx] = build_remap_entry(frame_height, frame_width, frame_stride, 1, 0, dx + 1, dy, projection);
+      remap_y[3 * plane_size + idx] = build_remap_entry(frame_height, frame_width, frame_stride, 1, 0, dx + 1, dy + 1, projection);
+      remap_u[idx] = build_remap_entry(frame_height / 2, frame_width / 2, frame_stride, 2, 0, ox, oy, projection_uv);
+      remap_v[idx] = build_remap_entry(frame_height / 2, frame_width / 2, frame_stride, 2, 1, ox, oy, projection_uv);
+    }
+  }
+
+  remap_projection = projection;
+  remap_frame_width = frame_width;
+  remap_frame_height = frame_height;
+  remap_frame_stride = frame_stride;
+  remap_valid = true;
+}
+
+uint8_t* DrivingModelFrame::prepare_cpu_remap(const uint8_t *yuv, int frame_width, int frame_height, int frame_stride,
+                                              int frame_uv_offset, const mat3& projection) {
+  ensure_cpu_remap(frame_width, frame_height, frame_stride, projection);
+
+  for (int i = 0; i < temporal_skip; i++) {
+    std::memmove(cpu_img_buffer_20hz.get() + i * frame_size_bytes,
+                 cpu_img_buffer_20hz.get() + (i + 1) * frame_size_bytes,
+                 frame_size_bytes);
+  }
+
+  const uint8_t *src_y = yuv;
+  const uint8_t *src_uv = yuv + frame_uv_offset;
+  uint8_t *last_img = cpu_img_buffer_20hz.get() + temporal_skip * frame_size_bytes;
+  const int plane_size = (MODEL_WIDTH / 2) * (MODEL_HEIGHT / 2);
+
+  for (int i = 0; i < 4 * plane_size; ++i) {
+    last_img[i] = sample_remap_entry(src_y, remap_y[i]);
+  }
+  for (int i = 0; i < plane_size; ++i) {
+    last_img[4 * plane_size + i] = sample_remap_entry(src_uv, remap_u[i]);
+    last_img[5 * plane_size + i] = sample_remap_entry(src_uv, remap_v[i]);
+  }
 
   std::memcpy(input_frames.get(), cpu_img_buffer_20hz.get(), frame_size_bytes);
   std::memcpy(input_frames.get() + frame_size_bytes, last_img, frame_size_bytes);

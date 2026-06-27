@@ -3727,3 +3727,25 @@ Orange Pi 5 IMX415 hardware/device-tree reference:
 ---
 
 **End of document.**
+## 2026-06-28 RKNN cpp_remap Pipeline Update
+
+The current fastest validated model path for the IMX415 `/dev/video11` pipeline is:
+
+```text
+CameraV4L2NV12 copy-first frames
+-> VisionIPC road stream
+-> modeld RKNN backend
+-> cpp_remap calibrated C++ preprocess
+-> RKNN vision/policy
+-> modelV2 / drivingModelData / cameraOdometry
+-> Qt model overlays
+```
+
+Measured Orange Pi 5 timing:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+preprocess + vision + policy:  29.255 ms avg
+```
+
+`cpp_remap` is now the default RKNN preprocess path. `opencl` remains an explicit fallback.

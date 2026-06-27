@@ -1109,3 +1109,30 @@ The first "works on Orange Pi 5" milestone is not full driving validation. It me
 - What RKNN Toolkit2 and RKNNLite versions match the board runtime?
 - What output tolerance is acceptable for RKNN versus ONNX/Tinygrad?
 - Should first bring-up use copy-first CPU image preprocessing, or must it use OpenCL/RGA from the start?
+
+## 2026-06-28 Roadmap Update - cpp_remap Default
+
+Milestone reached:
+
+```text
+Live IMX415 -> copy-first VisionIPC -> cpp_remap preprocess -> RKNN vision/policy -> modelV2/UI plumbing
+now runs under the 30 ms average model budget.
+```
+
+Measured checkpoint:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+vision + policy RKNN:          about 25.9 ms in the live proof run
+preprocess + vision + policy:  29.255 ms avg
+```
+
+Roadmap impact:
+
+```text
+Preprocessing is no longer the first bottleneck.
+Do not prioritize more preprocess micro-optimization yet.
+Keep NPU core0/core0.
+Keep OpenCL as fallback.
+Next work is validation: replay/road overlay correctness, end-to-end latency, and board dependency cleanup.
+```

@@ -59,3 +59,22 @@
 - VERIFIED master index links current state, architecture, subsystem, generated, history, validation, and progress artifacts.
 - VERIFIED master index records source priority, confidence boundaries, runtime unknowns, and maintenance notes.
 - UNKNOWN runtime-only behavior remains unvalidated; Phase 8 is documentation indexing, not runtime execution.
+## 2026-06-28 RKNN cpp_remap Build/Run Checkpoint
+
+Orange Pi validation:
+
+```text
+selfdrive/modeld/models/commonmodel_pyx.so: built/imported
+selfdrive/ui/ui: rebuilt successfully
+modeld RKNN default: preprocess=cpp_remap
+```
+
+Measured live timing:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+preprocess + vision + policy:  29.255 ms avg
+```
+
+The recreated board `.venv` still needs cleanup for optional/full-stack pieces:
+`sounddevice` for `soundd` and `opendbc.can.parser_pyx` for `plannerd`.

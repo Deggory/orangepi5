@@ -815,3 +815,35 @@ What remains next:
 3. Add consumer release/ACK or another safe ownership policy before treating V4L2 QBUF lifetime as solved.
 4. Keep copy-first path as the stable fallback.
 ```
+
+## 2026-06-28 Step Update - RKNN Under 30 ms Average
+
+Completed:
+
+```text
+1. Implemented prepare_cpu_remap() in C++.
+2. Cached source offsets and fixed-point bilinear weights per projection/frame layout.
+3. Added RKNN_PREPROCESS_BACKEND=cpp_remap.
+4. Made cpp_remap the RKNN default when RKNN_PREPROCESS_BACKEND is unset.
+5. Kept OpenCL as explicit fallback.
+6. Kept old cpp path as correctness/debug reference.
+7. Moved CameraMJPG/PyAV import into the MJPG fallback wrapper.
+```
+
+Measured result:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+preprocess + vision + policy:  29.255 ms avg
+p95 combined:                  30.379 ms
+```
+
+Next step:
+
+```text
+Do not chase more preprocess speed first.
+Use the current speed headroom for validation:
+  - replay/road-scene overlay correctness
+  - restored board .venv dependencies for plannerd/soundd if needed
+  - end-to-end latency logs from camera timestamp to model publish and UI paint
+```

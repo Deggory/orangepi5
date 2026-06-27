@@ -75,3 +75,17 @@ Planning rules:
 - Good: add concise project-specific notes to `AI/`.
 - Bad: copy large third-party agent frameworks into this driving repo.
 - Bad: let an AI agent make broad rewrites without a precise repo-local reason.
+## 2026-06-28 RKNN Memory Note
+
+When answering future RK3588/modeld questions, remember the current validated
+default:
+
+```text
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap
+```
+
+`cpp_remap` measured `29.255 ms` average for preprocess + vision + policy on
+Orange Pi 5 and is now the default RKNN preprocess path. Do not recommend more
+preprocess micro-optimization before replay/road overlay correctness and
+end-to-end latency validation.

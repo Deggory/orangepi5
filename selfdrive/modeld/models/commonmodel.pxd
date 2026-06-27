@@ -22,6 +22,7 @@ cdef extern from "selfdrive/modeld/models/commonmodel.h":
     int buf_size
     DrivingModelFrame(cl_device_id, cl_context, int)
     unsigned char * prepare_cpu(const unsigned char*, int, int, int, int, mat3)
+    unsigned char * prepare_cpu_remap(const unsigned char*, int, int, int, int, mat3)
 
   cppclass MonitoringModelFrame:
     int buf_size

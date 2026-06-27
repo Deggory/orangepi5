@@ -58,7 +58,20 @@ selfdrive/modeld/modeld.py                               Qt CameraWidget
     v
 modeld preprocessing
     |
-    |-- current fastest validated RKNN path:
+    |-- default fastest validated RKNN path:
+    |   RKNN_PREPROCESS_BACKEND=cpp_remap
+    |   - C++ calibrated bilinear homography
+    |   - projection-keyed remap/source-index/weight tables
+    |   - tables rebuild only when projection/frame layout changes
+    |   - copy-first VisionIPC only
+    |   - live IMX415 RKNN smoke on Orange Pi:
+    |     C++ remap preprocess avg about 3.325 ms
+    |     RKNN vision avg about 23.601 ms
+    |     RKNN policy avg about 2.329 ms
+    |     summed avg about 29.255 ms
+    |     summed p95 about 30.379 ms
+    |
+    |-- previous fastest OpenCL RKNN path:
     |   RKNN_PREPROCESS_BACKEND=opencl
     |   - OpenCL calibrated warpPerspective
     |   - OpenCL YUV packing

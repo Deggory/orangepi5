@@ -665,3 +665,43 @@ scons -u -n selfdrive/ui/ui
 could not run on this PC because `qmake` is missing during top-level `SConstruct`
 evaluation. Earlier Orange Pi validation built `selfdrive/modeld/models/commonmodel_pyx.so`
 and `selfdrive/ui/ui`; final build validation should be repeated on the Orange Pi after sync.
+
+## 2026-06-28 RKNN cpp_remap Default Status
+
+Status:
+
+```text
+RKNN DEFAULT PREPROCESS: cpp_remap
+OPENCL: explicit fallback/comparison path
+PYTHON CPU PREPROCESS: legacy smoke/debug path
+```
+
+Measured Orange Pi result:
+
+```text
+old cpp preprocess total:       38.779 ms
+OpenCL fallback total:          37.293 ms
+new cpp_remap total avg:        29.255 ms
+new cpp_remap total p95:        30.379 ms
+cpp_remap preprocess avg:        3.325 ms
+```
+
+Validation:
+
+```text
+PASS: local py_compile for modeld.py and imx415_camera.py
+PASS: local git diff --check
+PASS: Orange Pi py_compile for modeld.py and imx415_camera.py
+PASS: Orange Pi live smoke without RKNN_PREPROCESS_BACKEND logged preprocess=cpp_remap
+PASS: Orange Pi selfdrive/ui/ui rebuilt successfully
+PASS: live UI stack showed webcamerad/ui/modeld/calibrationd alive
+PASS: screenshot showed live camera + HUD + predicted-path overlay
+```
+
+Remaining caveats:
+
+```text
+soundd is missing sounddevice in the recreated board .venv.
+plannerd is missing opendbc.can.parser_pyx in the recreated board .venv.
+The visual proof is bench/indoor, so it is not real-road lane-line validation.
+```

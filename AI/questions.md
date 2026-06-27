@@ -650,3 +650,15 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to make the verified synced repo state a backup point.
   - Answer: created the git backup tag `backup/rk3588-orange-pi-sync-20260628` and recorded it in `AI/commit.md` and `AI/memory.md`.
   - Stored in: `AI/commit.md` and `AI/memory.md`.
+
+- Asked to brainstorm reducing `C++ preprocess avg: 13.893 ms` after searching all Markdown files in `AI/`.
+  - Answer: searched the AI Markdown notes and current source. Best first win is precomputing remap/source-index/weight tables keyed by projection and frame layout, because the hot loop currently recomputes homography, rounding, clamps, and bilinear weights for nearly 400k samples per cycle across `input_imgs` and `big_input_imgs`. Then optimize fixed-point math, temporal history copying, build flags/core pinning, and only later NEON/threading or duplicate-input removal after parity checks.
+  - Stored in: `AI/memory.md`.
+
+- Asked to process the `38.8 ms -> ~30 ms` step.
+  - Answer: implemented `RKNN_PREPROCESS_BACKEND=cpp_remap` with projection-keyed remap/source-index/weight tables, rebuilt and tested it on the Orange Pi with live `/dev/video11` IMX415 frames. The old `cpp` preprocess was `13.893 ms`; the new remap preprocess measured avg `3.325 ms` and preprocess+vision+policy measured avg `29.255 ms` over 506 RKNN runs, with p95 `30.379 ms`. The run exited by timeout, not modeld crash. Follow-up changed RKNN modeld's default preprocess backend to `cpp_remap`; OpenCL remains an explicit fallback.
+  - Stored in: `AI/memory.md`, `AI/rk3588.md`, `AI/pipeline.md`, and `AI/decisions.md`.
+
+- Asked to make `cpp_remap` the default RKNN path and run visual proof.
+  - Answer: changed RKNN modeld's default preprocess backend to `cpp_remap`, synced to the Orange Pi, and verified a live smoke without `RKNN_PREPROCESS_BACKEND` logs `preprocess=cpp_remap`. Rebuilt the missing Orange Pi `selfdrive/ui/ui` binary and ran the live UI stack; screenshot `/tmp/openpilot_cpp_remap_visible.png` shows Qt onroad UI with live camera image, HUD, and predicted-path overlay. This proves UI/model plumbing with `cpp_remap`; because the camera is pointed indoors on the bench, it does not prove real-road lane-line correctness.
+  - Stored in: `AI/memory.md` and `AI/decisions.md`.

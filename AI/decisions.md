@@ -1101,3 +1101,40 @@ Follow-up decision:
 - Do not change `plannerd`, `controlsd`, `selfdrived`, `card`, Panda safety, or cereal schemas to hide RKNN/preprocessing issues.
 - Optimize only the producer/model side first: preprocessing, runner overhead, copies, and scheduling.
 - Any C++ preprocess speedup must keep tensor parity with the existing calibrated OpenCL path before it can replace the current fastest `RKNN_PREPROCESS_BACKEND=opencl` runtime.
+
+## 2026-06-28 - C++ Remap Preprocess Optimization
+
+Decision:
+
+- Add `RKNN_PREPROCESS_BACKEND=cpp_remap` as the default fast C++ preprocess path for RKNN modeld.
+- Keep `RKNN_PREPROCESS_BACKEND=cpp` as the simpler correctness/debug implementation.
+- Keep `RKNN_PREPROCESS_BACKEND=opencl` as a valid explicit fallback.
+
+Reason:
+
+- The first C++ backend worked but measured `13.893 ms` preprocess and `38.779 ms` preprocess+vision+policy, missing the strict 30 Hz budget.
+- The hot loop was recomputing homography, rounding, clamps, and bilinear weights every frame.
+- Projection and frame layout change slowly, so source offsets and weights can be cached safely and rebuilt only when the projection/layout changes.
+
+Implementation:
+
+- Added `DrivingModelFrame.prepare_cpu_remap(...)` and Cython/Python bindings.
+- Added remap tables for Y/U/V source offsets plus fixed-point bilinear weights.
+- Added `RKNN_PREPROCESS_BACKEND=cpp_remap` in `selfdrive/modeld/modeld.py` and made it the default when `OPENPILOT_MODELD_BACKEND=rknn`.
+- Moved the `CameraMJPG`/PyAV import in `tools/webcam/imx415_camera.py` into the fallback wrapper so V4L2 NV12 camerad does not require PyAV.
+
+Orange Pi validation:
+
+- Rebuilt `commonmodel_pyx.so` and required Cython extensions after the board `.venv` was recreated.
+- Reinstalled local RKNNLite2 `2.3.2` wheel into the board `.venv`.
+- Live `/dev/video11` IMX415 RKNN smoke with core0/core0, NHWC, FP16, and `RKNN_PREPROCESS_BACKEND=cpp_remap` ran until timeout code `124` and produced 506 timing samples.
+- Results: preprocess avg `3.325 ms`, p95 `3.347 ms`; vision avg `23.601 ms`; policy avg `2.329 ms`; preprocess+vision+policy avg `29.255 ms`, p95 `30.379 ms`, max `30.623 ms`.
+
+Follow-up default and UI proof:
+
+- Changed the RKNN preprocess default from `opencl` to `cpp_remap` when `RKNN_PREPROCESS_BACKEND` is unset.
+- A short Orange Pi smoke without `RKNN_PREPROCESS_BACKEND` logged `preprocess=cpp_remap`, proving the default selection.
+- Rebuilt the missing `selfdrive/ui/ui` binary on the Orange Pi.
+- Full live UI runner proof showed `webcamerad=alive`, `ui=alive`, `modeld=alive`, and `calibrationd=alive`; modeld logged repeated RKNN `cpp_remap` timing.
+- Captured `/tmp/openpilot_cpp_remap_visible.xwd` on the board and converted it locally to `/tmp/openpilot_cpp_remap_visible.png`; screenshot shows live camera + HUD + predicted-path overlay.
+- Boundary: the bench camera scene is indoors, so this is a system plumbing proof, not a real-road lane-line correctness proof.

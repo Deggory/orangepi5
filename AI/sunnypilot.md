@@ -1413,3 +1413,25 @@ Use this file first when asking:
 Then use the deeper Omniscient files for exhaustive inventories and exact file lists.
 
 Do not use this file as proof that runtime behavior works on Orange Pi 5 hardware. It explains repository structure and expected wiring. Hardware validation still needs target-board testing.
+## 2026-06-28 RKNN Modeld Status
+
+The RK3588 modeld path now defaults to:
+
+```text
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap
+RKNN_VISION_CORE=NPU_CORE_0
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_VISION_LAYOUT=nhwc
+RKNN_INPUT_DTYPE=float16
+```
+
+`cpp_remap` keeps the existing model parser and cereal publish path, but replaces
+the expensive per-pixel C++ homography math with cached remap tables. Live Orange
+Pi timing measured `29.255 ms` average for preprocess + vision + policy.
+
+The downstream sunnypilot/OpenPilot message chain is unchanged:
+
+```text
+modeld -> modelV2/drivingModelData/cameraOdometry -> planner/control/UI consumers
+```

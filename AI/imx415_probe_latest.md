@@ -59,3 +59,21 @@ The reported `/dev/video11` node is `rkcif_tools_id2`, linked from `rockchip-mip
 - Verify every frame is tight NV12: `width * height * 3 / 2`.
 - Log actual capture timing because `VIDIOC_G_PARM` did not report FPS.
 - Check UI colors, `roadCameraState`, model frame age, `modelV2`, and dropped/stale frames before optimizing with DMA-BUF/RGA/EGLImage.
+## 2026-06-28 Probe Context
+
+The `/dev/video11` IMX415 probe/copy-first camera path is now fast enough to feed
+the RKNN default preprocess path:
+
+```text
+CameraV4L2NV12 -> VisionIPC -> RKNN_PREPROCESS_BACKEND=cpp_remap
+```
+
+Measured model-side timing on Orange Pi 5:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+preprocess + vision + policy:  29.255 ms avg
+```
+
+DMA-BUF export remains a guarded future path; active model runtime is still
+copy-first VisionIPC.

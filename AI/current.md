@@ -495,3 +495,47 @@ Boot config after cleanup:
 /boot/extlinux/extlinux.conf fdtoverlays:
   orangepi-5-imx415-c1.dtbo
 ```
+
+## 2026-06-28 RKNN cpp_remap Default Checkpoint
+
+Current fastest RKNN modeld path:
+
+```text
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap   # now default when unset
+RKNN_VISION_CORE=NPU_CORE_0
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_VISION_LAYOUT=nhwc
+RKNN_INPUT_DTYPE=float16
+```
+
+Measured on Orange Pi 5 with live `/dev/video11` IMX415 frames:
+
+```text
+cpp_remap preprocess avg:       3.325 ms
+vision RKNN avg:               23.601 ms
+policy RKNN avg:                2.329 ms
+preprocess + vision + policy:  29.255 ms avg
+combined p95:                  30.379 ms
+```
+
+Meaning:
+
+```text
+The old C++ preprocess bottleneck was removed.
+The old cpp path was about 38.779 ms total.
+The OpenCL fallback was about 37.293 ms total.
+The new cpp_remap default is under the 30 ms average target.
+```
+
+Visual proof:
+
+```text
+Orange Pi screenshot source: /tmp/openpilot_cpp_remap_visible.xwd
+Local converted proof:       /tmp/openpilot_cpp_remap_visible.png
+```
+
+The screenshot shows Qt onroad UI, live camera image, HUD, and predicted-path
+overlay. Since the bench camera was pointed indoors, it proves the full
+camera -> RKNN modeld -> modelV2 -> UI overlay plumbing, not real-road
+lane-line correctness.

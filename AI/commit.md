@@ -94,6 +94,47 @@ Measured fastest first sequential policy:
 - Policy: about `1.60 ms`.
 - Sequential total: about `24.30 ms`.
 
+## 2026-06-28 cpp_remap Default Commit Notes
+
+Change set to commit:
+
+```text
+selfdrive/modeld/modeld.py
+selfdrive/modeld/models/commonmodel.cc
+selfdrive/modeld/models/commonmodel.h
+selfdrive/modeld/models/commonmodel.pxd
+selfdrive/modeld/models/commonmodel_pyx.pyx
+tools/webcam/imx415_camera.py
+AI/*.md curated memory updates
+```
+
+Core behavior:
+
+```text
+RKNN_PREPROCESS_BACKEND defaults to cpp_remap for RKNN modeld.
+RKNN_PREPROCESS_BACKEND=opencl remains explicit fallback.
+RKNN_CPU_PREPROCESS=1 still selects python_cpu smoke path.
+```
+
+Measured result:
+
+```text
+old cpp total:       38.779 ms
+OpenCL total:        37.293 ms
+cpp_remap total:     29.255 ms avg
+cpp_remap p95:       30.379 ms
+preprocess only:      3.325 ms avg
+```
+
+Board proof:
+
+```text
+Orange Pi py_compile passed.
+Orange Pi modeld default smoke logged preprocess=cpp_remap.
+Orange Pi selfdrive/ui/ui rebuilt.
+Live UI screenshot proof: /tmp/openpilot_cpp_remap_visible.png
+```
+
 Next step:
 
 - Implement explicit/env-gated Python RKNN modeld path using core0/core0, finite-output checks, timing logs, and Tinygrad fallback before any C++/Cython production runner work.

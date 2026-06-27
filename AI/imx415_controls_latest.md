@@ -170,3 +170,15 @@ Recommended profile helper behavior:
 6. Treat AWB, noise reduction, and sharpness as future Rockchip ISP/IQ tuning work,
    not simple `/dev/video11 --set-ctrl` work on this kernel.
 ```
+## 2026-06-28 Model Path Context
+
+The IMX415 `/dev/video11` camera path now feeds the default RKNN modeld
+preprocess backend:
+
+```text
+RKNN_PREPROCESS_BACKEND=cpp_remap
+```
+
+This is a model/camera-preprocess change only. It does not alter control safety,
+Panda CAN, or actuator commands. The downstream control path still depends on
+normal `modelV2`, planner, controlsd, card, sendcan, and Panda validation.
