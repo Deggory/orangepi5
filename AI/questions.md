@@ -668,3 +668,11 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to audit the pasted `/dev/video11 -> RKNN -> Qt overlays -> planner/control/Panda` pipeline for breakage.
   - Answer: source pipeline is intact after fixing one stale `AI/pipeline.md` line from OpenCL to `cpp_remap`; local checks passed. Orange Pi has RKNN files/metadata/UI/commonmodel/RKNNLite, but its `.venv` still lacks `sounddevice` and `opendbc.can.parser_pyx`, and its Git state is dirty/behind local.
   - Stored in: `AI/pipeline.md` under "2026-06-28 Pipeline Audit Result" and `AI/memory.md`.
+
+- Asked what `opendbc.can.parser_pyx` is and whether it was present before.
+  - Answer: it is the compiled Cython CAN parser extension `opendbc/can/parser_pyx.so`, built from `opendbc/can/parser_pyx.pyx` by `opendbc/can/SConscript`. It should exist in a built board tree; missing on Orange Pi means the recreated environment/build outputs are incomplete, not that RKNN/modeld removed planner code.
+  - Stored in: `AI/memory.md`.
+
+- Asked to keep only the final successful under-30 ms pipeline in `AI/pipeline.md` and remove the rest.
+  - Answer: rewrote `AI/pipeline.md` to contain only the active `/dev/video11 -> CameraV4L2NV12 -> VisionIPC copy-first -> cpp_remap -> RKNN core0/core0 -> model messages -> UI/control consumers` path, with the measured `29.255 ms` average result. Removed old comparison/debug sections from that file.
+  - Stored in: `AI/pipeline.md` and `AI/memory.md`.
