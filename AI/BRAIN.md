@@ -1,9 +1,18 @@
 # BRAIN.MD — The Omniscient RK3588 OpenPilot Brain
 
 **Version:** 10.5 — Final Repo-Ready Master Reference, Kernel-Speed Complete  
-**Classification:** Single Source of Truth  
+**Classification:** Historical deep reference; not the active first-read source
 **Target:** Orange Pi 5 / RK3588 / Sony IMX415 single road camera  
 **Mission:** Map the complete neural, physical, and software architecture of Sunnypilot/OpenPilot on RK3588. This document defines the C++ RKNN runner architecture, strict sysfs frequency locking, V4L2 plane auto-detection, VisionIPC-safe camera bring-up, RKNN validation, kernel speed/realtime checks, and exact file-by-file patching instructions for any fork.
+
+> **2026-07-03 active-status note:** Use `AI/PORTING_GUIDE.md`,
+> `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md` before
+> this file. This file is still useful as a deep architecture/reference brain,
+> but older core masks, runner names, and "single source of truth" wording are
+> superseded when they conflict with the active docs. Current RKNN defaults are
+> `RKNN_CPP_PACK=1`, `RKNN_VISION_CORE=NPU_CORE_0_1_2`,
+> `RKNN_POLICY_CORE=NPU_CORE_0`, `RKNN_DISABLE_GC=1`,
+> `RKNN_MODEL_TASKSET_CORES=4-7`, and optional RK3588 performance locks.
 
 ---
 

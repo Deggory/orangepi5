@@ -13,6 +13,8 @@ cdef extern from "common/clutil.h":
   void cl_release_context(cl_context)
 
 cdef extern from "selfdrive/modeld/models/commonmodel.h":
+  void pack_nchw_u8_to_nhwc_fp16(const unsigned char*, unsigned short*, int, int, int, int)
+
   cppclass ModelFrame:
     int buf_size
     unsigned char * buffer_from_cl(cl_mem*, int);

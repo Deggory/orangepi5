@@ -27,6 +27,13 @@ from openpilot.system.hardware import HARDWARE
 RUNNING = True
 
 
+def set_if_field(msg, field: str, value) -> None:
+  try:
+    setattr(msg, field, value)
+  except AttributeError:
+    pass
+
+
 def _stop(_signum, _frame) -> None:
   global RUNNING
   RUNNING = False
@@ -36,7 +43,9 @@ def main() -> None:
   parser = argparse.ArgumentParser(description="Inject bench-only started/ignition UI state for replay")
   parser.add_argument("--hz", type=float, default=20.0, help="publish frequency")
   parser.add_argument("--no-device-state", action="store_true", help="do not publish deviceState.started")
+  parser.add_argument("--vehicle-state", action="store_true", help="publish simple carState/controlsState for bench UI/modeld")
   parser.add_argument("--enabled", action="store_true", help="publish enabled selfdriveState instead of clean disengaged")
+  parser.add_argument("--calibrated", action="store_true", help="publish bench-only calibrated liveCalibration")
   args = parser.parse_args()
 
   signal.signal(signal.SIGINT, _stop)
@@ -45,6 +54,10 @@ def main() -> None:
   services = ["pandaStates", "selfdriveState", "selfdriveStateSP", "onroadEvents", "onroadEventsSP"]
   if not args.no_device_state:
     services.append("deviceState")
+  if args.vehicle_state:
+    services += ["carState", "controlsState"]
+  if args.calibrated:
+    services.append("liveCalibration")
   prefix = os.environ.get("OPENPILOT_PREFIX", "")
   if prefix:
     Path("/dev/shm", prefix).mkdir(parents=True, exist_ok=True)
@@ -59,6 +72,13 @@ def main() -> None:
   panda_states.valid = True
   panda_states.pandaStates[0].ignitionLine = True
   panda_states.pandaStates[0].pandaType = log.PandaState.PandaType.uno
+
+  car_state = messaging.new_message("carState")
+  car_state.valid = True
+  set_if_field(car_state.carState, "vEgo", 0.0)
+  set_if_field(car_state.carState, "vEgoCluster", 0.0)
+  set_if_field(car_state.carState, "standstill", True)
+  set_if_field(car_state.carState.cruiseState, "available", True)
 
   selfdrive_state = messaging.new_message("selfdriveState")
   selfdrive_state.valid = True
@@ -79,11 +99,36 @@ def main() -> None:
   selfdrive_state_sp.selfdriveStateSP.mads.active = False
   selfdrive_state_sp.selfdriveStateSP.mads.state = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState.disabled
 
+  controls_state = messaging.new_message("controlsState")
+  controls_state.valid = True
+  set_if_field(controls_state.controlsState, "enabled", args.enabled)
+  set_if_field(controls_state.controlsState, "active", args.enabled)
+  set_if_field(controls_state.controlsState, "vCruiseDEPRECATED", 30.0)
+  set_if_field(controls_state.controlsState, "vCruiseCluster", 30.0)
+
+  live_calibration = messaging.new_message("liveCalibration")
+  live_calibration.valid = True
+  live_calibration.liveCalibration.validBlocks = 5
+  live_calibration.liveCalibration.calStatus = log.LiveCalibrationData.Status.calibrated
+  live_calibration.liveCalibration.calPerc = 100
+  live_calibration.liveCalibration.rpyCalib = [0.0, 0.0, 0.0]
+  live_calibration.liveCalibration.rpyCalibSpread = [0.0, 0.0, 0.0]
+  live_calibration.liveCalibration.wideFromDeviceEuler = [0.0, 0.0, 0.0]
+  live_calibration.liveCalibration.height = [1.22]
+
   interval = 1.0 / max(args.hz, 1.0)
   while RUNNING:
     if not args.no_device_state:
       pm.send("deviceState", device_state)
       device_state.clear_write_flag()
+    if args.vehicle_state:
+      pm.send("carState", car_state)
+      pm.send("controlsState", controls_state)
+      car_state.clear_write_flag()
+      controls_state.clear_write_flag()
+    if args.calibrated:
+      pm.send("liveCalibration", live_calibration)
+      live_calibration.clear_write_flag()
     pm.send("pandaStates", panda_states)
     pm.send("selfdriveState", selfdrive_state)
     pm.send("selfdriveStateSP", selfdrive_state_sp)

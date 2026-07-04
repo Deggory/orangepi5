@@ -5,7 +5,7 @@ Status: Ordered branch-history reference
 Repository: `/home/d/sunnypilot-pc`
 Branch: `master-rk3588`
 Target hardware: Orange Pi 5 / RK3588 / Sony IMX415 road camera
-Last organized: 2026-06-25
+Last organized: 2026-07-04
 
 This file explains what the `master-rk3588` branch changed, why the major commits matter, and what should be preserved when continuing the Orange Pi 5 port.
 
@@ -13,7 +13,210 @@ It consolidates the earlier `AI/commit.md` notes and the pasted `RK3588 Port Ana
 
 ---
 
-# Latest Backup Point - 2026-06-28
+# Latest Working State - 2026-07-04
+
+Checkpoint:
+
+- Orange Pi 5 / RK3588 / IMX415 live hardware validation was completed on
+  `d@192.168.1.44`.
+- `AI/Omniscient/pipeline.md` is the full Stage 1-19 handoff and new-repo
+  porting guide. It now includes the hardware SSH session, camera fixes,
+  modeld optimizations, measured stage timing, validation ledger, Super AI
+  Prompt, and the full commit chain from `83b9b126` down to `f9ee8eae` plus
+  upstream sunnypilot context.
+- Active runtime remains FP16 RKNN split vision/policy with copy-first IMX415
+  V4L2 NV12 transport, but the capture/modeld path has been tightened.
+
+Current safe defaults:
+
+```text
+USE_WEBCAM=1
+ROAD_CAM=11
+NO_DM=1
+IMX415_CAMERA_BACKEND=v4l2_nv12
+IMX415_CAMERA_FPS=30
+IMX415_V4L2_BUFFERS=3
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap
+RKNN_CPP_PACK=1
+RKNN_VISION_CORE=NPU_CORE_0_1_2
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_DISABLE_GC=1
+RKNN_MODEL_TASKSET_CORES=4-7
+RK3588_LOCK_PERFORMANCE=1
+RKNN_DUPLICATE_CURRENT_FRAME=0
+RKNN_TIMING_LOG_EVERY=0
+RKNN_STAGE_TIMING_LOG_EVERY=0
+```
+
+Current validation facts:
+
+```text
+PASS: board SSH verified at d@192.168.1.44
+PASS: /dev/video11 native 1280x720 NV12 capture
+PASS: RKISP needs 3 total buffers for solid 30 FPS; 2 buffers drops to 15 FPS
+PASS: select() before DQBUF reduces copy/validate/requeue from ~0.73ms to ~0.15ms
+PASS: RKISP V4L2 kernel timestamps are always zero on this kernel
+PASS: CameraV4L2NV12 copy-first VisionIPC producer
+PASS: FP16 RKNN vision/policy artifacts load and publish fresh modelV2
+PASS: inputs_pass_through enabled for persistent vision/policy RKNN inputs
+PASS: pre-allocated RKNN output buffers reduce output copy to ~0.013ms
+PASS: OpenCL preprocessing KeyError fixed by using dynamic vision input keys
+PASS: cpp_remap preprocessing active and measured at about 3.5ms
+PASS: live /dev/video11 RKNN timing validated with no over60/over70 spikes
+```
+
+Current timing / stage state:
+
+```text
+Live /dev/video11 after spike hardening:
+  samples: 1000
+  p50:     45.164 ms
+  p95:     50.418 ms
+  p99:     50.778 ms
+  max:     51.396 ms
+  over60:  0
+  over70:  0
+
+First stage timing, live /dev/video11 cpp_remap:
+  vision_input_pack:     ~1.67 ms
+  cpp_remap preprocess:  ~3.5 ms
+  vision NPU:            ~36 ms, about 80% of total
+  policy NPU:            ~2.7 ms
+  output copies:         ~0.013 ms each
+  total:                 ~45 ms
+
+Conclusion:
+  NPU vision inference is the bottleneck. Meaningful next speed levers are
+  model recompile/off-device model work, OpenCL GPU preprocessing benchmark,
+  NEON/ring-buffer cleanup in CPU pack, or async overlap experiments.
+```
+
+Boundary:
+
+```text
+This checkpoint still does not prove Panda/CAN actuation.
+Do not road-test until live camera/model timing, calibration, overlays, full
+manager/UI/Panda/CAN contention, vehicle safety path, and thermal soak are
+validated on target hardware.
+```
+
+---
+
+# Previous Working State - 2026-07-03
+
+Checkpoint:
+
+- Orange Pi 5 / RK3588 / IMX415 port is documented end-to-end in
+  `AI/PORTING_GUIDE.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md`.
+- Active runtime is FP16 RKNN split vision/policy with copy-first IMX415
+  V4L2 NV12 camera transport.
+- RKNN spike hardening is now part of the active default: RKNN auto-GC off,
+  `modeld` pinned to A76 cores `4-7`, and optional RK3588 performance locks.
+- Backup checkpoint:
+  `AI/backups/rknn-spike-hardening-checkpoint-20260703-181956.patch`.
+- Active model files are:
+  - `selfdrive/modeld/models/driving_vision_rk3588.rknn`
+  - `selfdrive/modeld/models/driving_policy_rk3588.rknn`
+
+Current safe defaults:
+
+```text
+USE_WEBCAM=1
+ROAD_CAM=11
+NO_DM=1
+IMX415_CAMERA_BACKEND=v4l2_nv12
+IMX415_CAMERA_FPS=30
+OPENPILOT_MODELD_BACKEND=rknn
+RKNN_PREPROCESS_BACKEND=cpp_remap
+RKNN_CPP_PACK=1
+RKNN_VISION_CORE=NPU_CORE_0_1_2
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_DISABLE_GC=1
+RKNN_MODEL_TASKSET_CORES=4-7
+RK3588_LOCK_PERFORMANCE=1
+RKNN_DUPLICATE_CURRENT_FRAME=0
+RKNN_TIMING_LOG_EVERY=0
+RKNN_STAGE_TIMING_LOG_EVERY=0
+```
+
+Current validation facts:
+
+```text
+PASS: /dev/video11 native 1280x720 NV12 capture
+PASS: CameraV4L2NV12 copy-first VisionIPC producer
+PASS: FP16 RKNN vision/policy artifacts load and publish fresh modelV2
+PASS: cpp_remap preprocessing active and fast
+PASS: C++ NHWC float16 pack path with RKNN_CPP_PACK=1
+PASS: Qt replay and headless replay publish fresh RKNN modelV2
+PASS: safety-first core default selected from longer replay spike tests
+PASS: live /dev/video11 RKNN timing validated with no over60/over70 spikes
+PASS: top-level AI docs now point future agents to the simplified port guide
+```
+
+Current timing / spike state:
+
+```text
+Headless replay after spike hardening:
+  p50:     45.658 ms
+  p95:     49.909 ms
+  p99:     59.705 ms
+  max:     60.996 ms
+
+Live /dev/video11 after spike hardening:
+  samples: 1000
+  p50:     45.164 ms
+  p95:     50.418 ms
+  p99:     50.778 ms
+  max:     51.396 ms
+  over60:  0
+  over70:  0
+
+Conclusion:
+  live camera timing is much better than replay timing; replay/injection load
+  was a major p99 tail source. Next validation is full manager/UI/Panda/CAN
+  and real calibration/control, not another lean live p99 proof.
+```
+
+Rejected paths:
+
+```text
+INT8 normal / FP32-before-INT8 / 300-sample INT8 / MMSE-11:
+  fast but not geometry-correct enough; not road-valid.
+
+Current-artifact NCHW/uint8 runtime swaps:
+  failed replay geometry; not a safe drop-in.
+
+fd-only external VisionIPC:
+  UI proof exists, but modeld/RKNN direct-fd runtime is not active.
+```
+
+Superseded validation:
+
+```bash
+cd /home/d/sunnypilot-pc
+tools/rk3588/setup_orangepi_env.sh
+tools/rk3588/run_live_rknn_spike_test.sh
+```
+
+2026-07-03 result after spike hardening:
+
+```text
+live /dev/video11 p50 45.164 ms, p95 50.418 ms, p99 50.778 ms, max 51.396 ms
+over60/over70: 0
+```
+
+Boundary:
+
+```text
+This checkpoint does not prove Panda/CAN actuation.
+Do not road-test until live camera/model timing, calibration, overlays, and
+vehicle safety path are validated on target hardware.
+```
+
+---
+
+# Previous Backup Point - 2026-06-28
 
 Checkpoint:
 
@@ -1026,3 +1229,44 @@ UI EGLImage import is not done.
 modeld/RKNN direct fd input is not done.
 Consumer ACK/release for safe V4L2 QBUF lifetime is not done.
 ```
+## 2026-07-03 RKNN spike-hardening backup point
+
+Checkpoint:
+
+- `rknn-spike-hardening-20260703`
+- Backup patch: `AI/backups/rknn-spike-hardening-checkpoint-20260703-181956.patch`
+
+Scope:
+
+- `selfdrive/modeld/modeld.py`
+- `tools/rk3588/run_replay_rknn_qt_bench.sh`
+- `tools/rk3588/run_live_rknn_spike_test.sh`
+- `tools/rk3588/run_live_webcam_rknn.py`
+- `tools/rk3588/setup_orangepi_env.sh`
+- AI memory/status/pipeline docs
+
+What changed:
+
+- RKNN `modeld` disables Python auto-GC by default (`RKNN_DISABLE_GC=1`) with
+  optional `RKNN_GC_COLLECT_EVERY`.
+- RK3588 live/replay helpers pin `modeld` to A76 big cores `4-7`.
+- RK3588 helpers can apply CPU/DMC/GPU/NPU performance locks.
+- Generated Orange Pi env now records the spike-hardening defaults.
+- Replay helper no longer forces a bad Xauthority path.
+
+Orange Pi validation:
+
+- Manual `rk3588_performance.sh --apply --report` locked:
+  A55 `1800000`, A76 `2208000`, DMC `2112000000`, GPU `1000000000`, NPU `1000000000`.
+- Headless replay after hardening:
+  p50 `45.658 ms`, p95 `49.909 ms`, p99 `59.705 ms`, max `60.996 ms`.
+- Live `/dev/video11` 1000-sample run after hardening:
+  p50 `45.164 ms`, p95 `50.418 ms`, p99 `50.778 ms`, max `51.396 ms`, over60/over70 `0`.
+- `modeld` affinity changed from `0-7` to `4-7`.
+
+Notes:
+
+- This is a runtime timing checkpoint, not road-test approval.
+- Full manager/UI/Panda/CAN and real-road calibration still need validation.
+
+---

@@ -1,5 +1,10 @@
 # IMX415 V4L2 Probe Result
 
+> **2026-07-03 status:** This is a static probe snapshot from initial IMX415
+> bring-up. The active camera path is now documented in `AI/PORTING_GUIDE.md`,
+> `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md`.
+> `/dev/video11` native 1280x720 one-plane NV12 remains the required baseline.
+
 - Time: `2026-06-26`
 - Device: `/dev/video11`
 - Source: user pasted Orange Pi terminal output

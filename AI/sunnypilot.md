@@ -1,8 +1,13 @@
-# sunnypilot.md - Authoritative Version
+# sunnypilot.md - Repo Architecture Reference
 
 Repository working map for `/home/d/sunnypilot-pc` on branch `master-rk3588`.
 
-Status: authoritative project notes for AI agents and the user.
+Status: repo architecture reference for AI agents and the user.
+
+> **2026-07-03 active-status note:** Use this file to understand repo folders,
+> process flow, and ownership boundaries. Use `AI/PORTING_GUIDE.md`,
+> `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md` for the
+> current Orange Pi 5 / RK3588 / IMX415 / RKNN implementation state.
 
 Primary sources used:
 
@@ -765,7 +770,7 @@ Current source facts:
 
 ```text
 selfdrive/ui/qt/qt_window.h:
-  DEVICE_SCREEN_SIZE = {800, 420}
+  DEVICE_SCREEN_SIZE = {800, 480}
 
 selfdrive/ui/qt/offroad/onboarding.h:
   continueBtn = {681, 0, 118, 400}
@@ -783,6 +788,7 @@ PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not PC)
 Interpretation:
 
 - The branch targets a much smaller display than comma/TICI layouts.
+- The current Orange Pi HDMI panel reports native `800x480`, so the Qt window size is now aligned to that panel rather than the earlier 800x420 value.
 - Some UI tests still reference 2160x1080 screenshots, so do not assume all test tooling was resized.
 - The local onboarding bypass exists because the training/continue UI can be difficult or impossible to click correctly on this adapted small display.
 
@@ -1420,7 +1426,7 @@ The RK3588 modeld path now defaults to:
 ```text
 OPENPILOT_MODELD_BACKEND=rknn
 RKNN_PREPROCESS_BACKEND=cpp_remap
-RKNN_VISION_CORE=NPU_CORE_0
+RKNN_VISION_CORE=NPU_CORE_0_1_2
 RKNN_POLICY_CORE=NPU_CORE_0
 RKNN_VISION_LAYOUT=nhwc
 RKNN_INPUT_DTYPE=float16

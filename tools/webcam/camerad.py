@@ -128,7 +128,12 @@ class Camerad:
       return
 
     for yuv in cam.read_frames():
-      validate_tight_nv12(yuv, cam.W, cam.H, cam.cam_type_state)
+      # CameraV4L2NV12.read_frames() already validates every frame before
+      # yielding. Calling validate_tight_nv12 again here is redundant for that
+      # path. Keep it only as a safety net for CameraMJPG fallback, which does
+      # not have an internal per-frame check.
+      if not hasattr(cam, '_tight_nv12'):
+        validate_tight_nv12(yuv, cam.W, cam.H, cam.cam_type_state)
       self._send_yuv(yuv, cam.cur_frame_id, cam.cam_type_state, cam.stream_type, getattr(cam, "last_capture_ns", 0))
       cam.cur_frame_id += 1
       rk.keep_time()

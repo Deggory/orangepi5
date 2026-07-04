@@ -6,6 +6,19 @@
 > **Analysis basis:** Repository source, AI memory notes, Orange Pi `v4l2-ctl`/`media-ctl` outputs, and the `/understand-chat` trace.
 > **Important:** This document describes the current staged path. It does not claim DMA-BUF, RGA, RKNN, or under-30ms end-to-end latency until those are measured on target hardware.
 
+> **2026-07-01 update:** The active model path is now FP16 RKNN with
+> `RKNN_PREPROCESS_BACKEND=cpp_remap`, `RKNN_CPP_PACK=1`,
+> `RKNN_VISION_CORE=NPU_CORE_0_1_2`, and `RKNN_POLICY_CORE=NPU_CORE_0`.
+> Read `AI/Omniscient/pipeline.md` for the start-to-current Orange Pi port
+> handoff. The copy-first camera transport described here remains the active
+> safe camera transport.
+>
+> **2026-07-03 update:** For new agents, read `AI/PORTING_GUIDE.md` before this
+> file. Spike hardening added RKNN auto-GC disable, A76 taskset pinning
+> (`RKNN_MODEL_TASKSET_CORES=4-7`), and optional RK3588 performance locks.
+> Live `/dev/video11` RKNN timing after hardening was p50 `45.164 ms`,
+> p95 `50.418 ms`, p99 `50.778 ms`, max `51.396 ms`, over60/over70 `0`.
+
 ---
 
 ## 1. Executive summary
@@ -47,12 +60,12 @@ tools/webcam/camerad.py
 selfdrive/modeld/modeld.py                Qt CameraWidget
     |                                     receives the NV12 stream
     v                                              |
-OpenCL warp and YUV packing                        v
+cpp_remap preprocessing                            v
 512×256 model input                        OpenGL NV12 → RGB display
 two-frame temporal buffer
     |
     v
-selfdrive/modeld stock tinygrad model
+FP16 RKNN split vision + policy
     |
     v
 output slicing using generated model metadata
@@ -95,7 +108,7 @@ Therefore:
 
 > The normal managed PC path is IMX415/RKISP `/dev/video11` → `CameraAuto` → native `CameraV4L2NV12` copy-first → `tools.webcam.camerad` → VisionIPC → `selfdrive.modeld.modeld` → `modelV2` → Qt UI. The legacy IMX415 → `sunnypilot/modeld/supercombo.onnx` path exists, but the current PC manager does not automatically wire that exact model process into normal startup.
 
-This document records the current native NV12-first managed path, the legacy MJPG fallback path, and the legacy ONNX path that requires explicit process wiring.
+This document records the current native NV12-first managed path, the legacy MJPG fallback path, and the RKNN model path now used for Orange Pi validation.
 
 ### 1.1 Validated camera facts
 

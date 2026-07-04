@@ -8,6 +8,29 @@
 #include "common/swaglog.h"
 #include "selfdrive/ui/qt/util.h"
 
+namespace {
+
+const Eigen::Matrix3f TICI_REPLAY_FCAM_INTRINSIC_MATRIX = (Eigen::Matrix3f() <<
+  2648.0, 0.0, 1928.0 / 2,
+  0.0, 2648.0, 1208.0 / 2,
+  0.0, 0.0, 1.0).finished();
+
+const Eigen::Matrix3f &roadIntrinsicMatrixForStream(int stream_width, int stream_height) {
+  if (stream_width == 1928 && stream_height == 1208) {
+    static bool logged = false;
+    if (!logged) {
+      qInfo() << "Qt replay UI using tici replay road intrinsics"
+              << stream_width << "x" << stream_height
+              << "focal" << 2648.0;
+      logged = true;
+    }
+    return TICI_REPLAY_FCAM_INTRINSIC_MATRIX;
+  }
+  return FCAM_INTRINSIC_MATRIX;
+}
+
+} // namespace
+
 // Window that shows camera view and variety of info drawn on top
 AnnotatedCameraWidget::AnnotatedCameraWidget(VisionStreamType type, QWidget *parent)
     : fps_filter(UI_FREQ, 3, 1. / UI_FREQ), CameraWidget("camerad", type, parent) {
@@ -47,7 +70,7 @@ mat4 AnnotatedCameraWidget::calcFrameMatrix() {
   // Select intrinsic matrix and calibration based on camera type
   auto *s = uiState();
   bool wide_cam = active_stream_type == VISION_STREAM_WIDE_ROAD;
-  const auto &intrinsic_matrix = wide_cam ? ECAM_INTRINSIC_MATRIX : FCAM_INTRINSIC_MATRIX;
+  const auto &intrinsic_matrix = wide_cam ? ECAM_INTRINSIC_MATRIX : roadIntrinsicMatrixForStream(stream_width, stream_height);
   const auto &calibration = wide_cam ? s->scene.view_from_wide_calib : s->scene.view_from_calib;
 
    // Compute the calibration transformation matrix

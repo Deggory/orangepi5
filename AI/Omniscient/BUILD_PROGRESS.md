@@ -78,3 +78,11 @@ preprocess + vision + policy:  29.255 ms avg
 
 The recreated board `.venv` still needs cleanup for optional/full-stack pieces:
 `sounddevice` for `soundd` and `opendbc.can.parser_pyx` for `plannerd`.
+
+## 2026-07-01 Orange Pi Port Pipeline Handoff
+
+- CREATED: `AI/Omniscient/pipeline.md`.
+- PURPOSE: start-to-current narrative for porting sunnypilot to Orange Pi 5 / RK3588 / IMX415.
+- CURRENT DEFAULT: `RKNN_CPP_PACK=1`, `RKNN_VISION_CORE=NPU_CORE_0_1_2`, `RKNN_POLICY_CORE=NPU_CORE_0`, RKNN timing log spam off.
+- CURRENT NEXT VALIDATION: live `/dev/video11` p99 spike test without replay load.
+- BOUNDARY: the document records current target-hardware validation, but it does not prove Panda/CAN actuation or road-driving safety.

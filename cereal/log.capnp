@@ -1056,6 +1056,9 @@ struct ModelDataV2 {
   frameDropPerc @2 :Float32;
   timestampEof @3 :UInt64;
   modelExecutionTime @15 :Float32;
+  rknnVisionExecutionTime @27 :Float32;
+  rknnPolicyExecutionTime @28 :Float32;
+  rknnPreprocessExecutionTime @29 :Float32;
   rawPredictions @16 :Data;
 
   # predicted future position, orientation, etc..

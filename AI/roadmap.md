@@ -2,6 +2,15 @@
 
 Goal: make this sunnypilot checkout work on Orange Pi 5 / RK3588 with one IMX415 road camera and RKNN NPU inference for the driving vision and driving policy models.
 
+> **2026-07-03 status:** This roadmap is now a historical/research reference,
+> not the first-read plan. Start with `AI/PORTING_GUIDE.md`, then
+> `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md`. The active
+> runtime uses `/dev/video11` IMX415 V4L2 NV12, copy-first VisionIPC, FP16
+> `_rk3588.rknn` split vision/policy artifacts, C++ pack, all-core vision/core0
+> policy, RKNN GC disabled, A76 taskset pinning, and performance-lock support.
+> Live lean timing after hardening is p50 `45.164 ms`, p99 `50.778 ms`,
+> max `51.396 ms`, over60/over70 `0`.
+
 This roadmap intentionally keeps each outside GitHub repo's ideas separate. Do not merge external repo designs into one blended plan until each repo has been reviewed on its own.
 
 ## Target Scope
@@ -989,7 +998,7 @@ Why this matters for us:
 - For first target with only roadcam driving models, we can simplify.
 - Still record core masks in logs so later dmonitoring or extra RKNN workloads do not fight modeld.
 - Do not assume "all NPU cores" is always the most stable choice.
-- Use core0/core0 as the fastest first implementation default, with env overrides for future split-core isolation tests.
+- Historical first probe used core0/core0 as the fastest random-input implementation default. Current safety-first replay-tested default is `vision=NPU_CORE_0_1_2`, `policy=NPU_CORE_0`, with env overrides kept for future live/spike tests.
 
 #### Idea 5: Capture And Parity Workflow
 
@@ -1132,7 +1141,7 @@ Roadmap impact:
 ```text
 Preprocessing is no longer the first bottleneck.
 Do not prioritize more preprocess micro-optimization yet.
-Keep NPU core0/core0.
+Keep the current safety-first NPU default: `vision=NPU_CORE_0_1_2`, `policy=NPU_CORE_0`.
 Keep OpenCL as fallback.
 Next work is validation: replay/road overlay correctness, end-to-end latency, and board dependency cleanup.
 ```

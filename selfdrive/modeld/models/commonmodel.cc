@@ -1,7 +1,9 @@
 #include "selfdrive/modeld/models/commonmodel.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 
 #include "common/clutil.h"
@@ -12,6 +14,40 @@ constexpr int INTER_BITS = 5;
 constexpr int INTER_TAB_SIZE = 1 << INTER_BITS;
 constexpr int INTER_REMAP_COEF_BITS = 15;
 constexpr int INTER_REMAP_COEF_SCALE = 1 << INTER_REMAP_COEF_BITS;
+
+static uint16_t float_to_half_bits(float value) {
+  uint32_t bits;
+  static_assert(sizeof(bits) == sizeof(value));
+  std::memcpy(&bits, &value, sizeof(bits));
+
+  const uint32_t sign = (bits >> 16) & 0x8000;
+  const int exp = static_cast<int>((bits >> 23) & 0xff) - 127 + 15;
+  uint32_t mantissa = bits & 0x7fffff;
+
+  if (exp <= 0) {
+    if (exp < -10) {
+      return static_cast<uint16_t>(sign);
+    }
+    mantissa |= 0x800000;
+    const uint32_t shifted = mantissa >> (1 - exp);
+    return static_cast<uint16_t>(sign | ((shifted + 0x1000) >> 13));
+  }
+  if (exp >= 31) {
+    return static_cast<uint16_t>(sign | 0x7c00);
+  }
+  return static_cast<uint16_t>(sign | (static_cast<uint32_t>(exp) << 10) | ((mantissa + 0x1000) >> 13));
+}
+
+static const std::array<uint16_t, 256>& u8_to_fp16_table() {
+  static const std::array<uint16_t, 256> table = [] {
+    std::array<uint16_t, 256> values = {};
+    for (int i = 0; i < 256; ++i) {
+      values[i] = float_to_half_bits(static_cast<float>(i));
+    }
+    return values;
+  }();
+  return table;
+}
 
 static inline uint8_t sample_plane_bilinear(const uint8_t *src, int src_rows, int src_cols,
                                             int src_row_stride, int src_px_stride,
@@ -138,6 +174,26 @@ static bool same_projection(const mat3 &a, const mat3 &b) {
 }
 
 }  // namespace
+
+void pack_nchw_u8_to_nhwc_fp16(const uint8_t *src, uint16_t *dst, int n, int c, int h, int w) {
+  const auto &half = u8_to_fp16_table();
+  const int hw = h * w;
+  const int chw = c * hw;
+
+  for (int b = 0; b < n; ++b) {
+    const uint8_t *src_b = src + b * chw;
+    uint16_t *dst_b = dst + b * chw;
+    for (int y = 0; y < h; ++y) {
+      for (int x = 0; x < w; ++x) {
+        const int hw_idx = y * w + x;
+        uint16_t *dst_px = dst_b + hw_idx * c;
+        for (int ch = 0; ch < c; ++ch) {
+          dst_px[ch] = half[src_b[ch * hw + hw_idx]];
+        }
+      }
+    }
+  }
+}
 
 DrivingModelFrame::DrivingModelFrame(cl_device_id device_id, cl_context context, int _temporal_skip) : ModelFrame(device_id, context) {
   input_frames = std::make_unique<uint8_t[]>(buf_size);

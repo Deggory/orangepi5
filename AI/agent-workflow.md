@@ -9,10 +9,20 @@ The user expects to use AI agents for most coding work. This repo therefore need
 ## Memory Layer
 
 - Keep `AI/` as the repository truth that can be committed and reviewed.
+- For Orange Pi 5 / RK3588 porting, read `AI/PORTING_GUIDE.md` first, then
+  `AI/ORANGE_PI_INSTALL.md`, `AI/current.md`, `AI/pipeline.md`,
+  `AI/Omniscient/pipeline.md`, `AI/status.md`, latest `AI/decisions.md`,
+  and latest `AI/memory.md`.
 - Use `AI/memory.md` for durable facts.
 - Use `AI/questions.md` for questions already asked.
 - Use `AI/decisions.md` for fixes, commits, and why choices were made.
 - Use `AI/commit.md` for branch review and commit notes.
+- Treat `AI/BRAIN.md`, `AI/roadmap.md`, `AI/rk3588.md`,
+  `AI/MX415_PIPELINE.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/sunnypilot.md`,
+  and `AI/commit.md` as references after the active teaching set, not as
+  competing first-read plans.
+- Treat `AI/repomix.md`, `AI/ramdom.md`, generated Omniscient indexes, and
+  backups as targeted fallback/archive material.
 - External memory tools such as Memanto can be useful outside this repo, but do not vendor them into sunnypilot source.
 - If an external memory tool is used, sync only intentional project facts back into `AI/`.
 

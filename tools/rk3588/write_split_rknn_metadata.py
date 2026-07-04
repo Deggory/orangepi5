@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write metadata pickles for the documented split RKNN driving models."""
+"""Write metadata pickles for the POPv2 split RKNN driving models."""
 
 import pickle
 from pathlib import Path
@@ -11,8 +11,8 @@ MODELS_DIR = Path(__file__).resolve().parents[2] / "selfdrive/modeld/models"
 def main() -> int:
   vision_metadata = {
     "input_shapes": {
-      "input_imgs": (1, 12, 128, 256),
-      "big_input_imgs": (1, 12, 128, 256),
+      "img": (1, 12, 128, 256),
+      "big_img": (1, 12, 128, 256),
     },
     "output_shapes": {
       "outputs": (1, 1576),
@@ -36,7 +36,7 @@ def main() -> int:
 
   policy_metadata = {
     "input_shapes": {
-      "desire": (1, 25, 8),
+      "desire_pulse": (1, 25, 8),
       "traffic_convention": (1, 2),
       "features_buffer": (1, 25, 512),
     },

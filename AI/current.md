@@ -2,6 +2,36 @@
 
 This is the current working path from the Orange Pi 5 IMX415 camera to the UI road image with AI overlays.
 
+## Latest Handoff
+
+Read `AI/Omniscient/pipeline.md` for the full start-to-current Orange Pi 5 port
+story. The active model runtime is now FP16 RKNN with `cpp_remap`, `RKNN_CPP_PACK=1`,
+spike-hardening, and safety-first core defaults:
+
+```text
+RKNN_VISION_CORE=NPU_CORE_0_1_2
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_CPP_PACK=1
+RKNN_DISABLE_GC=1
+RKNN_MODEL_TASKSET_CORES=4-7
+RKNN_TIMING_LOG_EVERY=0
+RKNN_STAGE_TIMING_LOG_EVERY=0
+```
+
+Latest live `/dev/video11` RKNN timing after spike hardening:
+
+```text
+modelExecutionTimeMs p50: 45.164 ms
+modelExecutionTimeMs p95: 50.418 ms
+modelExecutionTimeMs p99: 50.778 ms
+modelExecutionTimeMs max: 51.396 ms
+over60: 0
+over70: 0
+```
+
+Next validation is full manager/UI/Panda/CAN and real-road calibration, not
+another lean live p99 proof.
+
 ```text
 /dev/video11
     |
@@ -45,14 +75,14 @@ selfdrive/modeld/modeld.py                    Qt CameraWidget
     |                                          receives VISION_STREAM_ROAD
     |                                                  |
     v                                                  v
-OpenCL warp and YUV packing                   OpenGL NV12 -> RGB display
+cpp_remap preprocessing                       OpenGL NV12 -> RGB display
     |
     v
 512x256 model input
 two-frame temporal buffer
     |
     v
-selfdrive/modeld stock tinygrad model
+FP16 RKNN split vision + policy
     |
     v
 output slicing using generated model metadata
@@ -344,12 +374,15 @@ This proves boot-time clock locking works. It does not prove sustained camera/mo
 
 Date: 2026-06-27
 
-Current model artifacts:
+Historical model artifacts at that 2026-06-27 checkpoint:
 
 ```text
 selfdrive/modeld/models/driving_vision.rknn
 selfdrive/modeld/models/driving_policy.rknn
 ```
+
+Current active artifacts are the corrected `_rk3588.rknn` files listed at the
+top of this document and in `AI/PORTING_GUIDE.md`.
 
 The old driving/dmonitoring ONNX files have been removed from the working model folder because these RKNN files came from a different repo and should not be treated as converted from the removed local ONNX files.
 
@@ -363,15 +396,13 @@ DMC frequency:        2112000000 Hz
 Outputs:              finite on random FP16 inputs
 ```
 
-Fastest measured random-input sequential default:
+Current safety-first replay-tested default:
 
 ```text
-RKNN_VISION_CORE=NPU_CORE_0
+RKNN_VISION_CORE=NPU_CORE_0_1_2
 RKNN_POLICY_CORE=NPU_CORE_0
 
-vision NHWC avg: about 22.7 ms
-policy avg:      about 1.6 ms
-total:           about 24.3 ms
+reason: best replay p95/p99 behavior among tested masks after log spam removal
 ```
 
 Implemented first step:
@@ -384,7 +415,7 @@ Current behavior:
 
 - RKNN is off by default.
 - Enable with `OPENPILOT_MODELD_BACKEND=rknn` or `USE_RKNN=1`.
-- Defaults are `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0`.
+- Defaults are `RKNN_VISION_CORE=NPU_CORE_0_1_2` and `RKNN_POLICY_CORE=NPU_CORE_0`.
 - Default vision layout is `RKNN_VISION_LAYOUT=nhwc`.
 - Default input cast is `RKNN_INPUT_DTYPE=float16`.
 - It runs finite-output checks before parsing/publishing.
@@ -392,7 +423,7 @@ Current behavior:
 - Tinygrad fallback is attempted only when its local artifacts are available; if the local Tinygrad files are missing, RKNN can still run as an explicit RKNN-only test path.
 - It still uses copy-first VisionIPC buffers. Direct RKNN fd/DMA-BUF input is not implemented.
 
-Next step:
+Historical next step from the 2026-06-27 checkpoint:
 
 ```text
 Copy this modeld change to the Orange Pi, run live IMX415 copy-first frames
@@ -400,7 +431,7 @@ with RKNN enabled, and verify finite checks, timing logs, parser outputs,
 modelV2, and UI overlays.
 ```
 
-Live Orange Pi result:
+Live Orange Pi result from that checkpoint:
 
 ```text
 DONE for smoke: live IMX415 copy-first frames reached RKNN vision + policy.
@@ -498,12 +529,12 @@ Boot config after cleanup:
 
 ## 2026-06-28 RKNN cpp_remap Default Checkpoint
 
-Current fastest RKNN modeld path:
+Current safety-first RKNN modeld path:
 
 ```text
 OPENPILOT_MODELD_BACKEND=rknn
 RKNN_PREPROCESS_BACKEND=cpp_remap   # now default when unset
-RKNN_VISION_CORE=NPU_CORE_0
+RKNN_VISION_CORE=NPU_CORE_0_1_2
 RKNN_POLICY_CORE=NPU_CORE_0
 RKNN_VISION_LAYOUT=nhwc
 RKNN_INPUT_DTYPE=float16
@@ -539,3 +570,31 @@ The screenshot shows Qt onroad UI, live camera image, HUD, and predicted-path
 overlay. Since the bench camera was pointed indoors, it proves the full
 camera -> RKNN modeld -> modelV2 -> UI overlay plumbing, not real-road
 lane-line correctness.
+
+## 2026-07-05 Current Access And Model Notes
+
+Remote access:
+
+```text
+orangepi.local currently resolves/reaches the network as 192.168.1.103 by ping.
+The older verified board IP in memory is 192.168.1.44.
+SSH answers on both d@orangepi.local and d@192.168.1.44, but authentication
+currently fails from this host with Permission denied (publickey,password).
+```
+
+Practical meaning:
+
+```text
+Remote Pi checks are auth-blocked right now. Camera detection cannot be
+re-verified until SSH auth is restored, but the auth failure alone does not
+mean the IMX415, RKISP, or /dev/video11 disappeared.
+```
+
+Model dtype:
+
+```text
+The active RKNN model path is FP16/non-quantized, not INT8.
+modeld defaults RKNN_INPUT_DTYPE=float16.
+convert_model_to_rknn.py defaults to --no-quantize and float_dtype=float16.
+INT8/MMSE remains rejected for road use until geometry parity is solved.
+```

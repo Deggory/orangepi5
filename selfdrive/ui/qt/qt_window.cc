@@ -3,15 +3,24 @@
 void setMainWindow(QWidget *w) {
   const float scale = util::getenv("SCALE", 1.0f);
   const QSize sz = QGuiApplication::primaryScreen()->size();
+  const bool native_screen = scale == 1.0 && sz == DEVICE_SCREEN_SIZE;
 
   if (Hardware::PC() && scale == 1.0 && !(sz - DEVICE_SCREEN_SIZE).isValid()) {
     w->setMinimumSize(QSize(240, 180)); // allow resize smaller than fullscreen
     w->setMaximumSize(DEVICE_SCREEN_SIZE);
     w->resize(sz);
   } else {
+    if (native_screen) {
+      w->setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+      w->move(0, 0);
+    }
     w->setFixedSize(DEVICE_SCREEN_SIZE * scale);
   }
-  w->show();
+  if (native_screen) {
+    w->showFullScreen();
+  } else {
+    w->show();
+  }
 
 #ifdef QCOM2
   QPlatformNativeInterface *native = QGuiApplication::platformNativeInterface();

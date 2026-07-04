@@ -31,6 +31,7 @@ import os
 import ctypes
 import fcntl
 import mmap
+import select as _select
 import time
 from collections import namedtuple
 from pathlib import Path
@@ -330,7 +331,13 @@ class CameraV4L2NV12:
     self.frame_dumper = CameraFrameDumper(cam_type_state)
     self.external_vipc = os.getenv("IMX415_VIPC_EXTERNAL_FDS") is not None
     self.export_dmabuf = os.getenv("IMX415_CAMERA_DMABUF_EXPORT") is not None or self.external_vipc
-    self.buffer_count = int(os.getenv("IMX415_V4L2_BUFFERS", "4"))
+    # RKISP ping-pong: needs at least 2 buffers queued at all times to fill
+    # frames without dropping. With 2 total, the window where we hold one for
+    # copy+requeue (~0.4 ms) starves the pipeline → every other frame drops,
+    # giving alternating 33 ms / 66 ms intervals (verified on hardware).
+    # 3 keeps 2 in queue while we hold one = 0 frame loss, 99 ms max stale age.
+    # (old default was 4 = 132 ms max age; 3 is the safe minimum)
+    self.buffer_count = int(os.getenv("IMX415_V4L2_BUFFERS", "3"))
     if self.external_vipc:
       requeue_delay = int(os.getenv("IMX415_EXTERNAL_REQUEUE_DELAY_FRAMES", "1"))
       self.buffer_count = max(self.buffer_count, requeue_delay + 2)
@@ -474,6 +481,10 @@ class CameraV4L2NV12:
     while True:
       buf, planes = self._new_buffer()
       wait_start_t = time.monotonic()
+      # Wait for the kernel to signal a completed frame buffer (fd becomes
+      # readable). This wakes within microseconds of frame arrival instead of
+      # burning up to 1 ms of sleep(0.001) busy-poll latency per frame.
+      _select.select([self.fd], [], [], 1.0)
       # DQBUF returns the next completed kernel capture buffer.
       self._xioctl(VIDIOC_DQBUF, buf)
       dequeue_t = time.monotonic()
@@ -521,6 +532,9 @@ class CameraV4L2NV12:
     while True:
       buf, planes = self._new_buffer()
       wait_start_t = time.monotonic()
+      # Same as read_frames(): wait with select() so we wake immediately when
+      # the kernel completes a buffer instead of burning 1 ms sleep steps.
+      _select.select([self.fd], [], [], 1.0)
       self._xioctl(VIDIOC_DQBUF, buf)
       dequeue_t = time.monotonic()
       dequeue_ns = time.monotonic_ns()

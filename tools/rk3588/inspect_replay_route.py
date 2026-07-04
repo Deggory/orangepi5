@@ -47,6 +47,10 @@ def summarize(route: str, segment: int, mode: str, model_stats: bool) -> None:
   path_y20 = []
   model_execution_ms = []
   lane_change_states: Counter[str] = Counter()
+  device_types: Counter[str] = Counter()
+  road_sensors: Counter[str] = Counter()
+  road_frame_ids = []
+  road_encode_frame_ids = []
 
   for msg in LogReader(name):
     which = msg.which()
@@ -86,9 +90,25 @@ def summarize(route: str, segment: int, mode: str, model_stats: bool) -> None:
       if len(pos_y) > 20:
         path_y20.append(float(pos_y[20]))
       lane_change_states[str(model.meta.laneChangeState)] += 1
+    elif which == "deviceState":
+      device_types[str(msg.deviceState.deviceType)] += 1
+    elif which == "roadCameraState":
+      road = msg.roadCameraState
+      road_sensors[str(road.sensor)] += 1
+      road_frame_ids.append(int(road.frameId))
+    elif which == "roadEncodeIdx":
+      road_encode_frame_ids.append(int(msg.roadEncodeIdx.frameId))
 
   print(f"segment={segment} mode={mode}")
   print("counts " + " ".join(f"{service}={counts[service]}" for service in CHECK_SERVICES))
+  if device_types:
+    print("deviceTypes " + " ".join(f"{device}:{count}" for device, count in sorted(device_types.items())))
+  if road_sensors:
+    print("roadCameraSensors " + " ".join(f"{sensor}:{count}" for sensor, count in sorted(road_sensors.items())))
+  if road_frame_ids:
+    print(f"roadCameraFrameIds first={road_frame_ids[0]} last={road_frame_ids[-1]} min={min(road_frame_ids)} max={max(road_frame_ids)}")
+  if road_encode_frame_ids:
+    print(f"roadEncodeFrameIds first={road_encode_frame_ids[0]} last={road_encode_frame_ids[-1]} min={min(road_encode_frame_ids)} max={max(road_encode_frame_ids)}")
   if model_stats and counts["modelV2"]:
     lane_summary = []
     for i, values in enumerate(lane_probs):

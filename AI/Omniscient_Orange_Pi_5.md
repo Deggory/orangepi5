@@ -5,6 +5,11 @@
 > **Scope:** Orange Pi 5 based on the Rockchip RK3588S system-on-chip, with project notes focused on a single IMX415 road-camera sunnypilot target.
 >
 > **Status:** Organized project reference. Hardware claims and sysfs paths must still be verified on the actual target board before implementation or driving use.
+>
+> **2026-07-03 active-status note:** This is the hardware/capability reference,
+> not the current execution plan. Read `AI/PORTING_GUIDE.md`,
+> `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md` first for
+> the active Orange Pi 5 / IMX415 / RKNN path and validation state.
 
 ## How To Use This File
 

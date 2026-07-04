@@ -382,6 +382,8 @@ void CameraWidget::vipcConnected(VisionIpcClient *vipc_client) {
   EGLDisplay egl_display = eglGetCurrentDisplay();
   qInfo() << "CameraWidget VisionIPC connect"
           << "stream" << active_stream_type.load()
+          << "size" << stream_width << "x" << stream_height
+          << "stride" << stream_stride
           << "buffers" << vipc_client->num_buffers
           << "egl_display" << (egl_display != EGL_NO_DISPLAY);
   if (egl_display == EGL_NO_DISPLAY) {

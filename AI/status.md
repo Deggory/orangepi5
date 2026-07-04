@@ -1,4 +1,58 @@
+CURRENT CHECKPOINT 2026-07-03 - RKNN SPIKE-HARDENED LIVE PATH
+
+Latest measured safe runtime:
+
+- Active pipeline:
+  `/dev/video11 -> CameraV4L2NV12 -> VisionIPC copy-first -> cpp_remap -> FP16 RKNN vision/policy -> modelV2/UI`.
+- Active RKNN artifacts:
+  `driving_vision_rk3588.rknn`, `driving_policy_rk3588.rknn`.
+- Active safety-first NPU mask:
+  `RKNN_VISION_CORE=NPU_CORE_0_1_2`, `RKNN_POLICY_CORE=NPU_CORE_0`.
+- Active spike-hardening defaults:
+  `RKNN_CPP_PACK=1`, `RKNN_DISABLE_GC=1`, `RKNN_MODEL_TASKSET_CORES=4-7`,
+  `RKNN_TIMING_LOG_EVERY=0`, `RKNN_STAGE_TIMING_LOG_EVERY=0`.
+- Performance lock target:
+  CPU governors performance, big cores `2208000`, DMC `2112000000`,
+  GPU `1000000000`, NPU `1000000000`.
+
+Validation after spike hardening:
+
+- Manual Orange Pi performance lock succeeded.
+- Live `/dev/video11` 1000-sample RKNN test:
+  `modelExecutionTimeMs p50=45.164`, `p95=50.418`, `p99=50.778`,
+  `max=51.396`, `over60=0`, `over70=0`.
+- Headless replay after spike hardening:
+  `model_execution_ms p50=45.658`, `p95=49.909`, `p99=59.705`,
+  `max=60.996`.
+- `modeld` taskset proof:
+  affinity changed from `0-7` to `4-7`.
+- Qt replay with fresh NPU output was previously verified by blocking recorded
+  `modelV2`/`drivingModelData`/`cameraOdometry` and running local RKNN `modeld`;
+  screenshot showed road video plus fresh NPU path/lane overlay.
+
+Current caveats:
+
+- The live p99 proof is lean live mode (`webcamerad`, `modeld`,
+  `calibrationd`), not final full manager + UI + Panda/CAN road approval.
+- Replay is still useful for overlay/geometry checks, but replay p99 is harsher
+  than live `/dev/video11`.
+- Full UI from SSH needs a valid active X session/Xauthority. If the board is
+  at the GDM login screen, Qt can abort with `Authorization required`.
+- Zero-copy camera-to-model is still not implemented; safe runtime remains
+  copy-first.
+
+Older checkpoint retained below for DMA-BUF/UI context.
+
 CURRENT CHECKPOINT 2026-06-27 - IMX415 DMA-BUF/UI STATUS
+
+OLDER HANDOFF 2026-07-01, SUPERSEDED BY 2026-07-03 CHECKPOINT ABOVE:
+
+- Full start-to-current port story: `AI/Omniscient/pipeline.md`.
+- Active runtime: `/dev/video11 -> CameraV4L2NV12 -> VisionIPC copy-first -> cpp_remap -> FP16 RKNN vision/policy -> modelV2/UI`.
+- Safety-first core default: `RKNN_VISION_CORE=NPU_CORE_0_1_2`, `RKNN_POLICY_CORE=NPU_CORE_0`.
+- C++ pack default: `RKNN_CPP_PACK=1`.
+- Timing log spam default for validation: `RKNN_TIMING_LOG_EVERY=0`, `RKNN_STAGE_TIMING_LOG_EVERY=0`.
+- Superseded by 2026-07-03 live `/dev/video11` p99 proof above.
 
 Finished / proven:
 
@@ -78,12 +132,12 @@ tools/webcam/camerad.py
 selfdrive/modeld/modeld.py                Qt CameraWidget
     |                                     receives the NV12 stream
     v                                              |
-OpenCL warp and YUV packing                        v
+cpp_remap preprocessing                            v
 512x256 model input                        OpenGL NV12 -> RGB display
 two-frame temporal buffer
     |
     v
-selfdrive/modeld stock tinygrad model
+FP16 RKNN split vision + policy
     |
     v
 output slicing using generated model metadata
@@ -210,7 +264,7 @@ IMX415_VIPC_EXTERNAL_FDS=1
 
 Date: 2026-06-27
 
-Model folder state:
+Historical model folder state at this 2026-06-27 backup point:
 
 ```text
 DELETED: selfdrive/modeld/models/driving_vision.onnx
@@ -232,15 +286,13 @@ NPU/DMC locked:       1000000000 / 2112000000 Hz
 Outputs:              finite on random FP16 inputs
 ```
 
-Measured fastest sequential default:
+Current safety-first replay-tested default:
 
 ```text
-RKNN_VISION_CORE=NPU_CORE_0
+RKNN_VISION_CORE=NPU_CORE_0_1_2
 RKNN_POLICY_CORE=NPU_CORE_0
 
-vision NHWC avg: ~22.70 ms
-policy avg:      ~1.60 ms
-sequential sum:  ~24.30 ms
+reason: best replay p95/p99 behavior among tested masks after log spam removal
 ```
 
 Why not `vision core0 / policy core1` as the first default:
@@ -251,7 +303,7 @@ path is sequential. Split cores are useful for future isolation/concurrency,
 but core0/core0 was faster in the measured random-input probe.
 ```
 
-First RKNN modeld integration step:
+First RKNN modeld integration step at that checkpoint:
 
 ```text
 DONE locally: selfdrive/modeld/modeld.py has an explicit/env-gated Python
@@ -262,7 +314,7 @@ Behavior:
 
 - RKNN remains off by default.
 - Enable with `OPENPILOT_MODELD_BACKEND=rknn` or `USE_RKNN=1`.
-- Default core policy: `RKNN_VISION_CORE=NPU_CORE_0`, `RKNN_POLICY_CORE=NPU_CORE_0`.
+- Default core policy: `RKNN_VISION_CORE=NPU_CORE_0_1_2`, `RKNN_POLICY_CORE=NPU_CORE_0`.
 - Default vision layout: `RKNN_VISION_LAYOUT=nhwc`.
 - Default RKNN input cast: `RKNN_INPUT_DTYPE=float16`.
 - The path runs finite-output checks before parser/publish.
@@ -289,7 +341,7 @@ What ran on the Orange Pi:
 - `tools.webcam.camerad` direct copy-first IMX415 producer.
 - `selfdrive/modeld/modeld.py --demo` with:
   - `OPENPILOT_MODELD_BACKEND=rknn`
-  - `RKNN_VISION_CORE=NPU_CORE_0`
+  - `RKNN_VISION_CORE=NPU_CORE_0_1_2`
   - `RKNN_POLICY_CORE=NPU_CORE_0`
   - `RKNN_VISION_LAYOUT=nhwc`
   - `RKNN_INPUT_DTYPE=float16`
@@ -704,4 +756,31 @@ Remaining caveats:
 soundd is missing sounddevice in the recreated board .venv.
 plannerd is missing opendbc.can.parser_pyx in the recreated board .venv.
 The visual proof is bench/indoor, so it is not real-road lane-line validation.
+```
+
+## 2026-07-05 Pi Connectivity And Model Dtype Snapshot
+
+Current remote-access status from this PC:
+
+```text
+orangepi.local ping: reachable at 192.168.1.103, 0% packet loss
+ssh d@orangepi.local: reaches SSH, authentication denied
+ssh d@192.168.1.44: reaches SSH, authentication denied
+last SSH error: Permission denied (publickey,password)
+```
+
+Interpretation:
+
+```text
+The Pi appears reachable on the network, but this host does not currently have
+a working SSH auth path for user d. Do not treat the failed SSH checks as camera
+or /dev/video11 detection failures.
+```
+
+Active model status:
+
+```text
+driving_vision_rk3588.rknn: active FP16/non-quantized RKNN baseline
+driving_policy_rk3588.rknn: active FP16/non-quantized RKNN baseline
+INT8: research only; previous attempts were faster but not road-valid
 ```

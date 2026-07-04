@@ -1,13 +1,69 @@
 # AI Folder Ordered Project Brain
 
-Status: ordered index for project memory  
-Repository: `sunnypilot-pc`  
-Main target: Orange Pi 5 / RK3588 / IMX415 / RKNN sunnypilot port  
-Last organized: 2026-06-25
+Status: ordered index for project memory
+Repository: `sunnypilot-pc`
+Main target: Orange Pi 5 / RK3588 / IMX415 / RKNN sunnypilot port
+Last organized: 2026-07-05
 
 This folder is the project brain. It contains curated notes, raw pasted data, repo maps, external-repo research, hardware references, and generated indexes.
 
 Use this file first when entering the `AI/` folder.
+
+If the user asks `/AI` or otherwise asks the AI folder to make a new
+sunnypilot/openpilot-derived repo work on Orange Pi 5 RKNN, start with
+`AI/PORTING_GUIDE.md`. That file is the authoritative new-repo port protocol:
+read the target repo source, port only the needed IMX415 `/dev/video11`,
+copy-first VisionIPC, FP16 RKNN modeld, cpp_remap, performance-lock, and
+validation pieces, then prove replay geometry and lean live timing before full
+runtime or road use.
+
+---
+
+# 0. Current Port Handoff
+
+Read these first for the current Orange Pi 5 port:
+
+1. `AI/PORTING_GUIDE.md` - minimal guide for making any sunnypilot repo run on Orange Pi 5 + IMX415.
+2. `AI/ORANGE_PI_INSTALL.md` - fresh Orange Pi install steps and required dependency/artifact list.
+3. `AI/current.md` - current active camera/model/UI pipeline.
+4. `AI/pipeline.md` - current FP16 RKNN runtime and speed/spike notes.
+5. `AI/Omniscient/pipeline.md` - full start-to-current story of the port.
+6. `AI/status.md` - latest measured checkpoint.
+
+Current safety-first RKNN defaults:
+
+```text
+RKNN_CPP_PACK=1
+RKNN_VISION_CORE=NPU_CORE_0_1_2
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_DISABLE_GC=1
+RKNN_MODEL_TASKSET_CORES=4-7
+RKNN_TIMING_LOG_EVERY=0
+RKNN_STAGE_TIMING_LOG_EVERY=0
+```
+
+Latest validated timing checkpoint:
+
+```text
+live /dev/video11 RKNN after spike hardening:
+p50 45.164 ms, p95 50.418 ms, p99 50.778 ms, max 51.396 ms, over60/over70 0
+```
+
+2026-07-05 quick status:
+
+```text
+Pi network: orangepi.local reachable by ping at 192.168.1.103
+SSH: d@orangepi.local and d@192.168.1.44 answer but auth currently fails
+Camera recheck: blocked by SSH auth, not proven failed
+Active model dtype: FP16/non-quantized RKNN, not INT8
+INT8: research only until geometry parity is solved
+```
+
+Next required validation:
+
+```text
+full manager/UI/Panda/CAN and real-road calibration/control validation
+```
 
 ---
 
@@ -16,22 +72,80 @@ Use this file first when entering the `AI/` folder.
 Read in this order for normal project work:
 
 1. `AI/README.md` - this ordered index.
-2. `AI/memory.md` - durable facts and current conclusions.
-3. `AI/questions.md` - what the user asked and where the answer was stored.
-4. `AI/decisions.md` - decisions made, why, and what changed.
-5. `AI/roadmap.md` - Orange Pi 5 RKNN port roadmap and external repo research.
-6. `AI/Omniscient_Orange_Pi_5.md` - hardware-only Orange Pi 5/RK3588 reference.
-7. `AI/BRAIN.md` - RK3588/OpenPilot master reference from user-provided BRAIN data.
-8. `AI/commit.md` - ordered `master-rk3588` branch-history reference.
-9. `AI/sunnypilot.md` - repo working map and runtime architecture.
-10. `AI/MX415_PIPELINE.md` - IMX415/RK3588 camera pipeline notes.
-11. `AI/agent-workflow.md` - local AI-agent workflow rules.
-12. `AI/Omniscient/THE_OMNISCIENT.md` - generated repository knowledge index.
-13. `AI/understand-anything/knowledge-graph.json` - graph-style codebase context.
-14. `AI/ramdom.md` - raw, unordered pasted/reference data.
-15. `AI/repomix.md` - huge full-repo archive, targeted fallback only.
+2. `AI/PORTING_GUIDE.md` - smallest complete guide for a new Orange Pi 5 + IMX415 port.
+3. `AI/ORANGE_PI_INSTALL.md` - install and dependency checklist for a new board.
+4. `AI/current.md` - current active state.
+5. `AI/pipeline.md` - current active FP16 RKNN path and validation.
+6. `AI/Omniscient/pipeline.md` - full story and handoff.
+7. `AI/status.md` - latest checkpoint.
+8. `AI/memory.md` - durable facts and current conclusions.
+9. `AI/decisions.md` - decisions made, why, and what changed.
+10. `AI/questions.md` - what the user asked and where answers were stored.
+
+Then use references as needed:
+
+11. `AI/Omniscient_Orange_Pi_5.md` - hardware-only Orange Pi 5/RK3588 reference.
+12. `AI/MX415_PIPELINE.md` - detailed IMX415/RK3588 camera pipeline trace.
+13. `AI/sunnypilot.md` - repo working map and runtime architecture.
+14. `AI/commit.md` - branch-history and checkpoint reference.
+15. `AI/roadmap.md` - external repo research and older milestone scope.
+16. `AI/BRAIN.md` - broad user-provided master reference.
+17. `AI/rk3588.md` - RK3588 tools and conversion reference.
+18. `AI/Omniscient/THE_OMNISCIENT.md` and `AI/Omniscient/architecture/` - generated architecture index.
+19. `AI/ramdom.md`, `AI/repomix.md`, and `AI/Omniscient/current/repomix.md` - targeted fallback only.
 
 Do not start with `AI/ramdom.md` or `AI/repomix.md` unless you are searching for a specific raw source.
+
+The goal is to keep the active teaching set small:
+
+```text
+README.md
+PORTING_GUIDE.md
+ORANGE_PI_INSTALL.md
+current.md
+pipeline.md
+Omniscient/pipeline.md
+status.md
+memory.md
+decisions.md
+questions.md
+```
+
+Everything else is supporting evidence, history, or archive material.
+
+## 1.1 Simplification Suggestions
+
+Do not remove these yet. Suggested future cleanup after the current port is
+stable:
+
+```text
+Possible archive later:
+  AI/vscode_shutdown_checkpoint.md
+  AI/ramdom.md
+  old one-off probe/control files after their facts are summarized
+  duplicated old status sections
+
+Keep as references:
+  AI/BRAIN.md
+  AI/roadmap.md
+  AI/rk3588.md
+  AI/MX415_PIPELINE.md
+  AI/Omniscient_Orange_Pi_5.md
+  AI/sunnypilot.md
+  AI/commit.md
+
+Keep as targeted search archives:
+  AI/repomix.md
+  AI/Omniscient/current/repomix.md
+  AI/backups/
+```
+
+Reason:
+
+```text
+Future agents should learn from the small active set first, then search large
+history only when a specific detail is missing.
+```
 
 ---
 
@@ -44,14 +158,16 @@ The folder has three kinds of data.
 These are the safest documents to read first:
 
 - `AI/README.md`
+- `AI/PORTING_GUIDE.md`
+- `AI/current.md`
+- `AI/pipeline.md`
+- `AI/Omniscient/pipeline.md`
+- `AI/status.md`
 - `AI/memory.md`
 - `AI/questions.md`
 - `AI/decisions.md`
-- `AI/roadmap.md`
 - `AI/commit.md`
 - `AI/sunnypilot.md`
-- `AI/Omniscient_Orange_Pi_5.md`
-- `AI/BRAIN.md`
 
 Curated means the data has been organized and labeled. It still may need source verification before code changes.
 
@@ -197,10 +313,10 @@ Purpose:
 - ONNX/RKNN parity gates
 - C++ runner as later production hardening
 
-Current measured default:
+Current safety-first default:
 
-- For the first env-gated RKNN modeld implementation, use `RKNN_VISION_CORE=NPU_CORE_0` and `RKNN_POLICY_CORE=NPU_CORE_0`.
-- This beats `vision=NPU_CORE_0, policy=NPU_CORE_1` in the current sequential random-input probe because policy waits for vision hidden state.
+- Current safety-first replay-tested RKNN core default is `RKNN_VISION_CORE=NPU_CORE_0_1_2` and `RKNN_POLICY_CORE=NPU_CORE_0`.
+- This replaced the older core0/core0 default after longer replay spike tests favored all-core vision/core0 policy for tail behavior.
 - Keep core-mask env overrides for future dmonitoring/concurrent RKNN tests.
 
 ## 4.5 Current Repo Architecture
@@ -273,19 +389,19 @@ The external repo ideas must stay separate until a deliberate implementation cho
 
 Read in this order:
 
-1. `cwal1220/openpilot_rk3588`, branch `codex/rk3588-orangepi5-port`  
+1. `cwal1220/openpilot_rk3588`, branch `codex/rk3588-orangepi5-port`
    Best practical Orange Pi 5 bring-up reference.
 
-2. `kommuai/bukapilot`, branch `18-6-26`  
+2. `kommuai/bukapilot`, branch `18-6-26`
    Best production RKNN validation and hardening reference.
 
-3. `Deggory/enhancedopenpilot`, branch `dev/main`  
+3. `Deggory/enhancedopenpilot`, branch `dev/main`
    Useful split vision/policy RKNN and IMX415/RK3588 ideas.
 
-4. `Deggory/openpilot-EXO-`, branch `EOP10`  
+4. `Deggory/openpilot-EXO-`, branch `EOP10`
    Useful later architecture ideas such as inference service, manifests, NPU allocation, and V4L2 discovery.
 
-5. `Deggory/prouduct-test`, branch `main`, folder `rk3588/` only  
+5. `Deggory/prouduct-test`, branch `main`, folder `rk3588/` only
    Raw reference folder copied into `AI/ramdom.md`.
 
 Recommended combined judgment:

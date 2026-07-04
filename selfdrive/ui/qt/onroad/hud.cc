@@ -1,6 +1,9 @@
 #include "selfdrive/ui/qt/onroad/hud.h"
 
+#include <algorithm>
 #include <cmath>
+
+#include <QStringList>
 
 #include "selfdrive/ui/qt/util.h"
 
@@ -22,6 +25,14 @@ void HudRenderer::updateState(const UIState &s) {
 
   const auto &controls_state = sm["controlsState"].getControlsState();
   const auto &car_state = sm["carState"].getCarState();
+  if (sm.rcv_frame("modelV2") > 0) {
+    const auto &model = sm["modelV2"].getModelV2();
+    model_execution_ms = model.getModelExecutionTime() * 1000.0f;
+    rknn_preprocess_ms = model.getRknnPreprocessExecutionTime() * 1000.0f;
+    rknn_vision_ms = model.getRknnVisionExecutionTime() * 1000.0f;
+    rknn_policy_ms = model.getRknnPolicyExecutionTime() * 1000.0f;
+    model_timing_seen = true;
+  }
 
   // Handle older routes where vCruiseCluster is not set
   set_speed = car_state.getVCruiseCluster() == 0.0 ? controls_state.getVCruiseDEPRECATED() : car_state.getVCruiseCluster();
@@ -52,6 +63,7 @@ void HudRenderer::draw(QPainter &p, const QRect &surface_rect) {
     drawSetSpeed(p, surface_rect);
   }
   drawCurrentSpeed(p, surface_rect);
+  drawModelTiming(p, surface_rect);
 
   p.restore();
 }
@@ -101,6 +113,47 @@ void HudRenderer::drawCurrentSpeed(QPainter &p, const QRect &surface_rect) {
 
   p.setFont(InterFont(24));
   drawText(p, surface_rect.center().x(), 107, is_metric ? tr("km/h") : tr("mph"), 74);
+}
+
+void HudRenderer::drawModelTiming(QPainter &p, const QRect &surface_rect) {
+  if (!model_timing_seen) {
+    return;
+  }
+
+  const QStringList lines = {
+    QString("PP %1 ms").arg(rknn_preprocess_ms, 0, 'f', 1),
+    QString("V %1 ms").arg(rknn_vision_ms, 0, 'f', 1),
+    QString("P %1 ms").arg(rknn_policy_ms, 0, 'f', 1),
+    QString("R %1 ms").arg(rknn_preprocess_ms + rknn_vision_ms + rknn_policy_ms, 0, 'f', 1),
+    QString("T %1 ms").arg(model_execution_ms, 0, 'f', 1),
+  };
+
+  p.setFont(InterFont(16, QFont::DemiBold));
+  QFontMetrics fm(p.font());
+  const int pad_x = 10;
+  const int pad_y = 7;
+  const int line_h = fm.height() + 1;
+  int text_w = 0;
+  for (const QString &line : lines) {
+    text_w = std::max(text_w, fm.horizontalAdvance(line));
+  }
+
+  const int box_w = text_w + pad_x * 2;
+  const int box_h = line_h * lines.size() + pad_y * 2;
+  const int right_margin = 24;
+  const int top_limit = UI_HEADER_HEIGHT + 12;
+  QRect box(surface_rect.width() - box_w - right_margin,
+            std::max(top_limit, surface_rect.center().y() - box_h / 2),
+            box_w, box_h);
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(0, 0, 0, 150));
+  p.drawRoundedRect(box, 8, 8);
+
+  p.setPen(QColor(255, 255, 255, 230));
+  for (int i = 0; i < lines.size(); ++i) {
+    const QRect text_rect = box.adjusted(pad_x, pad_y + i * line_h, -pad_x, 0);
+    p.drawText(text_rect, Qt::AlignLeft | Qt::AlignTop, lines[i]);
+  }
 }
 
 void HudRenderer::drawText(QPainter &p, int x, int y, const QString &text, int alpha) {

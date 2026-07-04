@@ -1,5 +1,10 @@
 # IMX415 V4L2 Control Discovery - 2026-06-26
 
+> **2026-07-03 status:** This is a static control-discovery snapshot. Keep it
+> as evidence for what `/dev/video11` exposed during bring-up, but use
+> `AI/PORTING_GUIDE.md`, `AI/current.md`, `AI/pipeline.md`, and
+> `AI/Omniscient/pipeline.md` for the active runtime path.
+
 Target:
 
 ```text

@@ -22,10 +22,15 @@ void ModelRenderer::draw(QPainter &painter, const QRect &surface_rect) {
     return;
   }
 
+  const auto &live_calib = sm["liveCalibration"].getLiveCalibration();
+  if (live_calib.getCalStatus() != cereal::LiveCalibrationData::Status::CALIBRATED) {
+    return;
+  }
+
   clip_region = surface_rect.adjusted(-CLIP_MARGIN, -CLIP_MARGIN, CLIP_MARGIN, CLIP_MARGIN);
   experimental_mode = sm["selfdriveState"].getSelfdriveState().getExperimentalMode();
   longitudinal_control = sm["carParams"].getCarParams().getOpenpilotLongitudinalControl();
-  path_offset_z = sm["liveCalibration"].getLiveCalibration().getHeight()[0];
+  path_offset_z = live_calib.getHeight()[0];
 
   painter.save();
 

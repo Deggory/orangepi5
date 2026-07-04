@@ -9,7 +9,46 @@ from libc.stdint cimport uintptr_t
 from msgq.visionipc.visionipc cimport cl_mem
 from msgq.visionipc.visionipc_pyx cimport VisionBuf, CLContext as BaseCLContext
 from .commonmodel cimport CL_DEVICE_TYPE_DEFAULT, cl_get_device_id, cl_create_context, cl_release_context
+from .commonmodel cimport pack_nchw_u8_to_nhwc_fp16
 from .commonmodel cimport mat3, ModelFrame as cppModelFrame, DrivingModelFrame as cppDrivingModelFrame, MonitoringModelFrame as cppMonitoringModelFrame
+
+
+def pack_nchw_u8_to_nhwc_fp16_array(cnp.ndarray[cnp.uint8_t, ndim=4, mode="c"] arr):
+  if arr.ndim != 4:
+    raise ValueError("expected NCHW uint8 array")
+  cdef int n = arr.shape[0]
+  cdef int c = arr.shape[1]
+  cdef int h = arr.shape[2]
+  cdef int w = arr.shape[3]
+  cdef cnp.ndarray out = np.empty((n, h, w, c), dtype=np.float16)
+  pack_nchw_u8_to_nhwc_fp16(
+    <const unsigned char*>cnp.PyArray_DATA(arr),
+    <unsigned short*>cnp.PyArray_DATA(out),
+    n, c, h, w,
+  )
+  return out
+
+
+def pack_nchw_u8_to_nhwc_fp16_into(cnp.ndarray[cnp.uint8_t, ndim=4, mode="c"] arr,
+                                   cnp.ndarray out):
+  if arr.ndim != 4:
+    raise ValueError("expected NCHW uint8 array")
+  if out.ndim != 4 or out.dtype != np.float16:
+    raise ValueError("expected NHWC float16 output array")
+  if out.shape[0] != arr.shape[0] or out.shape[1] != arr.shape[2] or out.shape[2] != arr.shape[3] or out.shape[3] != arr.shape[1]:
+    raise ValueError("output shape must be (N, H, W, C)")
+  if not out.flags.c_contiguous:
+    raise ValueError("output array must be C-contiguous")
+  cdef int n = arr.shape[0]
+  cdef int c = arr.shape[1]
+  cdef int h = arr.shape[2]
+  cdef int w = arr.shape[3]
+  pack_nchw_u8_to_nhwc_fp16(
+    <const unsigned char*>cnp.PyArray_DATA(arr),
+    <unsigned short*>cnp.PyArray_DATA(out),
+    n, c, h, w,
+  )
+  return out
 
 
 cdef class CLContext(BaseCLContext):

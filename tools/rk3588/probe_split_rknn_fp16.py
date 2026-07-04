@@ -17,13 +17,13 @@ from rknnlite.api import RKNNLite
 
 VISION_NCHW = [(1, 12, 128, 256), (1, 12, 128, 256)]
 VISION_NHWC = [(1, 128, 256, 12), (1, 128, 256, 12)]
-POLICY_SHAPES = [(1, 25, 8), (1, 2), (1, 25, 512)]
+POLICY_SHAPES = [(1, 25, 8), (1, 2), (1, 2), (1, 25, 1), (1, 25, 512)]
 
 
 def parse_args() -> argparse.Namespace:
   parser = argparse.ArgumentParser(description="Probe split FP16 RKNN driving models.")
-  parser.add_argument("--vision-rknn", type=Path, default=Path("selfdrive/modeld/models/driving_vision.rknn"))
-  parser.add_argument("--policy-rknn", type=Path, default=Path("selfdrive/modeld/models/driving_policy.rknn"))
+  parser.add_argument("--vision-rknn", type=Path, default=Path("selfdrive/modeld/models/driving_vision_rk3588.rknn"))
+  parser.add_argument("--policy-rknn", type=Path, default=Path("selfdrive/modeld/models/driving_policy_rk3588.rknn"))
   parser.add_argument("--loops", type=int, default=20)
   parser.add_argument("--core-mask", default="NPU_CORE_0_1_2")
   parser.add_argument("--vision-core-mask", default=None,
@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
   parser.add_argument("--policy-core-mask", default=None,
                       help="Optional core mask for policy only. Defaults to --core-mask.")
   parser.add_argument("--vision-layout", choices=("nchw", "nhwc", "both"), default="both")
-  parser.add_argument("--policy-pass-through", default="0,0,0",
+  parser.add_argument("--policy-pass-through", default="0,0,0,0,0",
                       help="Comma-separated RKNN inputs_pass_through flags for policy inputs.")
   return parser.parse_args()
 

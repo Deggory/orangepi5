@@ -30,10 +30,12 @@ UP = UIParams
 METER_WIDTH = 20
 
 class Calibration:
-  def __init__(self, num_px, rpy, intrinsic, calib_scale):
+  def __init__(self, num_px, rpy, intrinsic, calib_scale, display_transform=None, height=1.22):
     self.intrinsic = intrinsic
     self.extrinsics_matrix = get_view_frame_from_calib_frame(rpy[0], rpy[1], rpy[2], 0.0)[:,:3]
     self.zoom = calib_scale
+    self.display_transform = display_transform
+    self.height = height
 
   def car_space_to_ff(self, x, y, z):
     car_space_projective = np.column_stack((x, y, z)).T
@@ -44,7 +46,12 @@ class Calibration:
 
   def car_space_to_bb(self, x, y, z):
     pts = self.car_space_to_ff(x, y, z)
-    return pts / self.zoom
+    if self.display_transform is None:
+      return pts / self.zoom
+
+    pts_h = np.column_stack((pts, np.ones(len(pts))))
+    transformed = pts_h.dot(self.display_transform.T)
+    return transformed[:, :2] / transformed[:, 2:3]
 
 
 _COLOR_CACHE : dict[tuple[int, int, int], Any] = {}
@@ -178,7 +185,7 @@ def plot_model(m, img, calibration, top_down):
     draw_path(edge, color, img, calibration, top_down, RED)
 
   color = (255, 0, 0)
-  draw_path(m.position, color, img, calibration, top_down, RED, 1.22)
+  draw_path(m.position, color, img, calibration, top_down, RED, calibration.height)
 
 
 def plot_lead(rs, top_down):

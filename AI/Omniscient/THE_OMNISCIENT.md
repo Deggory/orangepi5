@@ -42,6 +42,7 @@ VERIFIED: The runtime process registry is defined by `system/manager/process_con
 ## Start Here
 
 - Repository overview: `AI/Omniscient/current/repository-overview.md`
+- Orange Pi 5 port pipeline: `AI/Omniscient/pipeline.md`
 - File catalog: `AI/Omniscient/current/file-catalog.md`
 - Directory map: `AI/Omniscient/current/directory-map.md`
 - Runtime entrypoints: `AI/Omniscient/current/runtime-entrypoints.md`
@@ -144,6 +145,11 @@ VERIFIED: The runtime process registry is defined by `system/manager/process_con
 ## Build Progress
 
 - `AI/Omniscient/BUILD_PROGRESS.md`
+
+## Orange Pi 5 Port Handoff
+
+- `AI/Omniscient/pipeline.md` is the current start-to-end port narrative and active runtime handoff for the Orange Pi 5 / RK3588 / IMX415 work.
+- It should be read with `AI/pipeline.md`, `AI/current.md`, `AI/status.md`, `AI/memory.md`, and `AI/commit.md`.
 
 Completed phases:
 

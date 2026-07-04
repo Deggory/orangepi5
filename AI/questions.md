@@ -186,6 +186,54 @@ Questions asked about this repository, with short pointers to where the answer w
   - Answer: appended the full attachment to `AI/ramdom.md` under `Raw Attachment: Step-by-Step Under-30ms RK3588S RKNN Guide` and marked it as raw reference data requiring source/hardware verification.
   - Stored in: `AI/ramdom.md` and `AI/memory.md` under "Random RK3588 Porting Data".
 
+## 2026-07-04
+
+- Asked how to make RKNN faster on NPU.
+  - Answer: read full pipeline code; identified `inputs_pass_through=[1,1]` for vision (pre-allocated persistent buffers safe for zero-copy), `[1]*n` for policy, `select()` before DQBUF to replace busy-poll, buffer count `4`→`3` (2 breaks RKISP), and removed redundant `validate_tight_nv12` in camerad. Also listed ring-buffer memmove elimination, OpenCL preprocessing benchmark, NEON pack vectorization, and async inference as further options.
+  - Stored in: `AI/decisions.md` under "2026-07-04 RKNN inputs_pass_through" and `AI/memory.md` under "RKNN Speed Improvements 2026-07-04".
+
+- Asked whether the active model is INT8.
+  - Answer: no; the active RKNN model path is non-quantized FP16. `modeld.py` defaults `RKNN_INPUT_DTYPE=float16`, active files are `driving_vision_rk3588.rknn` and `driving_policy_rk3588.rknn`, and `tools/rk3588/convert_model_to_rknn.py` defaults to `--no-quantize` with `float_dtype=float16`. Prior INT8/MMSE attempts were faster but not road-valid.
+  - Stored in: `AI/pipeline.md`, `AI/Omniscient/pipeline.md`, and source references above.
+
+- Asked to read all `AI/*.md` files and identify improvements for running Orange Pi 5 sunnypilot.
+  - Answer: synthesized full current state from 17+ AI docs; identified critical gaps (Panda/CAN, real-road calibration, stale board binaries from shutdown checkpoint, full manager p99 test, thermal soak) and performance improvements (stage timing, OpenCL preprocess, A76 2400MHz check, ring buffer, NEON, async preprocessing, DMA-BUF modeld); also found pending board rebuild items from `AI/vscode_shutdown_checkpoint.md`.
+  - Stored in: `AI/memory.md` under "Orange Pi 5 Improvement Synthesis 2026-07-04".
+
+- Asked to improve the camera pipeline section (lines 98-162 of `AI/Omniscient/pipeline.md`).
+  - Answer: implemented three improvements in `tools/webcam/imx415_camera.py` and `tools/webcam/camerad.py`: `select()` before DQBUF in `read_frames()`, default buffer count `4`→`2`, and removed redundant `validate_tight_nv12` call in camerad for the V4L2 path. Buffer count was later corrected to `3` after hardware testing discovered 2 breaks RKISP.
+  - Stored in: `AI/decisions.md` under "2026-07-04 Camera Pipeline Improvements" and `AI/memory.md` under "RKISP V4L2 Buffer Count Minimum".
+
+- Asked if anything else is needed in the camera pipeline section.
+  - Answer: added `select()` before DQBUF in `read_external_frames()` to match `read_frames()`; noted that RKISP does not populate V4L2 kernel timestamp (`kernel_ts=0.000000`) so timestamp polarity cannot be verified without hardware.
+  - Stored in: `AI/decisions.md` under "2026-07-04 Camera Pipeline Improvements" and `AI/memory.md` under "RKISP V4L2 Kernel Timestamp".
+
+- Asked to connect to Orange Pi via SSH and test on hardware.
+  - Answer: discovered Orange Pi at `192.168.1.44`, user `d`, password `d`. Ran camera, RKNN, and full pipeline tests. Found 2-buffer default causes alternating 33ms/66ms frame drops (RKISP ping-pong starvation). Fixed to 3 buffers; confirmed solid 30.00 FPS and 0.15ms copy/validate/requeue. Full RKNN pipeline (webcamerad + modeld + calibrationd) ran with vision 32-41ms, policy 2.4-3.3ms, preprocess 3.5ms.
+  - Stored in: `AI/decisions.md` under "2026-07-04 Hardware SSH Test" and `AI/memory.md` under "Orange Pi SSH Credentials" and "RKISP V4L2 Buffer Count Minimum".
+
+- Asked to update AI memory files after every question automatically.
+  - Answer: noted as a required workflow habit; all questions, decisions, and memory updates should happen after every session.
+  - Stored in: this file, `AI/decisions.md`, and `AI/memory.md`.
+
+- Asked to do stage timing (RKNN_STAGE_TIMING_LOG_EVERY) and OpenCL benchmark tests on hardware.
+  - Answer: stage timing ran successfully. cpp_remap stage breakdown: vision_input_pack=1.670ms, vision NPU~36ms, policy NPU~2.7ms, preprocess=3.5ms, all Python~2.4ms. Total ~45ms matches measured p50. OpenCL crashed with KeyError: 'input_imgs' due to hardcoded key bug; bug was fixed.
+  - Stored in: `AI/decisions.md` under "2026-07-04 Stage Timing And OpenCL Bug Fix" and `AI/memory.md` under "RKNN Stage Timing Breakdown 2026-07-04".
+
+- Asked to update pipeline.md with everything from start to end including all commits, for use as a porting guide on a new repo.
+  - Answer: updated `AI/Omniscient/pipeline.md` with new Latest Checkpoint, Stages 14-19 (hardware SSH, inputs_pass_through, pre-alloc buffers, camera improvements, stage timing, OpenCL fix), updated fast/slow map with measured numbers, updated validation ledger, updated Super AI Prompt, and added full branch commit chain.
+
+- Provided "Latest Checkpoint - 2026-07-04" summarizing today's camera fixes, modeld optimizations, hardware SSH validation, stage timing, OpenCL fix, validation ledger, Super AI Prompt updates, and commit chain.
+  - Answer: refreshed `AI/pipeline.md` and `AI/commit.md` so the latest short-reference docs match the detailed `AI/Omniscient/pipeline.md` Stage 14-19 handoff; fixed a formatting artifact in `AI/memory.md`.
+  - Stored in: `AI/Omniscient/pipeline.md`, `AI/pipeline.md`, `AI/commit.md`, and `AI/memory.md`.
+
+- Asked to recompile the ONNX models to RKNN with `optimization_level=3` and test on Orange Pi 5 for NPU speed.
+  - Answer: verified `tools/rk3588/convert_model_to_rknn.py` already defaults to O3, rebuilt explicit O3 FP16 artifacts on the Orange Pi, and tested current vs rebuilt. Same-input outputs were identical (`max_abs=0.0` for vision and policy). Live timing variance overlapped, with current rerun faster than the rebuilt run, so the O3 rebuild was not promoted.
+  - Stored in: `AI/memory.md` under "RKNN O3 Recompile Test 2026-07-04" and `AI/decisions.md` under "Do Not Promote Explicit O3 RKNN Rebuild".
+  - Stored in: `AI/Omniscient/pipeline.md` and `AI/memory.md`.
+  - Answer: appended the full attachment to `AI/ramdom.md` under `Raw Attachment: Step-by-Step Under-30ms RK3588S RKNN Guide` and marked it as raw reference data requiring source/hardware verification.
+  - Stored in: `AI/ramdom.md` and `AI/memory.md` under "Random RK3588 Porting Data".
+
 - Asked via `/Ai` to review the whole `AI/` folder and append only Orange Pi 5 hardware-related information into `AI/Omniscient_Orange_Pi_5.md`.
   - Answer: added project hardware notes, now located in `Part 1: Project Runbook` of `AI/Omniscient_Orange_Pi_5.md`, limited to hardware target, IMX415/RKISP/V4L2/NV12/NV12M, NPU device/core/frequency, CPU core, thermal/power, DMA-BUF, health-report and failure-symptom notes.
   - Stored in: `AI/Omniscient_Orange_Pi_5.md` and `AI/memory.md` under "Orange Pi 5 Guide Audit".
@@ -202,6 +250,10 @@ Questions asked about this repository, with short pointers to where the answer w
   - Answer: updated memory so `AI/ramdom.md` is not treated as authoritative evidence for final answers or implementation decisions unless verified elsewhere.
   - Stored in: `AI/memory.md` under "Random RK3588 Porting Data".
 
+- Asked to run the NPU speed check after cleaning the model folder to only the correct Jul 4 RKNN artifacts.
+  - Answer: ran 200-sample live `/dev/video11` RKNN test on Orange Pi with only `driving_vision_rk3588.rknn` (61 MB), `driving_policy_rk3588.rknn` (83 MB), and matching `.pkl` metadata. Results: vision ~24-25 ms, policy ~8.7-9.1 ms, preprocess ~3.47-3.49 ms, total model_execution ~33-40 ms. Models load cleanly with no contract mismatch.
+  - Stored in: `AI/memory.md` under "Final NPU speed check with cleaned Jul 4 models on 2026-07-04" and `AI/decisions.md` under "2026-07-04 Model Folder Cleanup And Final NPU Speed Check".
+
 - Asked via `/Ai` whether the IMX415 pipeline is correct.
   - Answer: it is correct as the current required camera baseline: `USE_WEBCAM=1`, `ROAD_CAM=11`, optional `NO_DM=1`, OpenCV `CameraMJPG` MJPG/BGR capture, PyAV BGR-to-NV12, VisionIPC, modeld, and UI. Native RKISP NV12/NV12M work may optimize this later but should preserve the same `/dev/video11` IMX415 target.
   - Stored in: `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
@@ -217,6 +269,70 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked via `/Ai` what the current IMX415 path is from `AI/MX415_PIPELINE.md`.
   - Answer: current path is the required IMX415 baseline: `USE_WEBCAM=1`, `ROAD_CAM=11`, optional `NO_DM=1`, `/dev/video11` through OpenCV `CameraMJPG`, BGR decode, PyAV BGR-to-NV12, VisionIPC, stock `selfdrive.modeld.modeld`, `modelV2`/`drivingModelData`/`cameraOdometry`, and Qt UI overlay. Native RKISP NV12/NV12M may optimize this later without changing the required `/dev/video11` target.
   - Stored in: `AI/MX415_PIPELINE.md` and `AI/memory.md` under "RK3588 Camera Pipeline Diagram Preference".
+
+- Asked whether `/dev/video11` to `tools/webcam/camerad.py` has timing data and whether GPU was used.
+  - Answer: current `camerad.py` defaults to `/dev/video11` at 30 FPS; direct producer timing is about `33.33 ms` frame interval with V4L2 copy/validate/requeue about `0.33-0.35 ms`. RKNN live smoke measured `cpp_remap` preprocess+vision+policy about `29.255 ms` avg, p95 `30.379 ms`, while replay/headless full `modelExecutionTime` still shows about `46 ms` p50 and `71 ms` p99. Inference uses RK3588 NPU via RKNNLite, not GPU; GPU/OpenGL is used for UI display and OpenCL remains fallback/legacy preprocessing.
+  - Stored in: `AI/memory.md` under the current `/dev/video11 -> tools/webcam/camerad.py` timing/GPU answer.
+
+- Asked specifically whether the camera itself uses GPU and how RKISP is used.
+  - Answer: the active camera capture path does not use GPU. `CameraV4L2NV12` consumes the kernel/RKISP `/dev/video11` V4L2 node with mmap/ioctls, receives native NV12, copies/restrides it to tight NV12 bytes, and publishes VisionIPC. RKISP is used below userspace in the Linux media pipeline before `/dev/video11`; Python does not configure RKISP directly.
+  - Stored in: `AI/memory.md` under the camera-side GPU/RKISP clarification.
+
+- Asked how fast the camera-only RKISP/V4L2 path is.
+  - Answer: validated producer-side speed is about `30 FPS`, one frame every `33.33 ms`; the userspace V4L2 copy/validate/requeue work is about `0.33-0.35 ms` after warmup. This is only `/dev/video11 -> camerad.py -> VisionIPC/roadCameraState`, not full camera-to-UI or camera-to-model latency.
+  - Stored in: `AI/memory.md` under camera-side GPU/RKISP and current camerad timing notes.
+
+- Asked to rewrite `AI/Omniscient/pipeline.md` so a new person can understand each stage and to include a prompt-format step plan for making RKNN faster.
+  - Answer: rewrote `AI/Omniscient/pipeline.md` as a staged handoff/runbook with current target/env, stage-by-stage explanations, validation commands, timing map, copy-paste agent prompt, and ordered RKNN speed plan.
+  - Stored in: `AI/Omniscient/pipeline.md` and summarized in `AI/memory.md`.
+
+- Asked to add the first repo/branch commit chain, UI work, replay work, RKNN runner, conversion history, and everything from the start of the project to now at the top of `pipeline.md`, with a stronger "Super AI" prompt.
+  - Answer: expanded the top of `AI/Omniscient/pipeline.md` with the whole project story from `master-rk3588` bring-up commits through camera, UI, replay, RKNN runner, model conversion, speed work, current timings, missing validation, and upgraded the prompt into a stricter project-engineer handoff.
+  - Stored in: `AI/Omniscient/pipeline.md` and summarized in `AI/memory.md`.
+
+- Asked to make all commits in `pipeline.md` understandable/prompt-format for a new repo or new person.
+  - Answer: replaced the terse commit list with a table explaining each bring-up commit's plain meaning, Orange Pi value, and preserve/caution notes, plus a prompt for applying the ideas to a new repo in the right order.
+  - Stored in: `AI/Omniscient/pipeline.md` and summarized in `AI/memory.md`.
+
+- Asked to add a flow/vision chart to `pipeline.md` like `/dev/video11 -> CameraAuto -> camerad.py -> VisionIPC -> modeld/UI`, then update GitHub.
+  - Answer: added a top-level flow chart to `AI/Omniscient/pipeline.md` showing the camera backend choices, V4L2 NV12 details, guarded DMA-BUF/EGLImage status, copy-first VisionIPC, RKNN model path, UI display path, model messages, and road image + overlay output.
+  - Stored in: `AI/Omniscient/pipeline.md` and summarized in `AI/memory.md`.
+
+- Asked whether finishing zero-copy / DMA-BUF / modeld direct-fd input can make the RKNN model faster.
+  - Answer: it can reduce camera-to-model copy overhead, memory bandwidth, CPU jitter, and possibly p95/p99 latency, but it will not automatically make RKNN vision/policy inference itself faster. Current camera copy is already small (`0.33-0.35 ms`), while model time is dominated by preprocessing, packing, RKNN vision/policy runtime, scheduling, and p99 spikes. Direct-fd only becomes a meaningful model speedup if it also avoids CPU readback/copy/pack or enables RGA/RKNN-native memory import with correct model tensor parity.
+  - Stored in: `AI/memory.md` under current RK3588 camera/RKNN timing notes.
+
+- Asked to run the ordered live `/dev/video11` p99 test on the Orange Pi 5 using password `d`.
+  - Answer: preflight passed; patched the live runner to create the msgq prefix and use lean processes; ran a short 300-sample live test and then a full 2800-sample live RKNN test. Full result: p50 `42.950 ms`, p95 `48.893 ms`, p99 `49.611 ms`, max `51.461 ms`, over50 `13`, over60/over70 `0`. This is much better than replay p99 around `70.9 ms`, so replay/injection load was likely a major tail source.
+  - Stored in: `AI/memory.md` under "Live /dev/video11 RKNN p99 test on Orange Pi 2026-07-03".
+
+## 2026-06-30
+
+- Asked how to get 100-500 representative samples for RKNN INT8 calibration.
+  - Answer: added an env-gated calibration dump path in `modeld`; run replay/live with `RKNN_CALIB_DUMP_DIR`, `RKNN_CALIB_DUMP_LIMIT`, and `RKNN_CALIB_DUMP_EVERY` using the safe FP16 RKNN artifacts, then rebuild INT8 with the generated `vision_dataset.txt` and `policy_dataset.txt`.
+  - Stored in: `AI/memory.md` under "RKNN calibration dump switch" and `tools/rknn/README.md`.
+
+- Asked to try the 100-500 sample RKNN INT8 calibration flow on the Orange Pi.
+  - Answer: collected 300 replay samples, rebuilt 300-sample normal INT8 artifacts successfully, and replay-tested them. Timing improved, but geometry still failed with coarse/quantized path and lane values, so INT8 remains not road-valid. 300-sample MMSE was started but stopped because it was impractically slow on Orange Pi.
+  - Stored in: `AI/memory.md` under "300-sample replay calibration attempt".
+
+- Asked whether the attached EnhancedOpenPilot INT8 quantization fix had already been tried, and to review `/home/d/enhancedopenpilot/tools/rknn` for another ONNX-to-INT8 attempt.
+  - Answer: yes, the useful part was already imported/adapted into local `tools/rknn/` and tried: FP16 ONNX promotion to FP32, explicit `asymmetric_quantized-8`, normal quantization, mixed FP16/INT8 tests, and 300-sample replay calibration. All remained fast but failed replay geometry, so the next attempt should be an isolation/parity workflow rather than another blind full-model rebuild.
+  - Stored in: `AI/memory.md` under "EnhancedOpenPilot INT8 note review".
+
+## 2026-06-28
+
+- Reported live Orange Pi 5 HDMI/UI bring-up status after shutdown.
+  - Answer: recorded that live camera/HUD/model overlay path is alive, but HDMI UI causes heavy jitter/dropped model frames, UI is blurry, overlays are unproven/incorrect in bench fake-onroad conditions, and the next priority is CPU affinity plus display/load fixes before more model optimization.
+  - Stored in: `AI/memory.md` under "Orange Pi 5 HDMI UI Bring-up - 2026-06-28" and `AI/decisions.md` under "Prioritize HDMI UI Jitter Before More Model Work".
+
+- Asked to check repo display scaling/native resolution because the screen size was adjusted to 800x400 in the repo.
+  - Answer: source then used `DEVICE_SCREEN_SIZE = {800, 420}` and fixed-size non-PC Qt windows; 800x400 appeared in onboarding/training hitboxes, but the repo did not force Orange Pi HDMI native mode or disable compositor scaling.
+  - Stored in: `AI/memory.md` under "Orange Pi 5 HDMI UI Bring-up - 2026-06-28".
+
+- Asked to see the Orange Pi HDMI port/screen and calibrate it.
+  - Answer: SSH checked live `HDMI-1`: native/preferred mode was `800x480@60.11`, identity transform, 96 DPI, GNOME/Mutter X11. Applied native HDMI mode, 1x scale, text scale `1.0`, and disabled GNOME fractional scaling. Patched Qt UI to `800x480`; because Orange Pi reports as PC here, frameless fullscreen now triggers when the actual screen matches native `800x480`. Board rebuild/relink proof showed `ui` at `800x480+0+0` with no Mutter frame.
+  - Stored in: `AI/memory.md` under "Orange Pi 5 HDMI UI Bring-up - 2026-06-28".
 
 - Asked to read every file in `tools/rk3588/runner/` and save the knowledge in `rk3588.md`.
   - Answer: added `Runner Folder Notes` to `AI/rk3588.md`, covering the ModelRunner selector, `RunModel` interface, ONNX fallback, Python and native RKNN runners, SNPE/Thneed legacy runners, generated Cython sources, ARM aarch64 `.so` artifacts, and adoption risks.
@@ -676,3 +792,343 @@ Questions asked about this repository, with short pointers to where the answer w
 - Asked to keep only the final successful under-30 ms pipeline in `AI/pipeline.md` and remove the rest.
   - Answer: rewrote `AI/pipeline.md` to contain only the active `/dev/video11 -> CameraV4L2NV12 -> VisionIPC copy-first -> cpp_remap -> RKNN core0/core0 -> model messages -> UI/control consumers` path, with the measured `29.255 ms` average result. Removed old comparison/debug sections from that file.
   - Stored in: `AI/pipeline.md` and `AI/memory.md`.
+
+- Asked to show all test folders in the repo and summarize what they are used for.
+  - Answer: found 49 `test`/`tests` directories. They cover common utilities, messaging/VisionIPC, selfdrive model/controls/location/car/UI/process-replay, system daemons, tools, sunnypilot additions, and vendored/subrepo suites for opendbc, panda, tinygrad, and teleoprtc. RK3588-relevant folders were called out separately.
+  - Stored in: `AI/memory.md`.
+
+- Asked to run the live RKNN `cpp_remap` command on Orange Pi 5.
+  - Answer: first launch attempts exposed environment issues: script not executable, missing `PYTHONPATH`, and missing `NO_DM=1` causing driver-camera MJPG/PyAV fallback. A one-frame `/dev/video11` native V4L2 probe passed. Final launch with `NO_DM=1 ROAD_CAM=11 IMX415_CAMERA_BACKEND=v4l2_nv12` succeeded for live camera/modeld: `webcamerad` and `modeld` stayed alive, RKNN loaded with `preprocess=cpp_remap`, and over 1200 timing samples showed preprocess around `3.3 ms` with vision/policy running on NPU core0/core0.
+  - Stored in: `AI/memory.md`.
+
+- Asked to debug why HDMI replay/debug path line was in the air instead of on the road.
+  - Answer: confirmed the UI/replay path was visible and model messages were alive, but overlays must be gated behind completed calibration. `ModelRenderer::draw()` and the Python replay UI now suppress path/lane/road-edge overlays unless `liveCalibration.calStatus == calibrated`; use the camera/HUD during calibration and trust path/lane only after calibration reaches 100%.
+  - Stored in: `AI/memory.md` under "HDMI overlay calibration gate on 2026-06-28" and `AI/decisions.md`.
+
+- Reported that replay did not show calibration first, was empty for a while, then path/lane appeared but was still not fully correct.
+  - Answer: the demo route at `--start 60` is already calibrated/100%, so it will not show calibration progress; the empty period is route/video buffering. Remaining bad path/lane after appearance is a projection/logged-model/route-quality issue to debug separately.
+  - Stored in: `AI/memory.md` under "Qt replay observation on 2026-06-28".
+
+- Asked to show RKNN model vision and policy speed on the HDMI screen in real time.
+  - Answer: added split RKNN timing fields to `modelV2`, filled them in RKNN `modeld`, and drew a Qt HUD `V/P/T` box. Live Orange Pi HDMI run stayed open with `webcamerad/ui/modeld/calibrationd` alive; X11 showed the 800x480 UI window, and a live subscriber saw `vision_ms=24.373`, `policy_ms=2.229`, `total_ms=39.539`.
+  - Stored in: `AI/memory.md`.
+
+- Asked why HDMI HUD showed vision `24.373 ms`, policy `2.229 ms`, total `39.539 ms` when the prior RKNN path was under 30 ms.
+  - Answer: `T` was using broad `modelExecutionTime`, while the under-30 result was `cpp_remap preprocess + RKNN vision + RKNN policy`. The HUD was changed locally to publish/show preprocess timing and display `R = PP + V + P` separately from broad `T`.
+  - Stored in: `AI/memory.md`.
+
+## 2026-06-29
+
+- Asked to make `AI/port/`, copy `AI/pipeline.md` there, create `port.md`, and identify only the first step for making a new fork work on Orange Pi 5 by checking the repo's first relevant commit.
+  - Answer: created `AI/port/port.md` and copied `AI/pipeline.md` to `AI/port/pipeline.md`. The first step is to port the `b51be4e2 feat(selfdrive): Make op run` boot/camera/process baseline first: `USE_WEBCAM=1 ROAD_CAM=11 NO_DM=1`, single `/dev/video11` road camera, missing sensor relaxation, and process selection that survives on Orange Pi/Linux SBC. The RK3588 rate/performance commit `f39cc16f` comes after that.
+  - Stored in: `AI/port/port.md` and `AI/memory.md`.
+
+- Asked to make `AI/port/port.md` prompt-formatted so VS Code AI knows what to look for and change first.
+  - Answer: rewrote `AI/port/port.md` as a VS Code AI prompt with target baseline, files to inspect first, first changes to make, changes to avoid, commit evidence, and first validation commands.
+  - Stored in: `AI/port/port.md` and `AI/memory.md`.
+
+- Asked to make new `decisions.md` and `memory.md` inside `AI/port` so the port works correctly.
+  - Answer: added `AI/port/memory.md` and `AI/port/decisions.md`, then updated `AI/port/port.md` to tell VS Code AI to read them before code changes.
+  - Stored in: `AI/port/memory.md`, `AI/port/decisions.md`, and `AI/port/port.md`.
+
+- Asked to add a questions file inside the port folder too.
+  - Answer: added `AI/port/questions.md` and updated the port prompt/memory/decisions to include it.
+  - Stored in: `AI/port/questions.md`.
+
+- Asked to make the port prompt understandable for a new user who may not know what `b51be4e2` and `f39cc16f` mean.
+  - Answer: changed `AI/port/port.md` to describe the actual behaviors from those commits instead of asking the user to compare commit hashes first. The hashes are now optional evidence only.
+  - Stored in: `AI/port/port.md` and `AI/port/questions.md`.
+
+- Clarified that all old-history references in the port prompt should be changed into prompt-style instructions.
+  - Answer: changed `AI/port/port.md`, `AI/port/memory.md`, `AI/port/decisions.md`, and `AI/port/questions.md` to use `Port Phase 1` and `Port Phase 2` behavior prompts.
+  - Stored in: `AI/port/port.md` and `AI/port/questions.md`.
+
+- Asked whether the port folder can use the existing main `AI/memory.md`, `AI/questions.md`, and `AI/decisions.md` instead of separate new knowledge files.
+  - Answer: yes. Converted `AI/port/memory.md`, `AI/port/questions.md`, and `AI/port/decisions.md` into small pointer files back to the main AI knowledge files, and updated `AI/port/port.md` to read the main files first.
+  - Stored in: `AI/port/port.md`, `AI/port/memory.md`, `AI/port/questions.md`, and `AI/port/decisions.md`.
+
+- Asked how a fresh fork will load models on Orange Pi if it does not know the CPU/GPU/NPU.
+  - Answer: updated `AI/port/port.md` with a model backend rule. Phase 1 should not guess hardware or silently use RKNN; it should use the fork's existing generic/non-TICI model backend or fail clearly. Hardware discovery comes after startup, and RKNN/NPU loading is Phase 3 behind explicit env gates with runtime, artifact, metadata, layout, finite-output, and timing validation.
+  - Stored in: `AI/port/port.md` and `AI/memory.md`.
+
+- Clarified that a fresh fork may be from sunnypilot, comma, or any comma 3X-focused repo and may know nothing about RKNN.
+  - Answer: updated `AI/port/port.md` to assume the fork is comma 3/3X-first and RKNN-unaware. Phase 1 should remove comma-only startup assumptions and either use an existing PC/non-TICI model path or fail clearly that Orange Pi model backend porting is still needed. RKNN is treated as new Phase 3 backend work.
+  - Stored in: `AI/port/port.md` and `AI/memory.md`.
+
+- Asked what Phase 2 means and pointed out the fork knows nothing about RKNN, so "before enabling RKNN" is wrong wording.
+  - Answer: updated `AI/port/port.md` so Phase 2 means Orange Pi bring-up stabilization and measurement, with rate reductions only as measured temporary compromises. RKNN is now Phase 3 as "create a new RKNN/NPU backend from scratch", not enabling an existing feature.
+  - Stored in: `AI/port/port.md` and `AI/memory.md`.
+
+- Asked for the new fork to follow `pipeline.md` order like this repo did: use SSH to connect to Orange Pi, run code, fix, and continue.
+  - Answer: expanded `AI/port/pipeline.md` into an execution runbook: local edit/checks, rsync/copy, SSH to Orange Pi, run focused camera/model tests, inspect logs, fix one thing, repeat, then progress through Phase 1/2/3 before the final RK3588 target pipeline.
+  - Stored in: `AI/port/pipeline.md` and `AI/memory.md`.
+
+- Asked to inspect only Gitee branch `master-nana-pc` from `nanasemai/sunnypilot-pc`, specifically commits with `PC` in the message, without saving the repo.
+  - Answer: read-only Gitee API scan found the `PC INIT` commit series and summarized the touched files/areas.
+  - Stored in: `AI/memory.md` under "nanasemai master-nana-pc PC Commit Scan".
+
+- Asked to compare nanasemai `master-nana-pc` PC commits with this repo.
+  - Answer: nanasemai is mainly the generic PC/x86 webcam bring-up layer; this repo has a similar boot/webcam/process baseline in `b51be4e2` and then adds RK3588/IMX415/RKNN-specific camera and model work.
+  - Stored in: `AI/memory.md` under "nanasemai master-nana-pc PC Commit Scan".
+
+- Asked to borrow the useful pieces from nanasemai's PC branch: Orange Pi `.env`/start script, path env overrides, and lazy `params_pyx` logging.
+  - Answer: added Orange Pi env/start helpers and extra `Paths` env overrides; verified `params_pyx` already avoids eager `cloudlog`.
+  - Stored in: `tools/rk3588/setup_orangepi_env.sh`, `tools/rk3588/start_orangepi_sunnypilot.sh`, `system/hardware/hw.py`, and `AI/memory.md`.
+
+- Asked whether Orange Pi 5 hardware/software resource settling is handled at sunnypilot startup, including RKISP, CPU, NPU, GPU, and sync/load time.
+  - Answer: frequency policy is partly handled by the RK3588 performance service, but the current Orange Pi start helper does not yet do explicit hardware readiness/warmup checks before launching manager.
+  - Stored in: `AI/memory.md` under "nanasemai master-nana-pc PC Commit Scan".
+
+- Asked how comma 3X handles this hardware readiness question, or whether that exists there.
+  - Answer: comma 3X uses AGNOS/TICI platform init, hardwared startup gating, manager process selection/watchdogs, and native process readiness; it does not have one generic NPU/GPU/camera warmup gate like the proposed Orange Pi preflight.
+  - Stored in: `AI/memory.md` under "nanasemai master-nana-pc PC Commit Scan".
+
+- Asked to add the Orange Pi 5 preflight/warmup gate.
+  - Answer: added `tools/rk3588/preflight_orangepi.sh`, wired it into `tools/rk3588/start_orangepi_sunnypilot.sh`, and added preflight env defaults to `tools/rk3588/setup_orangepi_env.sh`.
+  - Stored in: `tools/rk3588/preflight_orangepi.sh`, `tools/rk3588/start_orangepi_sunnypilot.sh`, `tools/rk3588/setup_orangepi_env.sh`, and `AI/memory.md`.
+
+- Asked to SSH into the Orange Pi with password `d` and run the new preflight.
+  - Answer: copied the new helper scripts to the Orange Pi, generated `.env.orangepi`, and ran strict preflight successfully; only remaining warning was missing `opendbc/can/parser_pyx.so`.
+  - Stored in: `AI/memory.md` under "nanasemai master-nana-pc PC Commit Scan".
+
+- Asked to work on the debug replay UI path overlay because the path looked like it was floating in the air instead of on the road video.
+  - Answer: found Python replay still hardcoded the predicted path height offset to `1.22 m`, while Qt uses `liveCalibration.height[0]`; changed Python replay to pass and use live calibration height. Then found the demo replay is comma `ox03c10` `1928x1208`, while this repo's `tici/ox03c10` config had been changed for Orange Pi IMX415 to `1280x720 focal=900`; changed Python replay to use original tici replay intrinsics `1928x1208 focal=2648` only for 1928x1208 `ar0231/ox03c10` replay frames. Board log confirmed the corrected focal.
+  - Stored in: `tools/replay/ui.py`, `tools/replay/lib/ui_helpers.py`, and `AI/memory.md`.
+
+- Asked why the fixed replay overlay shows dotted path/lane while the previous/real UI showed solid lines and green ego/path.
+  - Answer: the fixed replay is the Python debug viewer, which draws sparse projected points per model sample; the real Qt UI renders model lines/path as filled polygons with gradients/colors. Dotted versus solid is renderer style, not a remaining projection/model issue.
+  - Stored in: `AI/memory.md`.
+
+- Asked to show the Qt onroad UI replay too.
+  - Answer: patched Qt replay projection for `1928x1208` comma/tici demo streams, rebuilt `selfdrive/ui/ui` on the Orange Pi, launched the Qt replay bench, and verified by screenshot that the solid Qt path/lane overlay is on the road video.
+  - Stored in: `selfdrive/ui/qt/onroad/annotated_camera.cc` and `AI/memory.md`.
+
+- Asked whether the path/lane and ego overlay are given by the RKNN model from vision and policy.
+  - Answer: live Orange Pi mode yes, the overlay is drawn from `modelV2` populated by the RKNN vision/policy model pipeline; replay mode no, it uses recorded `modelV2` from the route. Qt also needs calibrated `liveCalibration` to project it onto the camera image.
+  - Stored in: `AI/memory.md`.
+
+- Asked whether replay can be used to test the full bench path: recorded camera frames -> modeld preprocessing -> `driving_vision.rknn` -> `driving_policy.rknn` -> fresh `modelV2` -> Qt UI overlay.
+  - Answer: yes. Added and ran `tools/rk3588/run_replay_rknn_qt_bench.sh`; Orange Pi run `rk3588-replay-rknn-bench8` blocked recorded model messages, ran RKNN modeld from replay VisionIPC frames, published fresh `modelV2`, and showed Qt overlay/timing on HDMI.
+  - Stored in: `tools/rk3588/run_replay_rknn_qt_bench.sh`, `selfdrive/modeld/modeld.py`, and `AI/memory.md`.
+
+- Reported that even the path line, lane lines, and ego/plan are wrong in the fresh RKNN Qt replay.
+  - Answer: agreed; the UI/replay projection path is now good enough to expose that the current RKNN model outputs are geometrically wrong. Treat this as RKNN artifact/conversion/parity failure and do not road-test current RKNN path behavior.
+  - Stored in: `AI/memory.md` under "RKNN replay geometry warning".
+
+- Asked to use replay only to know whether the RKNN path worked.
+  - Answer: replay-only comparison failed. Recorded demo route model stats were sane, but fresh RKNN replay had collapsed lane probabilities and bad path geometry while still running around 37 ms.
+  - Stored in: `AI/memory.md` under "Replay-only RKNN proof on Orange Pi 2026-06-29".
+
+- Asked how to fix the failed replay-only RKNN geometry result.
+  - Answer: stop running the stale RKNN artifacts and smoke-mode duplicate frames by default; require `driving_vision_rk3588.rknn` and `driving_policy_rk3588.rknn`, then regenerate/copy those corrected artifacts and rerun replay-only parity.
+  - Stored in: `selfdrive/modeld/modeld.py`, `tools/rk3588/setup_orangepi_env.sh`, `tools/rk3588/preflight_orangepi.sh`, `tools/rk3588/run_replay_rknn_qt_bench.sh`, `tools/rk3588/probe_split_rknn_fp16.py`, `AI/pipeline.md`, and `AI/memory.md`.
+
+- Placed source ONNX files in `selfdrive/modeld/models/` and asked to fix/generate the RKNN path.
+  - Answer: generated rewritten ONNX and RKNN artifacts on Orange Pi, regenerated metadata from embedded ONNX output slices, updated modeld for the actual 5-input/full-output policy contract, and reran replay-only validation. Geometry is now much closer; timing is slower at about 55 ms.
+  - Stored in: `AI/memory.md` under "Rebuilt RKNN artifacts on Orange Pi 2026-06-29".
+
+- Asked whether the Qt replay RKNN UI crashed or closed.
+  - Answer: checked Orange Pi processes and `/tmp/rknn_ui_show1.log`; no replay/UI/modeld process remained, the log ended with the bench wrapper's normal shutdown after 600 RKNN runs, and `/tmp/rknn_ui_show1.png` showed the Qt road video and overlay before close.
+  - Stored in: `AI/memory.md` under "Qt RKNN replay UI check on 2026-06-29".
+
+- Asked what the proposed RKNN "Path A" means: keep uint8 vision ONNX inputs and use `rknn.config(mean_values=..., std_values=...)` instead of rewriting inputs to float16.
+  - Answer: that config asks RKNN Toolkit to insert/apply input preprocessing such as `(input - mean) / std` while accepting uint8 tensors, but the example `[[0,0,0]]`/`[[255,255,255]]` is for normal 3-channel image inputs and does not directly match this repo's 12-channel packed temporal vision tensors. It may also change semantics if the original ONNX Cast expected raw `0..255` values, so it must be tested by ONNX-vs-RKNN parity before replacing the current float-input artifact path.
+  - Stored in: `AI/memory.md` under "RKNN uint8 input config clarification".
+
+- Asked whether the converted ONNX-to-RKNN files are INT8, float16, or float32.
+  - Answer: the active rebuilt RKNN files were converted with `--no-quantize` and the converter default `float_dtype=float16`, so they are non-quantized FP16 RKNN builds, not INT8. `modeld` also feeds RKNN vision inputs as float16 by default.
+  - Stored in: `AI/memory.md` under "Current rebuilt RKNN artifact dtype on 2026-06-29".
+
+- Asked what it means that the next step is "Path A": keep uint8 inputs and use RKNN mean/std config, expected to keep full vision graph on NPU and reduce vision from about 33 ms to 18-20 ms.
+  - Answer: it means rebuilding the vision RKNN from an ONNX that still accepts uint8 packed camera tensors, asking RKNN Toolkit to handle input preprocessing instead of changing the ONNX inputs to float16. The speedup is a hypothesis because it may avoid float input conversion and preserve more compiler-friendly graph structure, but it needs a real RKNN build plus replay parity/timing proof before trusting it.
+  - Stored in: `AI/memory.md` under "Path A performance hypothesis on 2026-06-29".
+
+- Asked to check `/home/d/enhancedopenpilot/tools/rknn`, copy only vision/policy tooling into this repo as `tools/rknn`, and implement INT8 quantization for the RKNN vision/policy models.
+  - Answer: added a focused `tools/rknn` toolkit with conversion, verification, and calibration dataset support for this repo's current vision/policy contracts; built `_int8.rknn` test artifacts on Orange Pi and copied them back. Timing improved, but replay geometry is not yet approved.
+  - Stored in: `tools/rknn/` and `AI/memory.md` under "INT8 RKNN toolkit and first test artifacts on 2026-06-29".
+
+- Asked why INT8 path/lane/ego is not correct and what the attached INT8 note is saying.
+  - Answer: current INT8 is faster but not acceptable because quantization changed geometry-sensitive outputs; the note says good INT8 needs representative calibration and likely FP16-to-FP32 ONNX conversion before RKNN quantization, plus explicit INT8 settings. Next fixes are FP32-source quantization, larger replay-derived calibration data, isolate vision-vs-policy quantization, and keep FP16 defaults until replay parity passes.
+  - Stored in: `AI/memory.md` under "INT8 RKNN toolkit and first test artifacts on 2026-06-29".
+
+- Asked to retry the Pi after it came back online and continue the FP32-before-INT8 fix/test.
+  - Answer: pulled the new FP32 ONNX and `_int8_fp32.rknn` artifacts back locally, ran RKNNLite smoke on Orange Pi, then ran replay-only geometry. The new FP32-before-INT8 artifacts are fast and finite but still not road-valid; path/lane remain coarsely quantized.
+  - Stored in: `AI/memory.md` under "FP32-before-INT8 retry on 2026-06-30".
+
+- Asked to test mixed pairs: FP16 vision + INT8 policy, and INT8 vision + FP16 policy.
+  - Answer: ran both replay-only tests on Orange Pi. FP16 vision + INT8 policy still had coarse `0.493 m` stepping, so policy INT8 is bad. INT8 vision + FP16 policy also failed with corrupted hidden features and drifting path/lane, so vision INT8 is bad too. Neither INT8 artifact is road-valid.
+  - Stored in: `AI/memory.md` under "Mixed FP16/INT8 replay tests on 2026-06-30".
+
+- Asked to try MMSE INT8 conversion on the AMD Linux PC and avoid CUDA because CUDA is not useful here.
+  - Answer: created a CPU-only RKNN Toolkit2 venv at `/tmp/rknn-mmse-cpu-venv`, installed CPU Torch plus `rknn-toolkit2==2.3.2`, pinned `onnx==1.16.1`, and successfully built 11-sample MMSE RKNN artifacts at `/tmp/rknn-mmse-out/driving_vision_rk3588_mmse_11.rknn` and `/tmp/rknn-mmse-out/driving_policy_rk3588_mmse_11.rknn`. They are size-reduced but not replay/road validated yet.
+  - Stored in: `AI/memory.md` under "AMD PC RKNN MMSE conversion attempt on 2026-06-30".
+
+- Asked to replay the PC-built MMSE INT8 artifacts on Orange Pi and check path plus NPU speed.
+  - Answer: copied the MMSE-11 RKNN files to the Orange Pi, RKNNLite smoke passed, and replay timing was fast at about `30 ms` median for cpp_remap + vision + policy. Path/lane geometry still failed with visible quantized/steppy values, so these MMSE-11 artifacts are not road-valid.
+  - Stored in: `AI/memory.md` under "Orange Pi MMSE-11 replay test on 2026-06-30".
+
+- Asked to update `AI/pipeline.md` so it keeps only the current correct FP16 RK3588 pipeline and removes stale/wrong claims.
+  - Answer: rewrote `AI/pipeline.md` around the active FP16 `_rk3588.rknn` path, replay validation, current timing, removed INT8/MMSE status, kept RK3588 tools, and the next speed plan.
+  - Stored in: `AI/pipeline.md`.
+
+- Asked to look into a speed optimization brain dump proposing a C++ RKNN runner and first validating whether RKNN can accept direct NCHW uint8 input.
+  - Answer: C++ RKNN runner remains the right large speed direction, but the current FP16 artifact must keep the NHWC float16 input contract. Replay with direct NCHW float16 and direct NCHW uint8 both failed geometry, so uint8/NCHW is not safe without rebuilding/revalidating the RKNN artifact.
+  - Stored in: `AI/memory.md` under "RKNN FP16 layout/dtype speed check on 2026-06-30" and `AI/pipeline.md`.
+
+- Asked for methods to increase FP16 RKNN speed beyond the C++ runner idea.
+  - Answer: best order is instrument stage timing first, then build a minimal C++/Cython RKNN execution bridge that preserves NHWC float16, reuse/preallocate input/output buffers, reduce policy/history copies, and only then consider deeper full-C++ modeld or rebuilt NCHW/uint8 artifacts.
+  - Stored in: `AI/decisions.md` under "RKNN FP16 speed optimization order on 2026-06-30".
+
+- Asked to retry the FP16 speed work, add stage timing, and check zero-copy/camera publish assumptions.
+  - Answer: added stage timing and low-risk buffer reuse in `selfdrive/modeld/modeld.py`, tested on Orange Pi replay, and found the main safe Python-side target is C-contiguous NHWC float16 vision packing at about `5.6 ms`; publish/fill is small, while non-contiguous "faster" NumPy packing slows RKNN vision badly.
+  - Stored in: `AI/memory.md` under "RKNN FP16 stage timing and packing probe on 2026-07-01" and `AI/pipeline.md`.
+
+- Asked why the path used to be under 45 ms but now shows 51-54 ms.
+  - Answer: under-45 ms was the narrow `cpp_remap + vision RKNN + policy RKNN` sum, while 51-54 ms is full `modelExecutionTime` including hidden Python NHWC float16 packing, parsing, feature-buffer update, message fill, and publish. The corrected full-output FP16 artifacts are also slower than the old compact/stale artifacts, but much healthier in replay geometry.
+  - Stored in: `AI/memory.md` and `AI/pipeline.md`.
+
+- Asked to run replay again to confirm the current restored C-contiguous FP16 path still works.
+  - Answer: Orange Pi replay `rk3588-fp16-retry-check` published fresh `modelV2` samples and produced 387 timed RKNN runs. Median timings were preprocess `3.667 ms`, vision input pack `5.614 ms`, vision RKNN `31.906 ms`, policy RKNN `9.088 ms`, and full `modelExecutionTime` `51.920 ms`.
+  - Stored in: `/tmp/rknn_fp16_retry_check.log` on the Orange Pi and summarized in chat.
+
+- Asked to try the C++/NEON-style pack idea to improve non-RKNN timing.
+  - Answer: implemented an env-gated C++ half-lookup pack path `RKNN_CPP_PACK=1`, rebuilt `commonmodel_pyx.so` on the Orange Pi, verified exact parity with Python pack, and replayed FP16 RKNN. Vision pack p50 improved from about `5.6 ms` to `1.664 ms`; full `modelExecutionTime` p50 improved to about `46.881 ms`.
+  - Stored in: `selfdrive/modeld/models/commonmodel.cc`, `commonmodel.h`, `commonmodel.pxd`, `commonmodel_pyx.pyx`, `selfdrive/modeld/modeld.py`, `AI/memory.md`, and `AI/pipeline.md`.
+
+- Asked whether optional NEON pack and Cython `fill_model_msg` speedups can be tried.
+  - Answer: tried the safer next pack squeeze first by changing C++ pack to reuse output buffers. It was exact and improved `vision_input_pack` p50 modestly to about `1.460 ms`, but full timing stayed around `47 ms`; `fill_model_msg` Cython remains lower-priority because it touches capnp output semantics for only about a sub-ms expected win.
+  - Stored in: `AI/memory.md` under "RKNN C++ pack reuse refinement on 2026-07-01".
+
+- Asked to try `vision=NPU_CORE_0_1_2, policy=NPU_CORE_0` with the current C++ pack path.
+  - Answer: headless replay with `RKNN_CPP_PACK=1`, all-core vision, and core0 policy worked and improved medians: vision `28.449 ms`, policy `8.914 ms`, full `modelExecutionTime` `44.557 ms`. It is the fastest current valid replay setting but needs longer UI/live validation because variance/spikes are higher.
+  - Stored in: `AI/memory.md` under "RKNN C++ pack plus all-core vision probe on 2026-07-01".
+
+- Asked to rerun all three NPU core-mask choices and choose the fastest.
+  - Answer: with current `RKNN_CPP_PACK=1`, the fastest median in the sweep was `vision=NPU_CORE_0_1, policy=NPU_CORE_2` at full `modelExecutionTime` p50 `45.770 ms`, followed by all-core vision/core0 policy at `46.380 ms`, then core0/core0 at `48.138 ms`.
+  - Stored in: `AI/memory.md` under "RKNN core-mask sweep with C++ pack on 2026-07-01".
+
+- Asked to run the 5-minute Qt UI replay for the fastest split-core setting and check spikes.
+  - Answer: the run did not crash, but tail latency was bad: `modelExecutionTime` p50 `43.896 ms`, p95 `60.910 ms`, p99 `74.787 ms`, max `397.875 ms`; 225/2865 frames exceeded 50 ms. Do not promote the split-core setting without spike mitigation or comparison against safer core masks.
+  - Stored in: `AI/memory.md` under "Fastest core-mask 5-minute UI replay on 2026-07-01".
+
+- Asked to do the same 5-minute UI p99 test for the other core masks.
+  - Answer: all-core vision/core0 policy was best among the 5-minute UI p99 tests: p50 `42.675 ms`, p95 `57.506 ms`, p99 `72.804 ms`; core0/core0 was worse at p50 `47.084 ms`, p95 `67.885 ms`, p99 `84.423 ms`. All tested masks still had high tail spikes.
+  - Stored in: `AI/memory.md` under "RKNN 5-minute UI p99 comparison on 2026-07-01".
+
+- Asked to continue spike hunting.
+  - Answer: removed per-frame timing log spam and collected `modelExecutionTime` through msgq. The huge hundreds-of-ms max spikes were measurement/log related, but a ~70 ms p99 remained with both Qt UI and headless replay; replay itself may be contributing, so live `/dev/video11` p99 validation is the next meaningful test.
+  - Stored in: `AI/memory.md` under "Clean-log p99 spike check on 2026-07-01".
+
+- Asked which RKNN core setting is safest after the spike test, ignoring speed.
+  - Answer: for replay-based spike safety, choose `RKNN_CPP_PACK=1`, `RKNN_VISION_CORE=NPU_CORE_0_1_2`, `RKNN_POLICY_CORE=NPU_CORE_0`; it had the best tail behavior among tested masks after removing log spam, though live `/dev/video11` p99 is still required before calling it driving-safe.
+  - Stored in: `AI/memory.md` under "Safety-first RKNN core choice after clean spike testing on 2026-07-01".
+
+- Asked to inspect the last crashed test, see what changed, and decide what to do next.
+  - Answer: the latest likely crash risk was the new `RKNN_CPP_PACK=1` path importing a freshly-added Cython helper unconditionally; if the board extension was stale, `modeld` would crash on import. Patched `modeld.py` to fall back to Python packing when the helper is missing, and added the missing `<array>` include for clean C++ rebuilds.
+  - Stored in: `AI/memory.md` under "RKNN C++ pack crash follow-up on 2026-07-01" and `AI/decisions.md` under "RKNN C++ Pack Stale Extension Fallback".
+
+- Asked to try the live spike test after replay showed remaining p99 spikes.
+  - Answer: SSH to the Orange Pi still failed authentication, so direct execution was blocked. Added `tools/rk3588/run_live_rknn_spike_test.sh` and extended `collect_modelv2_stats.py` so the board can run live `/dev/video11` p50/p95/p99 spike validation with replay removed and per-frame logs off.
+  - Stored in: `AI/memory.md` under "Live RKNN spike-test helper on 2026-07-01".
+
+- Asked to run a headless spike test with replay using SSH password access.
+  - Answer: ran Orange Pi headless replay with Qt skipped, `RKNN_CPP_PACK=1`, all-core vision/core0 policy, and timing logs off. Result: 2800 samples, p50 `46.172 ms`, p95 `50.493 ms`, p99 `70.901 ms`, max `82.692 ms`; replay still has a real ~71 ms p99 without Qt.
+  - Stored in: `AI/memory.md` under "Headless replay spike retest on Orange Pi 2026-07-01".
+
+- Asked to choose the safest RKNN core mask and make the needed changes.
+  - Answer: made `vision=NPU_CORE_0_1_2`, `policy=NPU_CORE_0` the active default in `modeld`, the generated Orange Pi env, and current AI docs; kept it tied to `RKNN_CPP_PACK=1` and timing logs off in the generated env.
+  - Stored in: `AI/memory.md` under "Safety-first RKNN default update on 2026-07-01" and `AI/decisions.md`.
+
+- Asked to download POPv2 ONNX from `Deggory/openpilot-models-onnx`, back up current models, convert POPv2 to RKNN, and test replay on Orange Pi 5.
+  - Answer: backed up prior artifacts to `selfdrive/modeld/models/backup_popv2_20260701/`, downloaded POPv2 vision/policy ONNX, converted to `_rk3588.onnx`, built FP16 RKNNs on Orange Pi, updated POPv2 metadata, added runtime support for the older 2-input vision/3-input policy contract, and ran headless replay. Result: 1000 samples, p50 `44.140 ms`, p95 `49.563 ms`, p99 `66.328 ms`, max `71.850 ms`; geometry still needs visual/parity validation before road use.
+  - Stored in: `AI/memory.md` under "POPv2 ONNX to RKNN test on 2026-07-01" and `AI/decisions.md`.
+
+- Asked why the first replay UI window showed a calibration-like message, but after it closed the new UI did not.
+  - Answer: the first/plain replay can show recorded calibration/onroad alert state from the route; the later successful run used `RK3588_REPLAY_INJECT_STATE=1`, which blocks recorded UI state/events and injects clean onroad/ignition state so the UI enters onroad and may hide recorded calibration alerts.
+  - Stored in: `AI/memory.md` under "Replay UI launch distinction on 2026-07-03".
+
+- Asked whether the currently displayed UI output is running on the NPU and how fast vision/policy are.
+  - Answer: the active `run_replay_overlay_bench.sh qt --demo` process has no `modeld.py`; Qt UI is GPU/OpenGL display and the replayed path/model overlay is recorded `modelV2`, not fresh NPU output. Prior live RKNN measurement with `/dev/video11` had full `modelExecutionTimeMs` p50 `42.950`, p95 `48.893`, p99 `49.611`; first-run stage timing showed preprocess `3.387 ms`, vision `41.106 ms`, and policy `3.297 ms`.
+  - Stored in: `AI/questions.md`; underlying timing is in `AI/memory.md` under "Live `/dev/video11` RKNN p99 test on Orange Pi 2026-07-03".
+
+- Asked to make the UI ego/lane/path display based on NPU output like before.
+  - Answer: stopped recorded-overlay replay and launched `run_replay_rknn_qt_bench.sh --demo --start 60` with recorded model messages blocked and local RKNN `selfdrive.modeld.modeld` running. Qt screenshot confirmed the road UI with fresh NPU path/lane overlay. Recent timing: vision p50 `32.828 ms`, policy p50 `2.553 ms`, preprocess p50 `3.837 ms`, full model execution p50 `42.446 ms`.
+  - Stored in: `AI/memory.md` under "RKNN-output Qt replay UI on 2026-07-03".
+
+- Asked what the p50/p99 spike explanation means for the RK3588 NPU setup.
+  - Answer: it means the slightly faster split-core median is not automatically better; driving prefers stable p95/p99/max latency. Replay spikes can come from NPU contention, Linux scheduling, Python/GC, DDR/NPU frequency scaling, and replay/UI load. However, this project already measured live `/dev/video11` RKNN p99 after locking frequencies and using lean processes: p50 `42.950 ms`, p95 `48.893 ms`, p99 `49.611 ms`, max `51.461 ms`, much better than replay p99 around `70 ms`.
+  - Stored in: `AI/questions.md`; supporting details are in `AI/memory.md` under "Live `/dev/video11` RKNN p99 test on Orange Pi 2026-07-03" and "Safety-first RKNN core choice after clean spike testing on 2026-07-01".
+
+- Asked to fix the RKNN timing spikes.
+  - Answer: implemented env-gated spike hardening: RKNN modeld auto-GC off by default, optional manual GC interval, taskset pinning to big cores `4-7`, performance-lock hooks for CPU/DMC/GPU/NPU governors, and conditional Xauthority handling. Orange Pi validation after manual governor lock: headless replay p99/max improved to about `59.705/60.996 ms`; live `/dev/video11` 1000-sample result was p50 `45.164 ms`, p95 `50.418 ms`, p99 `50.778 ms`, max `51.396 ms`, over60/over70 `0`.
+  - Stored in: `AI/memory.md` under "RKNN spike hardening on 2026-07-03".
+
+- Asked to review the whole `AI/` folder and simplify it so an AI can learn how to port any sunnypilot repo to Orange Pi 5/RK3588 with IMX415.
+  - Answer: added `AI/PORTING_GUIDE.md` as the minimal first-read porting guide and updated `AI/README.md` with a smaller active teaching set plus archive/reference suggestions. No files were removed; large/raw files were marked as targeted fallback material.
+  - Stored in: `AI/PORTING_GUIDE.md`, `AI/README.md`, and `AI/memory.md` under "AI folder simplification on 2026-07-03".
+
+- Asked whether `AI/BRAIN.md`, `AI/roadmap.md`, `AI/rk3588.md`, `AI/MX415_PIPELINE.md`, `AI/Omniscient_Orange_Pi_5.md`, `AI/sunnypilot.md`, and `AI/commit.md` are needed.
+  - Answer: not all are needed in the first-read teaching path. Keep `Omniscient_Orange_Pi_5.md`, `sunnypilot.md`, and `commit.md` as useful references. Keep `BRAIN.md`, `roadmap.md`, `rk3588.md`, and `MX415_PIPELINE.md` for now as archive/reference candidates until their unique facts are extracted into `PORTING_GUIDE.md`/`pipeline.md`.
+  - Stored in: `AI/memory.md` under "AI reference-file retention guidance on 2026-07-03".
+
+- Asked to update all commits done so far, read all Markdown files, and update all relevant AI docs.
+  - Answer: aligned the top-level `AI/*.md` docs around the 2026-07-03 RKNN spike-hardening checkpoint and simplified teaching path. `AI/commit.md` now carries the current defaults, live p99 validation, and backup patch. Older large/reference files now point to `AI/PORTING_GUIDE.md`, `AI/current.md`, `AI/pipeline.md`, and `AI/Omniscient/pipeline.md` before their historical content. No Markdown files were removed.
+  - Stored in: `AI/memory.md` under "AI Markdown alignment pass on 2026-07-03" and `AI/decisions.md` under "AI Markdown Alignment And Commit-State Refresh".
+
+- Asked to audit how far the project has reached, how fast camera-to-UI plus NPU runs, and what is needed to make the Orange Pi device production-ready.
+  - Answer: current state is a bench-validated RK3588/IMX415/RKNN prototype with working native camera, UI overlay plumbing, FP16 NPU model path, replay proof, and lean live p99 around `50.778 ms`; it is not production-ready until full manager/UI/Panda/CAN timing, real-road calibration/geometry, safety/actuation, thermal/recovery, dependency, logging, and release validation are completed.
+  - Stored in: `AI/memory.md` under "Production-readiness audit answer on 2026-07-03".
+
+- Asked to try dashcam/fake Panda/fake ignition mode for the live IMX415 UI overlay.
+  - Answer: the current live runner already injects fake Panda ignition and started/onroad state, so UI onroad entry is handled. The remaining reason path/lane may not draw on a stationary bench is the calibrated-only overlay gate in `ModelRenderer`; `liveCalibration` was uncalibrated at 0%. Next bench-only step is fake calibrated `liveCalibration` injection, but the Orange Pi must be power-cycled/recovered first because the board began returning filesystem I/O errors and SSH now resets during key exchange.
+  - Stored in: `AI/memory.md` under "Live IMX415 UI overlay bench note on 2026-07-03".
+
+- Asked to retry and use real calibration like comma instead of fake calibration.
+  - Answer: explained that real comma calibration requires actual driving motion, not a stationary desk camera. For bench display, used the repo's normal cached `CalibrationParams` path with calibrated/100 values, kept `notCar=False`, and used fake Panda ignition/onroad state. This produced live IMX415 camera + RKNN `modelV2` + calibrated normal onroad Qt UI; direct UI window screenshot showed live camera/HUD/path polygon. Physical HDMI still showed GDM login because the greeter is on top, so the next display task is a dedicated logged-in/startx UI session.
+  - Stored in: `AI/memory.md` under "Live IMX415 normal-onroad UI proof on 2026-07-03".
+
+- Asked to fix HDMI so the live sunnypilot UI appears instead of Ubuntu/GDM login.
+  - Answer: stopped GDM, started a bare Xorg server on HDMI, and launched the live IMX415/RKNN/Qt stack into that display. The physical HDMI root screenshot then showed live road video with HUD, lane lines, and projected path/ego polygon.
+  - Stored in: `AI/memory.md` under "HDMI bare-X live UI fix on 2026-07-03".
+
+- Asked to make install steps and list all dependency/files needed for a new Orange Pi install.
+  - Answer: added `AI/ORANGE_PI_INSTALL.md` with the fresh Orange Pi 5 install checklist, required RKNN/model/helper/build artifacts, Ubuntu/Python/RKNNLite2 dependencies, SCons build targets, RK3588 performance policy, `.env.orangepi` defaults, preflight, lean timing, live UI bench test, full runtime start, production gaps, and failure map. Linked it from `AI/README.md`, `AI/PORTING_GUIDE.md`, and `AI/agent-workflow.md`.
+  - Stored in: `AI/ORANGE_PI_INSTALL.md` and `AI/memory.md` under "Orange Pi 5 fresh-install runbook on 2026-07-03".
+
+- Asked to audit the whole repo and see if anything is broken.
+  - Answer: no syntax, whitespace, merge-marker, cereal-field, Cython-extension, or UI build break was found in the changed source when validated on the Orange Pi with the correct PATH. The one real build/runbook issue is that default board PATH does not include `/home/d/.local/bin`, so `scons selfdrive/modeld/models/commonmodel_pyx.so` fails at `cythonize: not found` unless PATH is fixed. Local PC UI SCons remains blocked by missing `qmake`. The worktree is very dirty and includes 34 deleted legacy RK3588 runner/helper files plus many untracked model/script artifacts, so commit cleanup is required before preserving this state.
+  - Stored in: `AI/memory.md` under "Whole-repo audit on 2026-07-04".
+
+- Asked to keep the Orange Pi HDMI screen on all the time and stop asking for a password during startup.
+  - Answer: configured GDM autologin for user `d`, forced Xorg, disabled GNOME idle lock/sleep, added an X session autostart that disables screensaver/DPMS with `xset`, added an Xorg monitor/server config with blank/DPMS timers off, and enabled a `hdmi-keepawake.service` for console blanking. Restarted `gdm3`; verified an active local X11 session for `d` and `xset q` showing screensaver timeout `0` and DPMS disabled.
+  - Stored in: `AI/memory.md` under "Orange Pi HDMI/autologin hardening on 2026-07-04".
+
+- Asked why replay still looked like today's output instead of the last old working backup, then asked to use the old model.
+  - Answer: the board was using the newer fast 16 MB policy RKNN whose replay lane/path output was weak; restored the older full-contract 61 MB vision / 83 MB policy RKNN set from `backup_popv2_20260701` to the Orange Pi after backing up the fast set. NPU replay now has meaningful lane probabilities again, with p50 about `40 ms` and policy around `8.7-9.1 ms`.
+  - Stored in: `AI/memory.md` under "Old full RKNN backup restored on Orange Pi 2026-07-04".
+
+## 2026-07-05
+
+- Asked to check Pi status and whether camera detection works now.
+  - Answer: `orangepi.local` was reachable on the network, but SSH authentication as `d` failed with `Permission denied (publickey,password)`, so `/dev/video11` and IMX415 detection could not be re-verified remotely.
+  - Stored in: `AI/memory.md` under "Orange Pi SSH Credentials" and `AI/status.md`.
+
+- Asked whether the active model is INT8.
+  - Answer: no. The active `driving_vision_rk3588.rknn` and `driving_policy_rk3588.rknn` path is non-quantized FP16. `modeld.py` defaults `RKNN_INPUT_DTYPE=float16`, and `convert_model_to_rknn.py` defaults to `--no-quantize` with `float_dtype=float16`. Prior INT8/MMSE attempts remain research-only because geometry was not road-valid.
+  - Stored in: `AI/memory.md` under "Active Model Dtype", `AI/current.md`, and `AI/status.md`.
+
+- Asked to try connecting to the Pi.
+  - Answer: tried both `ssh d@orangepi.local` and `ssh d@192.168.1.44`; both reached SSH but failed authentication from this host with `Permission denied (publickey,password)`.
+  - Stored in: `AI/memory.md` under "Orange Pi SSH Credentials" and `AI/status.md`.
+
+- Asked to update the AI folder Markdown files.
+  - Answer: updated the relevant living Markdown docs with the 2026-07-05 Pi SSH auth caveat and active FP16/non-INT8 model status. Existing dirty AI docs were preserved; no broad mechanical rewrite was done.
+  - Stored in: `AI/README.md`, `AI/current.md`, `AI/status.md`, `AI/memory.md`, `AI/questions.md`, and `AI/decisions.md`.
+
+- Asked to update `pipeline.md` if anything was missing.
+  - Answer: added the missing 2026-07-05 SSH/auth caveat and active FP16/non-INT8 model sanity note to both `AI/pipeline.md` and `AI/Omniscient/pipeline.md`. Also changed the INT8 wording from "removed" to "not active and not road-valid" so backups/history are not confused with the active road-candidate path.
+  - Stored in: `AI/pipeline.md`, `AI/Omniscient/pipeline.md`, and `AI/decisions.md`.
+
+- Asked that if the AI folder is used to make a new repo work on Orange Pi 5 RKNN, it should be able to port it.
+  - Answer: added an explicit new-repo port protocol to `AI/PORTING_GUIDE.md` and pointed `AI/README.md` to it. The protocol requires reading the target repo source, then porting the IMX415 `/dev/video11`, copy-first VisionIPC, FP16 split RKNN modeld, metadata checks, `cpp_remap`, C++ pack, RK3588 performance defaults, replay geometry validation, and lean live timing gates in order.
+  - Stored in: `AI/PORTING_GUIDE.md`, `AI/README.md`, `AI/memory.md`, and `AI/decisions.md`.

@@ -20,6 +20,8 @@
 #include "selfdrive/modeld/transforms/loadyuv.h"
 #include "selfdrive/modeld/transforms/transform.h"
 
+void pack_nchw_u8_to_nhwc_fp16(const uint8_t *src, uint16_t *dst, int n, int c, int h, int w);
+
 static inline const char *modeld_cl_error_name(cl_int err) {
   switch (err) {
     case CL_SUCCESS: return "CL_SUCCESS";

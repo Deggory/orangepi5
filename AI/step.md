@@ -1,5 +1,46 @@
 # IMX415 Camera Transport Steps
 
+## Latest Checkpoint - 2026-07-03 RKNN Spike-Hardened Runtime
+
+Current active path:
+
+```text
+/dev/video11
+-> CameraV4L2NV12
+-> VisionIPC copy-first
+-> cpp_remap
+-> C++ NHWC float16 pack
+-> FP16 RKNN vision/policy
+-> modelV2 / drivingModelData / cameraOdometry
+-> Qt overlays / downstream consumers
+```
+
+Spike hardening now done:
+
+```text
+RKNN_VISION_CORE=NPU_CORE_0_1_2
+RKNN_POLICY_CORE=NPU_CORE_0
+RKNN_CPP_PACK=1
+RKNN_DISABLE_GC=1
+RKNN_MODEL_TASKSET_CORES=4-7
+RKNN_TIMING_LOG_EVERY=0
+RKNN_STAGE_TIMING_LOG_EVERY=0
+```
+
+Validated live `/dev/video11` result after hardening:
+
+```text
+modelExecutionTimeMs p50: 45.164 ms
+modelExecutionTimeMs p95: 50.418 ms
+modelExecutionTimeMs p99: 50.778 ms
+modelExecutionTimeMs max: 51.396 ms
+over60: 0
+over70: 0
+```
+
+Next validation is full manager/UI/Panda/CAN and real-road calibration/control.
+The older staged DMA-BUF notes below are retained as historical transport work.
+
 Do not jump straight from `CameraMJPG` to full DMA-BUF. The correct path is staged.
 
 ## Current Path
@@ -178,13 +219,13 @@ system.hardware.hardwared
 system.statsd
 ```
 
-X11 confirmed a visible UI window:
+X11 confirmed a visible UI window before the 2026-06-28 HDMI calibration:
 
 ```text
 "ui" 800x420 on DISPLAY=:0
 ```
 
-The UI is currently a desktop window, not fullscreen. `wmctrl`/`xdotool` were not installed on the Orange Pi, so fullscreen/window control was not forced from SSH.
+The later HDMI calibration found the physical panel is `HDMI-1` native `800x480@60.11`. The repo UI size was then changed to `800x480`, and matching non-PC screens use frameless fullscreen.
 
 ## Direct Camera-To-VisionIPC Timing Result
 

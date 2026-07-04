@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
+import os
 import signal
+import subprocess
 import time
+from pathlib import Path
 
 from cereal import car, log, messaging
 from openpilot.common.params import Params
@@ -8,19 +11,40 @@ from openpilot.system.hardware import HARDWARE
 from openpilot.system.manager.process_config import managed_processes
 
 
-PROCS = [
+LEAN_PROCS = [
   "webcamerad",
-  "ui",
-  "soundd",
   "modeld",
   "calibrationd",
+]
+
+FULL_UI_PROCS = [
+  *LEAN_PROCS,
+  "ui",
+  "soundd",
   "plannerd",
 ]
 
 
+def pin_process_to_cores(name: str, pid: int) -> None:
+  cores = os.environ.get("RKNN_MODEL_TASKSET_CORES", "")
+  if not cores or name != "modeld":
+    return
+  try:
+    ret = subprocess.run(
+      ["taskset", "-pc", cores, str(pid)],
+      stdout=subprocess.PIPE,
+      stderr=subprocess.STDOUT,
+      text=True,
+      check=False,
+    )
+    print(f"taskset {name} pid={pid} cores={cores} rc={ret.returncode}: {ret.stdout.strip()}", flush=True)
+  except FileNotFoundError:
+    print(f"taskset missing; could not pin {name} pid={pid}", flush=True)
+
+
 def put_demo_params() -> car.CarParams:
   cp = car.CarParams.new_message()
-  cp.notCar = False
+  cp.notCar = os.environ.get("RK3588_DASHCAM_NOTCAR", "0") == "1"
   cp.wheelbase = 2.7
   cp.steerRatio = 14.8
   cp.openpilotLongitudinalControl = True
@@ -37,8 +61,20 @@ def put_demo_params() -> car.CarParams:
 
 
 def main() -> int:
+  prefix = os.environ.get("OPENPILOT_PREFIX", "")
+  if prefix:
+    Path("/dev/shm", prefix).mkdir(parents=True, exist_ok=True)
+
   cp = put_demo_params()
   running = True
+  if os.environ.get("RK3588_LIVE_PROCS"):
+    procs = [p.strip() for p in os.environ["RK3588_LIVE_PROCS"].split(",") if p.strip()]
+  elif os.environ.get("RK3588_LIVE_INCLUDE_UI") == "1":
+    procs = FULL_UI_PROCS
+  elif os.environ.get("RK3588_LIVE_INCLUDE_QT_UI") == "1":
+    procs = [*LEAN_PROCS, "ui"]
+  else:
+    procs = LEAN_PROCS
 
   def request_stop(_signum, _frame):
     nonlocal running
@@ -49,12 +85,15 @@ def main() -> int:
 
   started = []
   try:
-    for proc in PROCS:
+    for proc in procs:
       if proc not in managed_processes:
         print(f"skip missing process: {proc}", flush=True)
         continue
       managed_processes[proc].start()
       started.append(proc)
+      pid = managed_processes[proc].proc.pid if managed_processes[proc].proc is not None else None
+      if pid is not None:
+        pin_process_to_cores(proc, pid)
       print(f"started {proc}", flush=True)
 
     pm = messaging.PubMaster(["controlsState", "deviceState", "pandaStates", "carParams", "selfdriveState", "onroadEvents"])
